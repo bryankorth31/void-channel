@@ -28,7 +28,7 @@ test('H18: a home row is led by the shows most people have rated, then by episod
   assert.deepEqual([...row].sort(ctx.byKnown).map((s) => s.show), ['The Simpsons', 'South Park', 'Horrid Henry', 'No count, long', 'No count, short']);
   // the rows use it, before the ripple; the open list ("See all") keeps its own sort
   assert.match(APP, /const art=rows\.filter\(s=>s\.poster&&\(ONE_PIECE\.has\(name\)\|\|!taste\(s\)\)\)\.sort\(byKnown\);if\(art\.length\)h\+=shelf\(name,ripple\(art,key\),key,rows\.length\)/);
-  assert.equal((APP.match(/sort\(byKnown\)/g) || []).length, 2, 'used for the kind rows and the rows of shows we hold well (H20)');
+  assert.equal((APP.match(/sort\(byKnown\)/g) || []).length, 3, 'used for the kind rows, the rows with a rule of their own (H20), and the open list of such a row');
   // the count travels from the catalog to the page: series from the art file, films from their own record, then the show list
   assert.match(APP, /rating: a\.rating \|\| null, votes: a\.votes \|\| 0,/);
   assert.match(APP, /rating: m\.rating, votes: m\.votes \|\| 0,/);
@@ -103,8 +103,6 @@ test('H20: a show with only a taste here leaves the main rows for Just a taste, 
   assert.equal(rows.whole({ eps: 61, total: 62, votes: 18000 }), false);
   for (const [, , f] of Array.from(ctx.HELD_ROWS)) assert.equal(f({ eps: 2, total: 2, rating: 9, votes: 1000, year: '1990', runs: 1 }) && false, false);
   // where they stand: the four rows right after the first kind rows, Just a taste after Top rated; films and tastes never in the four
-  assert.match(APP, /put\('type',t\);\n  \/\/ 3b\. shows we hold well[^\n]*\n  for\(const \[title,key,pick\] of HELD_ROWS\)\{const l=VIS\(\)\.filter\(s=>s\.poster&&!s\.slug\.startsWith\('movie-'\)&&!ONE_PIECE\.has\(s\.type\)&&!taste\(s\)&&pick\(s\)\)/);
-  assert.match(APP, /h\+=shelf\('Top rated',top,'top'\);\n  \/\/ 6a\. Just a taste[^\n]*\n  \{const l=VIS\(\)\.filter\(s=>s\.poster&&!s\.slug\.startsWith\('movie-'\)&&!ONE_PIECE\.has\(s\.type\)&&taste\(s\)\)/);
   assert.match(APP, /votes: a\.votes \|\| 0, total: \(s\.coverage && s\.coverage\.total\) \|\| 0, runs: a\.seasons \|\| 0,/);
 });
 
@@ -113,4 +111,48 @@ test('H20: on Live TV the tastes leave The Void, the row channels and the collec
   assert.match(APP, /\.filter\(\(s\) => s\.type === t && full\(s\)\)\);/);
   assert.match(APP, /for \(const s of series\.filter\(full\)\) for \(const t of s\.tags/);
   assert.match(APP, /make\('one-night', 'One Night Only', 'collection', series\.filter\(\(s\) => !full\(s\)\)\);\n  return \{ lists, idx \};/, 'last of all, so no channel moves');
+});
+
+// Bryan, 28 Nov 2026, in the Voidverse plan chat (five rows all said "40 shows"): "Yes, send it". Run on the page's real functions.
+test('H20: a row\'s heading says how many the row really holds, its See all opens exactly those shows, and the home page draws 40', () => {
+  const fn = (n) => { const m = APP.match(new RegExp('^function ' + n + '\\(.*$', 'm')); assert.ok(m, n); return m[0]; };
+  const { listSource, listQuery, listRead } = require('../scripts/lib/app-list');
+  const unq = (x) => x.replace(/\\\\/g, '\\');
+  const block = APP.slice(APP.indexOf('const ONE_PIECE='), APP.indexOf('\nfunction ripHash('));
+  const i = APP.indexOf('function filtered(){'), filteredSrc = APP.slice(i, APP.indexOf('\nfunction sel(', i));
+  const j = APP.indexOf('function shelf('), shelfSrc = APP.slice(j, APP.indexOf('\n//', j));
+  const line = (a) => { const k = APP.indexOf(a); assert.ok(k > 0, a); return APP.slice(k, APP.indexOf('\n', k)); };
+  const SHOWS = [];
+  const add = (n, o) => { for (let k = 0; k < n; k++) SHOWS.push({ show: o.p + k, slug: o.p + k, poster: 'x', type: 'Drama', genres: [], tags: [], ...o }); };
+  add(90, { p: 'cult', eps: 20, total: 20, rating: 8, votes: 500, year: '2005', runs: 3 });
+  add(70, { p: 'taste', eps: 2, total: 50, rating: 8, votes: 900, year: '2005' });
+  add(5, { p: 'movie-', eps: 1, type: 'TV Movies' });
+  add(4, { p: 'special', eps: 1, type: 'Specials' });
+  add(3, { p: 'noposter', eps: 2, poster: null });
+  add(2, { p: 'late', eps: 20, total: 20, rating: 9, votes: 900, year: '2005', type: 'Late Night' });
+  add(1, { p: 'radio', eps: 20, total: 20, rating: 9, votes: 900, year: '2005', radio: true });
+  const ctx = { SHOWS, state: { q: '', sort: 'eps', row: '' }, ME: { adult: false }, TRACKS: {}, FILLED: new Set(), BASE: '/', esc: String, detail: () => '', cards: () => '', momentList: () => [], qHit: () => true, decade: () => '',
+    hidden: (s) => s.slug === 'cult7' || s.slug === 'taste3', gated: (s) => s.type === 'Late Night' };
+  vm.createContext(ctx);
+  vm.runInContext([block, line('const VIS='), unq(filteredSrc), unq(shelfSrc)].join('\n') + '\nthis.api = { OWN_ROWS, rowShows, rowName, filtered, shelf };', ctx);
+  const open = (key) => { ctx.state.row = key; const l = Array.from(ctx.api.filtered()).filter((s) => !ctx.hidden(s)); ctx.state.row = ''; return l; }; // what browse() lists
+  assert.deepEqual(Array.from(ctx.api.OWN_ROWS, (r) => r[1]), ['cult', 'originals', 'surprise', 'whole', 'taste']);
+  for (const [title, key] of Array.from(ctx.api.OWN_ROWS)) {
+    const all = Array.from(ctx.api.rowShows(key));
+    const head = ctx.api.shelf(title, all.slice(0, 40), key, all.length);
+    assert.match(head, new RegExp('<small>' + all.length + ' shows</small>'), title + ': the heading counts the whole row');
+    assert.match(head, /class="all"[^>]*>See all/, title + ' has a See all');
+    assert.deepEqual(open(key).map((s) => s.slug), all.map((s) => s.slug), title + ': See all opens the same shows, in the same order');
+  }
+  assert.equal(ctx.api.rowShows('cult').length, 89, 'a show the viewer turned down, the 18+ shelf and radio are in neither');
+  assert.equal(ctx.api.rowShows('taste').length, 69, 'no film, no special, nothing without a poster');
+  assert.equal(open('nothing-by-that-name').length, 0, 'a made-up row finds nothing');
+  assert.doesNotMatch(ctx.api.shelf('Top rated', SHOWS.slice(0, 30), 'top'), /See all/, 'the short rows are as they were');
+  // the list has an address, and the home page draws the first 40 and says the rest
+  assert.equal(listQuery({ row: 'cult' }), '?row=cult');
+  assert.equal(listRead('?row=taste', ['eps']).row, 'taste');
+  assert.match(APP, /for\(const \[title,key\] of HELD_ROWS\)\{const l=rowShows\(key\);if\(l\.length>=6\)h\+=shelf\(title,ripple\(l\.slice\(0,40\),key\),key,l\.length\)\}/);
+  assert.match(APP, /\{const l=rowShows\('taste'\);if\(l\.length\)h\+=shelf\('Just a taste',l\.slice\(0,40\),'taste',l\.length\)\}/);
+  assert.match(fn('seeAll'), /else if\(rowName\(key\)\)state\.row=key;else return;listSync\(\);render\(\)/);
+  assert.match(fn('render'), /state\.moment\|\|state\.row;/);
 });

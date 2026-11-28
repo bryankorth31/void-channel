@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { listQuery, listRead, listSource } = require('../scripts/lib/app-list');
 
-const BLANK = { moment: '', type: '', tag: '', genre: '', network: '', decade: '', q: '', sort: 'eps' };
+const BLANK = { moment: '', row: '', type: '', tag: '', genre: '', network: '', decade: '', q: '', sort: 'eps' };
 const SORTS = ['eps', 'rating', 'year', 'old', 'added', 'az'];
 
 test('no filter gives no query string, and the default sort is not written', () => {
