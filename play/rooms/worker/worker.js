@@ -55,8 +55,10 @@ export class Room {
 
   // Once a minute while the room is open: end it if it has been idle 30 minutes or open 4 hours.
   async alarm() {
-    if (!this.room || !this.room.open) { this.room = null; return; }
-    if (this.room.tick() === 'ended') { this.room = null; return; }
+    if (!this.room) return;
+    // tick() first: a room whose wait ran out is no longer open, and tick() is what tells its phones the screen is gone
+    // (28 Nov 2026: asked the other way round, they were never told; the local server always had it this way).
+    if (this.room.tick() === 'ended' || !this.room.open) { this.room = null; return; }
     // While a room waits for its screen, look again soon, so a screen that never comes back lets its phones go.
     await this.state.storage.setAlarm(Date.now() + (this.room.waiting ? 15 : 60) * 1000);
   }

@@ -34,6 +34,13 @@
     remote: { phones: 16, perSecond: 10, screenHoldMs: 45 * 1000, lifeMs: 12 * 60 * 60 * 1000 },
     talk: { phones: 2, perSecond: 5, screenHoldMs: 45 * 1000 },   // a pause or play now and then; the kids page may change, so it waits 45 s
     cards: { phones: 16, perSecond: 10, screenHoldMs: 45 * 1000 } };   // a card played now and then; the table's page may reload, so it waits 45 s
+  // Kinds whose screen may take its room from its own older line (Bryan, 28 Nov 2026: "Yes, build both"). A phone that is the
+  // big screen and sleeps can leave a line the relay still thinks is open; its return with the key was refused as "no room".
+  // Only kinds where two screens cannot trade the room forever. A duplicated tab copies sessionStorage, key included, so a
+  // screen that keeps its key there must not ask again when closed with 4411: PLAY's shelf and game page do not (run, 28 Nov
+  // 2026). Trivia's screen DOES ask again, and is safe only while it keeps its key in the page's memory: it must stop on 4411
+  // before it ever stores the key. The remote's screen stores its key and asks again, so it is not here.
+  const REPLACES = ['pad', 'trivia'];
   const CLOSE = { noRoom: 4404, full: 4409, hostGone: 4410, tooBig: 4413, ended: 4408, locked: 4423, removed: 4403, replaced: 4411 };
   // A phone's own seat token: random, kept in that phone's tab only, so a phone that drops gets its seat back.
   const goodToken = (t) => typeof t === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(t);
@@ -79,8 +86,10 @@
       // The next page of the same screen, with the room's key, while the room waits: the room is its again, and it hears
       // of every phone still in it; the phones hear the screen is back.
       reclaim(sock, k) {
-        if (host || !hostKey || k !== hostKey || !(away >= now())) { close(sock, CLOSE.noRoom, 'No room by that code'); return false; }
+        const stale = host;
+        if (!hostKey || k !== hostKey || (stale ? !REPLACES.includes(kind) : !(away >= now()))) { close(sock, CLOSE.noRoom, 'No room by that code'); return false; }
         host = sock; away = 0; last = now();
+        if (stale) close(stale, CLOSE.replaced, 'Open on another page');   // after host is set: its close must not end the room
         json(sock, { type: 'room', code, kind, join: joinAt, key: hostKey, back: true });
         if (locked) json(sock, { type: 'locked', on: true });
         for (const [p, info] of phones) { json(sock, { type: 'join', from: info.seat, back: true }); json(p, { type: 'host-back' }); }
@@ -174,7 +183,7 @@
     };
   }
 
-  const api = { ALPHABET, KINDS, LIMITS, CLOSE, makeCode, normCode, createRoom };
+  const api = { ALPHABET, KINDS, LIMITS, REPLACES, CLOSE, makeCode, normCode, createRoom };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PlayRooms = api;
 })(typeof self !== 'undefined' ? self : this);

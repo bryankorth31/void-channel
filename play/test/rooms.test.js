@@ -349,3 +349,88 @@ test('Watch and Talk (Bryan, 21 Nov 2026): a talk room takes two grown-ups\' pho
   keyed.addHost('tablet'); keyed.addPhone('mum');
   assert.equal(keyed.drop('tablet'), 'away', 'the kids page can change without losing the phone');
 });
+
+// The Worker itself, on a moved clock (28 Nov 2026). Bryan: "Yes, build both". Tests of room.js alone could not see that the
+// Worker's alarm threw a room away before telling its phones, so these drive play/rooms/worker/worker.js.
+async function withWorker(fn) {
+  const fs = require('fs'), path = require('path'), os = require('os'), { pathToFileURL } = require('url');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rooms-worker-'));
+  const was = { now: Date.now, Response: globalThis.Response, Pair: globalThis.WebSocketPair };
+  try {
+    fs.mkdirSync(path.join(dir, 'worker'));
+    fs.copyFileSync(path.join(__dirname, '..', 'rooms', 'room.js'), path.join(dir, 'room.js'));
+    fs.writeFileSync(path.join(dir, 'worker', 'worker.mjs'), fs.readFileSync(path.join(__dirname, '..', 'rooms', 'worker', 'worker.js')));
+    fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+    const { Room } = await import(pathToFileURL(path.join(dir, 'worker', 'worker.mjs')).href);
+    const clock = { t: 1.8e12 }; let made;
+    Date.now = () => clock.t;
+    globalThis.Response = class { constructor(body, o = {}) { this.body = body; this.status = o.status; } };
+    class Sock {
+      constructor() { this.h = {}; this.got = []; }
+      accept() {}
+      send(x) { this.got.push(JSON.parse(x)); }
+      close(c) { if (this.code === undefined) this.code = c; }
+      addEventListener(k, f) { (this.h[k] = this.h[k] || []).push(f); }
+      fire(k, e = {}) { for (const f of this.h[k] || []) f(e); }
+      get last() { return this.got.at(-1); }
+    }
+    globalThis.WebSocketPair = class { constructor() { this[0] = new Sock(); this[1] = made = new Sock(); } };
+    const world = (kind) => {
+      const w = { at: null };
+      w.room = new Room({ storage: { setAlarm: async (x) => { w.at = x; } } });
+      w.sock = async (p) => { await w.room.fetch({ url: 'https://room' + p, headers: { get: () => 'websocket' } }); return made; };
+      w.open = () => w.sock('/open?code=KX7P&kind=' + kind);
+      w.join = (c) => w.sock('/join?t=' + c.repeat(20));
+      w.back = (key) => w.sock('/open?code=KX7P&kind=' + kind + '&key=' + key);
+      w.run = async (until) => { while (w.at !== null && w.at <= until) { clock.t = Math.max(clock.t, w.at); w.at = null; await w.room.alarm(); } clock.t = Math.max(clock.t, until); };
+      return w;
+    };
+    await fn(world, clock);
+  } finally { Date.now = was.now; globalThis.Response = was.Response; globalThis.WebSocketPair = was.Pair; fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('the Worker tells the phones when a screen never comes back, in every kind that waits', async () => {
+  await withWorker(async (world, clock) => {
+    for (const kind of R.KINDS.filter((k) => R.LIMITS[k].screenHoldMs)) {
+      const w = world(kind), host = await w.open(), phone = await w.join('a'), hold = R.LIMITS[kind].screenHoldMs, t0 = clock.t;
+      host.fire('close');
+      await w.run(t0 + hold - 1000);
+      assert.equal(phone.last.type, 'host-away', kind + ' still waits');
+      assert.equal(phone.code, undefined, kind);
+      await w.run(t0 + hold + 20 * 1000);
+      assert.equal(phone.last.type, 'host-gone', kind + ' is told');
+      assert.equal(phone.code, R.CLOSE.hostGone, kind);
+      assert.equal((await w.back(host.got[0].key)).code, R.CLOSE.noRoom, kind + ' is over');
+    }
+  });
+});
+
+test('a screen back before its dead line is noticed takes the room (pad, trivia); the late close of the old line harms nothing', async () => {
+  assert.deepEqual(R.REPLACES, ['pad', 'trivia'], 'only kinds where two screens cannot trade the room');
+  // What makes trivia safe: its screen asks again on 4411, but a copied tab has no key to ask with.
+  const trivia = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'trivia', 'src', 'host.js'), 'utf8');
+  for (const line of trivia.split('\n')) if (/(session|local)Storage/.test(line)) assert.doesNotMatch(line, /room\.key/, 'the trivia screen stores its room key: it must stop on 4411 first');
+  await withWorker(async (world, clock) => {
+    for (const kind of R.KINDS) {
+      const w = world(kind), old = await w.open(), phone = await w.join('a'), key = old.got[0].key;
+      const thief = await w.back('x'.repeat(32));
+      assert.equal(thief.code, R.CLOSE.noRoom, kind + ': a wrong key is refused');
+      assert.equal(old.code, undefined, kind + ': and the screen keeps its room');
+      const now = await w.back(key);
+      if (!R.REPLACES.includes(kind)) { assert.equal(now.code, R.CLOSE.noRoom, kind); assert.equal(old.code, undefined, kind); continue; }
+      assert.equal(now.got[0].back, true, kind);
+      assert.equal(now.got[0].key, key);
+      assert.deepEqual(now.got[1], { type: 'join', from: 1, back: true });
+      assert.equal(old.code, R.CLOSE.replaced, kind);
+      assert.equal(phone.last.type, 'host-back', kind);
+      old.fire('close');   // the dead line's close arrives late
+      old.fire('message', { data: JSON.stringify({ relay: 'end' }) });   // and nothing it says counts
+      assert.equal(phone.code, undefined, kind);
+      assert.notEqual(phone.last.type, 'host-away', kind);
+      phone.fire('message', { data: JSON.stringify({ a: 1 }) });
+      assert.deepEqual(now.last, { from: 1, msg: { a: 1 } }, kind + ': the phone reaches the new screen');
+      await w.run(clock.t + 10 * 60 * 1000);
+      assert.equal(phone.code, undefined, kind + ': the room goes on');
+    }
+  });
+});
