@@ -233,12 +233,23 @@
       // that answer counts: a message held since before the phone slept says nothing of the line now. Asked on coming back
       // only, never on a timer, since the relay takes it for somebody at the table (the PLAY lead, 28 Nov 2026).
       check() {
+        if (state === 'ended') { set('lost'); return; }   // a page the browser had kept and shows again
         if (state === 'away') { if (!ws) dial(); return; }
         if (state !== 'on') return;
         if (!ws || ws.readyState !== 1) { letGo(); dropped(); return; }
         asked++;
         ws.send(JSON.stringify({ relay: 'lock', on: false }));
         arm(() => { letGo(); dropped(); }, LINE.answer);
+      },
+      // The table is leaving for good and says so, so its phones hear that it closed at once and do not wait out the 45 s of a
+      // table that is not coming back (W6 of the 29 Nov walk; Bryan, 29 Nov 2026: "Yes, fix it"). Nothing is shown: the page is
+      // on its way out. It is never said for a phone that may only be switching apps; the page decides that, below.
+      end() {
+        if (state === 'lost' || state === 'never' || state === 'ended') return;
+        if (ws && ws.readyState === 1) ws.send(JSON.stringify({ relay: 'end' }));
+        rest();
+        letGo();
+        state = 'ended';
       },
     };
   }
@@ -683,6 +694,19 @@
     line.open();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) line.check(); });
+  // The ways a table leaves. By a link: the wordmark after its question, a room in the menu, the way back on a hand page in the
+  // host's frame (src/hand.js goHome). A link that opens another tab leaves nothing. Then a TV or a computer that closes or
+  // reloads the page: not a touch screen, because nobody knows whether an iPhone going to Messages fires pagehide, and a goodbye
+  // there would end the game the line takes back (this is Trivia's reason too, trivia/src/host.js). Such a phone waits as before.
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (a.target && a.target !== '_self' && a.target !== '_top') return;
+    if (a.getAttribute('href').startsWith('#')) return;
+    line.end();
+  });
+  addEventListener('pagehide', (e) => { if (!e.persisted && !matchMedia('(pointer: coarse)').matches) line.end(); });
+  root.VoidTableLeave = () => { if (line) line.end(); };
   addEventListener('pageshow', () => line.check());
   addEventListener('online', () => line.check());
 

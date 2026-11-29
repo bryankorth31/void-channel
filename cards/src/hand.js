@@ -249,7 +249,7 @@
   function onMessage(m) {
     if (!m || typeof m.type !== 'string') return;
     if (greets(m.type)) { if (m.type === 'hello') tries = 0; blocker = null; const hi = { type: 'c-hi', key: rec.key }; if (myName) hi.name = myName; send(hi); render(); return; }
-    if (m.type === 'host-away') { blocker = { h: 'One moment', p: "The table's page is reloading. One moment.", link: false }; render(); return; }
+    if (m.type === 'host-away') { blocker = { h: 'One moment', p: "The table's connection dropped. One moment.", link: false }; render(); return; }
     if (m.type === 'host-gone') { ended = true; blocker = { h: 'The table closed', p: 'The table closed. Scan the new code to play again.', link: true }; render(); return; }
     if (m.type === 'c-moved') {
       ended = true;
@@ -626,7 +626,8 @@
     const playing = !!(roster && roster.phase === 'play' && meSeat() !== null);
     if (!playing && !inFrame) return;
     const words = inFrame ? 'Leave and go to voidtv.net? You are the host, so the table closes for everyone.' : 'Leave the game and go to voidtv.net?';
-    if (!confirm(words)) e.preventDefault();
+    if (!confirm(words)) { e.preventDefault(); return; }
+    if (inFrame) { try { window.parent.VoidTableLeave(); } catch (x) { /* the table page is not this one's parent */ } }
   }
   function note(h, p, link) { $('note-h').textContent = h; $('note-p').textContent = p; $('note-a').hidden = !link; only('note'); }
   function render() {

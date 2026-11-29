@@ -237,6 +237,14 @@ test('the page builds every bar button from barItems and sends every move throug
 
 // W3 of the walk of 29 Nov 2026 (Bryan: "fix the three small faults"): a phone that reloaded before it answered was never asked again and
 // stayed "Player 2". The question counts as asked only once it is answered: a name the table took, or Just play.
+// W6 of the 29 Nov walk: "reloading" was said of a table that had left, and it is said of a line that dropped, so the words are ones that are
+// true of both.
+test('a table whose line dropped is told of as that, never as a page that is reloading', () => {
+  const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'hand.js'), 'utf8');
+  assert.match(js, /m\.type === 'host-away'[^\n]*The table's connection dropped\. One moment\./);
+  assert.ok(!/reloading/.test(js));
+});
+
 test('the name is asked for until it is answered, and not again after', () => {
   const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'hand.js'), 'utf8');
   const shown = /else if \(!askedName && !wasAsked\(\) && !m\.named && m\.phase === 'lobby'\) \{([^}]*)\}/.exec(js);

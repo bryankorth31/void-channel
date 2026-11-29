@@ -257,6 +257,51 @@ test('the page: a page that comes back checks its line, the words are shown, and
   assert.match(js, /classList\.toggle\('on', inGame && !!room\.code\)/);
 });
 
+// W6 of the 29 Nov walk (Bryan: "Yes, fix it"): the table's page left for voidtv.net in mid-game and its phones said "The table's page is
+// reloading" for 10 s and learned that it was gone only at 50 s, when the wait for its screen ran out.
+test('the table leaves for good and says so: every phone hears that the table closed, at once, and the room is gone', async () => {
+  const { w, ann, ben } = await dealt(), n = w.log.dials.length, frames = ann.frames.length;
+  w.line.end(); await w.pass(30);
+  for (const p of [ann, ben]) assert.ok(p.frames.some((m) => m.type === 'host-gone'), 'told it is gone');
+  assert.equal(ann.frames.slice(frames).filter((m) => m.type === 'host-away').length, 0, 'and not that it may come back');
+  assert.equal(w.room.open, false);
+  assert.deepEqual(w.log.states, ['on'], 'the page is on its way out and shows nothing new');
+  await w.pass(120 * 1000); w.line.check(); await w.pass(5000);
+  assert.equal(w.log.dials.length, n, 'it never asks for the room again');
+});
+
+test('a table that said goodbye and is shown again (the page came back from the browser\'s memory) says it is closed, and asks for nothing', async () => {
+  const { w } = await dealt();
+  w.line.end(); await w.pass(30); w.line.check(); await w.pass(30);
+  assert.deepEqual(w.log.states, ['on', 'lost']);
+  const n = w.log.dials.length; w.line.check(); await w.pass(60 * 1000); assert.equal(w.log.dials.length, n);
+});
+
+test('saying goodbye while the line is down stops the asking', async () => {
+  const { w } = await dealt();
+  w.net.hang = true; w.drop(); await w.pass(20); w.line.end();
+  const n = w.log.dials.length; w.net.hang = false; await w.pass(60 * 1000);
+  assert.equal(w.log.dials.length, n); assert.deepEqual(w.log.states, ['on', 'away']);
+});
+
+test('a table that has no room says goodbye to nobody', async () => {
+  const s = []; const line = S.tableLine({ socket: () => { const x = { readyState: 3, send: (m) => s.push(m), close() {} }; queueMicrotask(() => x.onclose({ code: 1006 })); return x; }, here: async () => false, schedule: () => 0, cancel() {}, room() {}, message() {}, state() {} });
+  line.open(); await new Promise((r) => setTimeout(r, 5)); line.end(); line.end(); assert.deepEqual(s, []);
+});
+
+test('the page says goodbye when it leaves by a link, and when a TV or a computer closes it; a phone that may only be switching apps does not', () => {
+  const js = read('src', 'screen.js'), hand = read('src', 'hand.js');
+  const hide = /addEventListener\('pagehide', \(e\) => \{([^\n]*)\}\);/.exec(js);
+  assert.ok(hide, 'one pagehide listener');
+  assert.match(hide[1], /!e\.persisted/); assert.match(hide[1], /pointer: coarse/); assert.match(hide[1], /line\.end\(\)/);
+  assert.equal(js.split("addEventListener('pagehide'").length, 2);
+  const click = /document\.addEventListener\('click', \(e\) => \{([\s\S]*?)\n  \}\);/.exec(js);
+  assert.ok(click && /e\.defaultPrevented/.test(click[1]) && /closest\('a\[href\]'\)/.test(click[1]) && /line\.end\(\)/.test(click[1]), 'a link that leaves, after its own question is answered');
+  assert.match(click[1], /'_self' && a\.target !== '_top'/, 'not one that opens another tab, as Donate does'); assert.match(click[1], /startsWith\('#'\)/);
+  assert.match(js, /root\.VoidTableLeave = \(\) => \{[^\n]*line\.end\(\)/);
+  assert.match(hand, /if \(!confirm\(words\)\) \{ e\.preventDefault\(\); return; \}\n    if \(inFrame\) \{ try \{ window\.parent\.VoidTableLeave\(\); \} catch \(x\)/, 'the host leaves from the hand in the frame: the table page is told, after they have said yes');
+});
+
 test('over real sockets: the table\'s connection is cut from outside, it takes its room back, and both phones hold their own cards', async () => {
   const until = async (cond, what) => { for (let i = 0; i < 1500; i++) { if (cond()) return; await new Promise((r) => setTimeout(r, 5)); } assert.fail('waited too long for ' + what); };
   const port = await new Promise((ok) => { const s = require('node:net').createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });

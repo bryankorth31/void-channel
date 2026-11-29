@@ -73,6 +73,15 @@ test('the table\'s page may reload: the room waits 45 seconds and the phones kee
   assert.equal(h.closed.get('ann'), R.CLOSE.hostGone);
 });
 
+test('the table says goodbye (relay end): its phones hear that the table closed, the room is gone, and a phone that comes later is told there is no room', () => {
+  const h = harness();
+  h.room.addHost('table', ''); h.room.addPhone('ann', 'a'.repeat(16)); h.room.addPhone('ben', 'b'.repeat(16));
+  h.room.message('table', JSON.stringify({ relay: 'end' }));
+  for (const p of ['ann', 'ben']) { assert.deepEqual(h.sent(p).slice(-1), [{ type: 'host-gone' }]); assert.equal(h.closed.get(p), R.CLOSE.hostGone); }
+  assert.equal(h.closed.get('table'), R.CLOSE.ended); assert.equal(h.room.open, false);
+  assert.equal(h.room.addPhone('cy', 'c'.repeat(16)), null); assert.equal(h.closed.get('cy'), R.CLOSE.noRoom);
+});
+
 test('a seat left for more than a minute goes to the next phone, which is why a hand belongs to a player key and not to a seat', () => {
   const h = harness();
   h.room.addHost('table', '');
