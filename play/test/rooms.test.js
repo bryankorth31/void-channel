@@ -449,7 +449,7 @@ test('a waiting room Cloudflare forgot comes back from its note, and the note is
       const t0 = clock.t;
       host.fire('close'); await w.settle();
       assert.ok(host.shut, kind + ': the close is answered');
-      assert.deepEqual(Object.keys(w.kept.get('note')).sort(), ['away', 'born', 'code', 'joinAt', 'key', 'kind', 'locked'], 'no phone, seat or message');
+      assert.deepEqual(Object.keys(w.kept.get('note')).sort(), ['away', 'born', 'code', 'joinAt', 'key', 'kind', 'locked', 'tried'], 'no phone, seat or message');
       await w.wake(); clock.t = t0 + hold - 2000;
       assert.equal((await w.back('x'.repeat(32))).code, R.CLOSE.noRoom, kind + ': a wrong key gets nothing');
       const late = await w.join('a');

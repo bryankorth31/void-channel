@@ -63,7 +63,7 @@
     if (!KINDS.includes(kind)) throw new Error('kind');
     let host = null, locked = !!(saved && saved.locked), away = (saved && saved.away) || 0, joinAt = (saved && saved.joinAt) || '';   // away: until when the room waits for its screen
     const hostKey = goodKey(key) ? key : null;
-    let lim = LIMITS[kind];
+    let lim = LIMITS[kind], tried = (saved && saved.tried) || 0;   // tried: the last numbered try taken
     const phones = new Map();   // sock -> { seat, token, window, count }
     const held = new Map();     // token -> { seat, until }: a dropped phone's seat, kept a minute
     const born = (saved && saved.born) || now();
@@ -93,10 +93,16 @@
       // of every phone still in it; the phones hear the screen is back.
       // as: the kind the screen's page plays. Another kind of the band moves the room: each phone in it hears "moved" and goes
       // to that kind's page, and the screen hears of it when it joins again from there (a phone asleep hears the kind then).
-      reclaim(sock, k, as) {
-        const stale = host;
-        if (!hostKey || k !== hostKey || (stale ? !REPLACES.includes(kind) : !(away >= now()))) { close(sock, CLOSE.noRoom, 'No room by that code'); return false; }
-        const move = as !== undefined && as !== kind && BAND.includes(as) && BAND.includes(kind);
+      // n: the try's own number, counted by the tab (play/src/band.js). A try that was given up can still arrive late, after the
+      // screen is in another room, and would drag the whole group back to a page that is gone (the Trivia Night owner, 29 Nov
+      // 2026). So a numbered try must be above the last one taken, a room is moved only by a numbered one, and a room that has
+      // been taken by number is not taken over by one without.
+      reclaim(sock, k, as, n) {
+        const stale = host, counted = Number.isInteger(n) && n > 0;
+        const late = counted ? n <= tried : !!stale && tried > 0;
+        if (!hostKey || k !== hostKey || late || (stale ? !REPLACES.includes(kind) : !(away >= now()))) { close(sock, CLOSE.noRoom, 'No room by that code'); return false; }
+        const move = counted && as !== undefined && as !== kind && BAND.includes(as) && BAND.includes(kind);
+        if (counted) tried = n;
         if (move) { kind = as; lim = LIMITS[kind]; }
         host = sock; away = 0; last = now();
         if (stale) close(stale, CLOSE.replaced, 'Open on another page');   // after host is set: its close must not end the room
@@ -182,7 +188,7 @@
         return 'left';
       },
       // What a waiting room needs to be the same room again. No phone, no seat and nothing anyone sent is in it.
-      note() { return { code, kind, key: hostKey, joinAt, locked, away, born }; },
+      note() { return { code, kind, key: hostKey, joinAt, locked, away, born, tried }; },
       // The room ends: every phone is told and let go.
       end() {
         host = null; away = 0;

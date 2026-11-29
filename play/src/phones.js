@@ -272,15 +272,15 @@
     let held = false;   // this page had a room: only then does it ask for one by itself
     function connect(k) {
       return new Promise((ok, no) => {
-        const q = k ? '&code=' + k.code + '&key=' + encodeURIComponent(k.key) : '';
+        const q = k ? Band.ask(k) : '';
         const sock = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=pad' + q);
         sock.onmessage = (e) => {
           if (ws !== sock) return;
           let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-          // A relay that does not know the band gives a Trivia room back as it was: it is ended, and this page has none.
+          // A relay that does not know the band gives a Trivia room back as it was: it is left waiting, and this page has none.
           if (m.type === 'room' && m.kind && m.kind !== 'pad') {
             ws = null; sock.onclose = sock.onmessage = null; keep(null);
-            try { sock.send(JSON.stringify({ relay: 'end' })); sock.close(); } catch (x) { /* closing */ }
+            try { sock.close(); } catch (x) { /* closing */ }
             no(new Error('That room could not move here.')); return;
           }
           if (m.type === 'pong') { pongs = true; clearTimeout(probe); probe = 0; return; }

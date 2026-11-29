@@ -2,7 +2,7 @@
 // Bryan, 20 Nov 2026: "Yes, phone controllers". The site's Function (functions/api/room/[[path]].js) hands each socket here;
 // the room core (play/rooms/room.js, the same one the local server runs and the tests check) does the rest. A room lives in
 // memory. Only while it waits for its screen is a note of it stored (Bryan, 29 Nov 2026: "Yes"): its code, kind, key, join
-// address, lock, opening time and when the wait ends, no phone and nothing anyone sent. The note is deleted when the screen
+// address, lock, opening time, when the wait ends and the number of the last try taken, no phone and nothing anyone sent. The note is deleted when the screen
 // is back or the room ends. Cloudflare forgets a room with no line open, which is a host gone to send the code to a friend.
 // Deploy (Bryan's own terminal, once): cd play/rooms/worker && npx wrangler deploy. Then bind it to the Pages project as ROOMS.
 import R from '../room.js';
@@ -34,7 +34,7 @@ export class Room {
     if (url.pathname === '/open' && url.searchParams.get('key')) {
       // The same screen's next page (the shelf opening a game) takes its waiting room back with the room's key.
       const room = this.room;
-      if (room && room.reclaim(server, url.searchParams.get('key'), url.searchParams.get('kind') || undefined)) {
+      if (room && room.reclaim(server, url.searchParams.get('key'), url.searchParams.get('kind') || undefined, Number(url.searchParams.get('n')) || 0)) {
         server.addEventListener('message', (e) => room.message(server, typeof e.data === 'string' ? e.data : ''));
         server.addEventListener('close', () => this.left(room, server));
         server.addEventListener('error', () => this.left(room, server));

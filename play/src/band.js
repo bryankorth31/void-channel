@@ -16,14 +16,33 @@
   const PAGES = { pad: '/play/pad?r=', trivia: '/trivia/phone?r=', cards: '/cards/hand?r=' };
   const box = () => { try { return root.sessionStorage || sessionStorage; } catch (e) { return null; } };
   const good = (k) => !!k && /^[2-9A-Z]{4}$/.test(k.code || '') && typeof k.key === 'string' && !!k.key;
-  function kept() { try { const k = JSON.parse(box().getItem(KEY) || 'null'); return good(k) ? { code: k.code, key: k.key } : null; } catch (e) { return null; } }
-  function keep(k) { try { if (good(k)) box().setItem(KEY, JSON.stringify({ code: k.code, key: k.key })); else box().removeItem(KEY); } catch (e) { /* this page only */ } }
+  const count = (k) => (k && Number.isInteger(k.n) && k.n > 0 ? k.n : 0);
+  const stored = () => { try { const k = JSON.parse(box().getItem(KEY) || 'null'); return good(k) ? k : null; } catch (e) { return null; } };
+  function kept() { const k = stored(); return k ? { code: k.code, key: k.key } : null; }
+  // The count goes on while it is the same room, and starts over with another one.
+  function keep(k) {
+    try {
+      if (!good(k)) { box().removeItem(KEY); return; }
+      const was = stored(), n = was && was.code === k.code && was.key === k.key ? count(was) : 0;
+      box().setItem(KEY, JSON.stringify(n ? { code: k.code, key: k.key, n } : { code: k.code, key: k.key }));
+    } catch (e) { /* this page only */ }
+  }
+  // What a take-back is asked with: the code, the key and the next number, counted before it is sent. Every try asks for its
+  // own, so one that was given up and arrives late is behind the last one taken and is turned away (play/rooms/room.js reclaim).
+  let last = 0;
+  function ask(k) {
+    if (!good(k)) return '';
+    const was = stored(), n = Math.max(last, was && was.code === k.code && was.key === k.key ? count(was) : 0) + 1;
+    last = n;
+    try { if (was && was.code === k.code && was.key === k.key) box().setItem(KEY, JSON.stringify({ code: k.code, key: k.key, n })); } catch (e) { /* this page only */ }
+    return '&code=' + k.code + '&key=' + encodeURIComponent(k.key) + '&n=' + n;
+  }
   // Where a phone on the page of kind `here` goes when its room is now of kind `kind`; null: it stays.
   function next(kind, here, code) {
     if (kind === here || !Object.prototype.hasOwnProperty.call(PAGES, kind) || !Object.prototype.hasOwnProperty.call(PAGES, here)) return null;
     return /^[2-9A-Z]{4}$/.test(code) ? PAGES[kind] + code : null;
   }
-  const api = { KEY, PAGES, kept, keep, next };
+  const api = { KEY, PAGES, kept, keep, ask, next };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VoidBand = api;
 })(typeof self !== 'undefined' ? self : this);

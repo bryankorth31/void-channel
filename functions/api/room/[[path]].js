@@ -61,7 +61,8 @@ export async function onRequest({ request, env, params }) {
     // connected on the shelf stays connected in the game).
     const back = R.normCode(new URL(request.url).searchParams.get('code')), key = new URL(request.url).searchParams.get('key') || '';
     if (back && /^[A-Za-z0-9_-]{20,64}$/.test(key)) {
-      const u = 'https://room/open?code=' + back + '&kind=' + kind + '&key=' + key;
+      const n = new URL(request.url).searchParams.get('n') || '';   // the try's number (play/rooms/room.js reclaim)
+      const u = 'https://room/open?code=' + back + '&kind=' + kind + '&key=' + key + (/^[1-9][0-9]{0,8}$/.test(n) ? '&n=' + n : '');
       return stub(back).fetch(new Request(u, request));
     }
     // A fresh code: one that has no open room now (a clash is rare; a few tries settle it).

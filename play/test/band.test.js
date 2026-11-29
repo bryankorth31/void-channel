@@ -21,7 +21,7 @@ test('the relay: a room moves between the kinds of the band, every phone is told
   for (const from of R.BAND) for (const to of R.BAND.filter((k) => k !== from)) {
     const h = made(from), say = from + ' to ' + to;
     h.room.addHost('s1'); h.room.addPhone('a', T('a')); h.room.addPhone('b', T('b')); h.room.drop('s1');
-    assert.ok(h.room.reclaim('s2', KEY, to), say);
+    assert.ok(h.room.reclaim('s2', KEY, to, 1), say);
     assert.equal(h.room.kind, to); assert.equal(h.got('s2')[0].kind, to); assert.equal(h.got('s2')[0].code, 'KX7P');
     for (const p of ['a', 'b']) { assert.deepEqual(h.got(p).at(-1), { type: 'moved', kind: to }, say); assert.ok(!h.got(p).some((m) => m.type === 'host-back')); }
     assert.ok(!h.got('s2').some((m) => m.type === 'join'), 'a phone still on the old page is not announced to the new one');
@@ -33,20 +33,21 @@ test('the relay: a room moves between the kinds of the band, every phone is told
 
 test('the relay: the same kind is a plain take-back; a wrong key, or a kind outside the band, moves nothing', () => {
   const h = made('pad'); h.room.addHost('s1'); h.room.addPhone('a', T('a')); h.room.drop('s1');
-  assert.equal(h.room.reclaim('x', 'y'.repeat(32), 'trivia'), false); assert.equal(h.room.kind, 'pad'); assert.deepEqual(h.got('a').at(-1), { type: 'host-away' });
-  assert.ok(h.room.reclaim('s2', KEY, 'pad')); assert.deepEqual(h.got('a').at(-1), { type: 'host-back' });
+  assert.equal(h.room.reclaim('x', 'y'.repeat(32), 'trivia', 9), false); assert.equal(h.room.kind, 'pad'); assert.deepEqual(h.got('a').at(-1), { type: 'host-away' });
+  assert.ok(h.room.reclaim('s2', KEY, 'pad', 1)); assert.deepEqual(h.got('a').at(-1), { type: 'host-back' });
   for (const kind of R.KINDS) for (const as of R.KINDS) {
     if (!R.LIMITS[kind].screenHoldMs || (R.BAND.includes(kind) && R.BAND.includes(as))) continue;
-    const o = made(kind); o.room.addHost('s1'); o.room.drop('s1'); assert.ok(o.room.reclaim('s2', KEY, as)); assert.equal(o.room.kind, kind, kind + ' stays, asked for ' + as);
+    const o = made(kind); o.room.addHost('s1'); o.room.drop('s1'); assert.ok(o.room.reclaim('s2', KEY, as, 1)); assert.equal(o.room.kind, kind, kind + ' stays, asked for ' + as);
   }
-  const p = made('trivia'); p.room.addHost('s1'); p.room.drop('s1'); p.room.reclaim('s2', KEY); assert.equal(p.room.kind, 'trivia', 'a page that names no kind moves nothing');
+  const p = made('trivia'); p.room.addHost('s1'); p.room.drop('s1'); p.room.reclaim('s2', KEY, undefined, 1); assert.equal(p.room.kind, 'trivia', 'a page that names no kind moves nothing');
+  const u = made('trivia'); u.room.addHost('s1'); u.room.drop('s1'); assert.ok(u.room.reclaim('s2', KEY, 'pad')); assert.equal(u.room.kind, 'trivia', 'a try without a number moves nothing');
 });
 
 test('the relay: a locked room stays locked through a move, its own phones come back and a stranger does not; the new kind\'s limits hold', () => {
   const h = made('trivia'); h.room.addHost('s1'); h.room.addPhone('a', T('a')); h.room.message('s1', JSON.stringify({ relay: 'lock', on: true })); h.room.drop('s1');
-  h.room.reclaim('s2', KEY, 'pad'); assert.ok(h.got('s2').some((m) => m.type === 'locked' && m.on));
+  h.room.reclaim('s2', KEY, 'pad', 1); assert.ok(h.got('s2').some((m) => m.type === 'locked' && m.on));
   h.room.drop('a'); assert.equal(h.room.addPhone('a2', T('a')), 1); assert.equal(h.room.addPhone('x', T('x')), null); assert.equal(h.shut.get('x'), R.CLOSE.locked);
-  const n = made('trivia'); n.room.addHost('s1'); for (let i = 0; i < 20; i++) n.room.addPhone('p' + i, 'tokentokentoken' + String.fromCharCode(97 + i)); n.room.drop('s1'); n.room.reclaim('s2', KEY, 'pad');
+  const n = made('trivia'); n.room.addHost('s1'); for (let i = 0; i < 20; i++) n.room.addPhone('p' + i, 'tokentokentoken' + String.fromCharCode(97 + i)); n.room.drop('s1'); n.room.reclaim('s2', KEY, 'pad', 1);
   for (let i = 0; i < 20; i++) n.room.drop('p' + i);
   assert.equal([...Array(20).keys()].filter((i) => n.room.addPhone('q' + i, 'tokentokentoken' + String.fromCharCode(97 + i)) !== null).length, R.LIMITS.pad.phones);
   // The note of a moved room is the moved room's.
@@ -61,9 +62,9 @@ test('the relay: the screen asks whether its line is alive and is answered; aski
 });
 
 test('the Worker and the local server hand the page\'s own kind to the room', () => {
-  assert.ok(read('rooms', 'worker', 'worker.js').includes("room.reclaim(server, url.searchParams.get('key'), url.searchParams.get('kind') || undefined)"));
-  assert.ok(read('rooms', 'local.js').includes("back.reclaim(conn, u.searchParams.get('key'), kind)"));
-  assert.ok(fs.readFileSync(path.join(ROOT, '..', 'functions', 'api', 'room', '[[path]].js'), 'utf8').includes("'https://room/open?code=' + back + '&kind=' + kind + '&key=' + key"), 'the door passes it on');
+  assert.ok(read('rooms', 'worker', 'worker.js').includes("room.reclaim(server, url.searchParams.get('key'), url.searchParams.get('kind') || undefined, Number(url.searchParams.get('n')) || 0)"));
+  assert.ok(read('rooms', 'local.js').includes("back.reclaim(conn, u.searchParams.get('key'), kind, Number(u.searchParams.get('n')) || 0)"));
+  assert.ok(fs.readFileSync(path.join(ROOT, '..', 'functions', 'api', 'room', '[[path]].js'), 'utf8').includes("'https://room/open?code=' + back + '&kind=' + kind + '&key=' + key + (/^[1-9][0-9]{0,8}$/.test(n) ? '&n=' + n : '')"), 'the door passes both on, and only a plain number');
 });
 
 // ---- the shared block ----
@@ -137,7 +138,7 @@ test('taken by another page (4411) or ended (4408): the key is forgotten and the
 test('a relay that does not know the band gives another kind\'s room back unchanged: it is ended, and this page has none', async () => {
   await screen({}, async (w) => {
     w.store[B.KEY] = JSON.stringify({ code: 'KX7P', key: KEY }); let n = 0; w.answer((s) => s.room(++n === 1 ? 'trivia' : 'pad'));
-    const first = w.p.open(true); await sleep(30); assert.deepEqual(w.socks[0].sent, [{ relay: 'end' }]);
+    const first = w.p.open(true); await sleep(30); assert.deepEqual(w.socks[0].sent, [], 'left waiting, not ended'); assert.ok(w.socks[0].closed);
     await first; assert.ok(!w.socks[0].onmessage);
   });
 });
@@ -158,4 +159,37 @@ test('leaving the page: the room is left waiting with its key, nothing asks for 
 });
 test('the panels never leave up a code that leads nowhere', () => {
   for (const [f, fn] of [['shelf-phones.js', 'lost'], ['play.js', 'phonesLost']]) { const s = read('src', f); assert.ok(s.includes('function ' + fn + '(how) {\n    $(\'phones-code\').textContent = \'\'; $(\'phones-qr\').innerHTML = \'\';'), f); }
+});
+
+// The Trivia Night owner, 29 Nov 2026, on the uncommitted half: a take-back that was given up and lands late moved the whole group.
+test('a late try is turned away whoever sent it: the group, the screen and the room stay where they are', () => {
+  const h = made('trivia'); h.room.addHost('s1'); h.room.addPhone('a', T('a')); h.room.drop('s1');
+  assert.ok(h.room.reclaim('play', KEY, 'pad', 2)); const told = h.got('a').length;
+  for (const n of [1, 2, 0, -3, 1.5, NaN, undefined, '9']) { const s = 'late' + n; assert.equal(h.room.reclaim(s, KEY, 'trivia', n), false, String(n)); assert.equal(h.shut.get(s), R.CLOSE.noRoom); }
+  assert.equal(h.room.kind, 'pad'); assert.ok(!h.shut.has('play'), 'the screen keeps its line'); assert.equal(h.got('a').length, told, 'no phone is told a thing');
+  // Nor while the room waits for its screen; the next true try is taken.
+  h.room.drop('play'); assert.equal(h.room.reclaim('late', KEY, 'trivia', 2), false); assert.equal(h.room.kind, 'pad');
+  assert.ok(h.room.reclaim('next', KEY, 'trivia', 3)); assert.equal(h.room.kind, 'trivia');
+  // The number outlives the relay forgetting the room.
+  h.room.drop('next'); const note = h.room.note(); assert.equal(note.tried, 3);
+  const r = R.createRoom({ code: 'KX7P', kind: note.kind, key: KEY, saved: note, now: () => h.clock.t, send() {}, close() {} });
+  assert.equal(r.reclaim('late', KEY, 'pad', 3), false); assert.ok(r.reclaim('true', KEY, 'pad', 4)); assert.equal(r.kind, 'pad');
+  // A page from before the numbers still takes back a waiting room of its own kind.
+  const o = made('cards'); o.room.addHost('s1'); o.room.drop('s1'); assert.ok(o.room.reclaim('s2', KEY, 'cards', 0)); o.room.drop('s2'); assert.ok(o.room.reclaim('s3', KEY, 'cards'));
+});
+test('the tab counts its tries: each is above the last, on the next page too, and another room starts its own count', () => {
+  const store = {};
+  tab(store, () => {
+    const n = (q) => Number(/&n=(\d+)/.exec(q)[1]);
+    B.keep({ code: 'KX7P', key: KEY }); const a = n(B.ask(B.kept())), b = n(B.ask(B.kept())); assert.ok(a >= 1 && b === a + 1);
+    assert.ok(B.ask(B.kept()).startsWith('&code=KX7P&key=' + KEY + '&n=')); assert.deepEqual(B.kept(), { code: 'KX7P', key: KEY });
+    B.keep({ code: 'KX7P', key: KEY }); assert.equal(JSON.parse(store[B.KEY]).n, b + 1, 'keeping the same room again loses no count');
+    // The next page is another copy of the script: it counts on from what the tab holds.
+    delete require.cache[require.resolve('../src/band.js')]; const B2 = require('../src/band.js'); assert.equal(n(B2.ask(B2.kept())), b + 2);
+    B2.keep({ code: 'KX7Q', key: KEY }); assert.ok(!('n' in JSON.parse(store[B.KEY])));
+    const k = { code: 'KX7Q', key: KEY }; global.sessionStorage.setItem = () => { throw new Error('full'); };   // a browser that keeps nothing still counts on this page
+    assert.ok(n(B2.ask(k)) < n(B2.ask(k)));
+    assert.equal(B2.ask(null), ''); assert.equal(B2.ask({ code: 'x' }), '');
+  });
+  assert.ok(read('src', 'phones.js').includes('const q = k ? Band.ask(k) : \'\';'), 'PLAY asks with it');
 });
