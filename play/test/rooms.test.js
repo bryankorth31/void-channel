@@ -383,7 +383,7 @@ async function withWorker(fn) {
       w.sock = async (p) => { await w.room.fetch({ url: 'https://room' + p, headers: { get: () => 'websocket' } }); return made; };
       w.open = () => w.sock('/open?code=KX7P&kind=' + kind);
       w.join = (c) => w.sock('/join?t=' + c.repeat(20));
-      w.back = (key) => w.sock('/open?code=KX7P&kind=' + kind + '&key=' + key);
+      w.back = (key, n) => w.sock('/open?code=KX7P&kind=' + kind + '&key=' + key + (n ? '&n=' + n : ''));
       w.run = async (until) => { while (w.at !== null && w.at <= until) { clock.t = Math.max(clock.t, w.at); w.at = null; await w.room.alarm(); } clock.t = Math.max(clock.t, until); };
       return w;
     };
@@ -418,7 +418,9 @@ test('a screen back before its dead line is noticed takes the room (pad, trivia)
       const thief = await w.back('x'.repeat(32));
       assert.equal(thief.code, R.CLOSE.noRoom, kind + ': a wrong key is refused');
       assert.equal(old.code, undefined, kind + ': and the screen keeps its room');
-      const now = await w.back(key);
+      const plain = await w.back(key);
+      assert.equal(plain.code, R.CLOSE.noRoom, kind + ': without a number nothing that looks open is replaced'); assert.equal(old.code, undefined, kind);
+      const now = await w.back(key, 1);
       if (!R.REPLACES.includes(kind)) { assert.equal(now.code, R.CLOSE.noRoom, kind); assert.equal(old.code, undefined, kind); continue; }
       assert.equal(now.got[0].back, true, kind);
       assert.equal(now.got[0].key, key);

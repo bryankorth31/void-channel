@@ -176,6 +176,7 @@ test('a late try is turned away whoever sent it: the group, the screen and the r
   assert.equal(r.reclaim('late', KEY, 'pad', 3), false); assert.ok(r.reclaim('true', KEY, 'pad', 4)); assert.equal(r.kind, 'pad');
   // A page from before the numbers still takes back a waiting room of its own kind.
   const o = made('cards'); o.room.addHost('s1'); o.room.drop('s1'); assert.ok(o.room.reclaim('s2', KEY, 'cards', 0)); o.room.drop('s2'); assert.ok(o.room.reclaim('s3', KEY, 'cards'));
+  for (const kind of R.REPLACES) { const z = made(kind); z.room.addHost('s1'); assert.equal(z.room.reclaim('late', KEY, kind), false); assert.ok(!z.shut.has('s1'), 'its own late try cannot close its own good line'); assert.ok(z.room.reclaim('s2', KEY, kind, 1)); assert.equal(z.shut.get('s1'), R.CLOSE.replaced); }
 });
 test('the tab counts its tries: each is above the last, on the next page too, and another room starts its own count', () => {
   const store = {};

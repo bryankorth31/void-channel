@@ -95,11 +95,12 @@
       // to that kind's page, and the screen hears of it when it joins again from there (a phone asleep hears the kind then).
       // n: the try's own number, counted by the tab (play/src/band.js). A try that was given up can still arrive late, after the
       // screen is in another room, and would drag the whole group back to a page that is gone (the Trivia Night owner, 29 Nov
-      // 2026). So a numbered try must be above the last one taken, a room is moved only by a numbered one, and a room that has
-      // been taken by number is not taken over by one without.
+      // 2026). So a numbered try must be above the last one taken, a room is moved only by a numbered one, and a line
+      // that still looks open is replaced only by a numbered one: a page that sends none (Trivia's of 51b64643f) gets today's
+      // answer, so its own late try cannot close its own good line.
       reclaim(sock, k, as, n) {
         const stale = host, counted = Number.isInteger(n) && n > 0;
-        const late = counted ? n <= tried : !!stale && tried > 0;
+        const late = counted ? n <= tried : !!stale;
         if (!hostKey || k !== hostKey || late || (stale ? !REPLACES.includes(kind) : !(away >= now()))) { close(sock, CLOSE.noRoom, 'No room by that code'); return false; }
         const move = counted && as !== undefined && as !== kind && BAND.includes(as) && BAND.includes(kind);
         if (counted) tried = n;
