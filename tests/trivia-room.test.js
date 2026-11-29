@@ -11,6 +11,14 @@ const path = require('path');
 const vm = require('vm');
 const G = require('../trivia/src/game');
 const { createRooms } = require('../play/rooms/local');
+const HOST = fs.readFileSync(path.join(__dirname, '..', 'trivia', 'src', 'host.js'), 'utf8');
+// A tab of its own: the band's script on that tab's storage, and the big screen's own lines (host.js) that say what a try is asked with.
+function tab(store = new Map()) {
+  const box = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const win = { sessionStorage: box }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'play', 'src', 'band.js'), 'utf8'), { self: win });
+  const at = HOST.indexOf('  const keyQuery ='), src = HOST.slice(at, HOST.indexOf('\n', at));
+  return { win, store, query: (room) => new Function('window', 'room', src + '\nreturn keyQuery(room);')(win, room) };
+}
 
 // Each dial answers with the next item: 'ok', or a close code it was refused with (0 = the line never opened).
 function fake(dials, o = {}) {
@@ -63,9 +71,9 @@ async function relay(run) {
   try { await run({ rooms, host, line }); } finally { for (const w of all) try { w.close(); } catch (e) { /* fine */ } srv.closeAllConnections(); srv.close(); }
 }
 const until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 20)); } assert.fail('never: ' + what); };
-const retakeOn = (R, room, o = {}) => G.retake({ dial: () => R.line('open?kind=trivia&code=' + room.code + '&key=' + room.key).first,
+const retakeOn = (R, room, o = {}, t = tab()) => G.retake({ dial: () => R.line('open?kind=trivia' + t.query(room)).first,
   stands: () => fetch('http://' + R.host + '/api/room/' + room.code).then((r) => r.status === 200), alive: () => true,
-  now: () => Date.now(), until: () => Date.now() + 2000, wait: () => new Promise((r) => setTimeout(r, 30)), ...o });
+  now: () => Date.now(), until: ((end) => () => end)(Date.now() + 2000), wait: () => new Promise((r) => setTimeout(r, 30)), ...o });
 
 test('relay: nobody has joined yet (the QR screen): a cut line comes back on the same code', async () => relay(async (R) => {
   const tv = R.line('open?kind=trivia'); const room = await tv.first; tv.close(); await tv.over;
@@ -78,6 +86,36 @@ test('relay: the old line still counts as open when the screen asks: it gets the
   assert.equal(await retakeOn(R, room), 'back'); assert.equal(await tv.over, 4411);
   assert.equal(R.rooms.rooms.get(room.code).phones, 1, 'the phone kept its seat');
 }));
+test('relay: a try without a number is told no while the old line still counts as open (the page before this one), and nobody is closed', async () => relay(async (R) => {
+  const tv = R.line('open?kind=trivia'); const room = await tv.first;
+  const t = R.line('open?kind=trivia&code=' + room.code + '&key=' + room.key); assert.equal(await t.over, 4404);
+  assert.equal(R.rooms.rooms.get(room.code).waiting, false); assert.equal(tv.readyState, 1);
+}));
+test('relay: a try given up that lands late is told no, and the line that has the room keeps it (the Cards chat, 29 Nov 2026)', async () => relay(async (R) => {
+  const tv = R.line('open?kind=trivia'); const room = await tv.first; tv.close(); await tv.over;
+  await until(() => R.rooms.rooms.get(room.code).waiting, 'the room waits');
+  const t = tab(), late = t.query(room), good = R.line('open?kind=trivia' + t.query(room)); assert.equal((await good.first).back, true);
+  assert.equal(await R.line('open?kind=trivia' + late).over, 4404);
+  good.send(JSON.stringify({ relay: 'lock', on: false })); await until(() => good.got.some((m) => m.type === 'locked'), 'the good line still answers');
+}));
+test('host.js: every try of one take-back has a number of its own, rising, for the room it began with', async () => {
+  const at = HOST.indexOf('  const keyQuery ='), line = HOST.slice(at, HOST.indexOf('\n', at)), from = HOST.indexOf('  function takeBack()'), body = HOST.slice(from, HOST.indexOf('\n  }\n', from) + 5);
+  const t = tab(), asked = [], room = { code: 'ABCD', key: 'k'.repeat(24) }, key = room.key;
+  await new Function('window', 'room', 'dial', 'done', `let gen = 0, reclaiming = null, retakeUntil = 0, nudge = null; const RETAKE = { limit: 1e9 };
+    const roomNote = () => {}, showWhere = () => {}, lostRoom = () => {}; let end;
+    const G = { retake: async (d) => { for (let i = 0; i < 3; i++) { await d.dial(); room.code = null; room.key = null; } end(); return 'stopped'; } };
+    ${line}\n${body}\nreturn new Promise((r) => { end = r; takeBack(); });`)(t.win, room, async (q) => { asked.push(q); });
+  assert.deepEqual(asked, [1, 2, 3].map((n) => '&code=ABCD&key=' + key + '&n=' + n));
+  assert.equal(t.store.size, 0, 'the key is not put in the browser by this');
+});
+test('host.js: without the band script the room is still asked for, without a number, and never as a new room', () => {
+  const t = tab(); delete t.win.VoidBand; assert.equal(t.query({ code: 'ABCD', key: 'k'.repeat(24) }), '&code=ABCD&key=' + 'k'.repeat(24));
+  const odd = tab(); odd.win.VoidBand.ask = () => ''; assert.match(odd.query({ code: 'ABCD', key: 'x' }), /^&code=ABCD&key=x$/);
+});
+test('the big screen loads the band script before its own', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'trivia', 'index.html'), 'utf8'), a = h.indexOf('<script src="/play/src/band.js"></script>');
+  assert.ok(a > 0 && a < h.indexOf('<script src="src/host.js"></script>'));
+});
 test('relay: the room ended while the screen was away: gone', async () => relay(async (R) => {
   const tv = R.line('open?kind=trivia'); const room = await tv.first; tv.send(JSON.stringify({ relay: 'end' })); await tv.over;
   assert.equal(await retakeOn(R, room), 'gone');

@@ -188,7 +188,10 @@
   const RETAKE = { limit: 5.5 * 60 * 1000, dial: 15000, awake: 20000 };
   let gen = 0, reclaiming = null, retakeUntil = 0, nudge = null;
   const openUrl = (q) => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=trivia' + q;
-  const keyQuery = () => '&code=' + encodeURIComponent(room.code) + '&key=' + encodeURIComponent(room.key);
+  // Every try to take the room back asks with a number of its own, so one that was given up and lands late is told no, and only
+  // a numbered try gets the room while the relay still counts the old line as open (play/src/band.js; Bryan, 29 Nov 2026:
+  // "Build the numbers"). A try is never asked with nothing: that would open another room.
+  const keyQuery = (k) => (window.VoidBand && window.VoidBand.ask(k)) || '&code=' + encodeURIComponent(k.code) + '&key=' + encodeURIComponent(k.key);
   function openRoom() {
     if (room.ws) return Promise.resolve();
     return dial('');
@@ -233,12 +236,12 @@
   }
   function takeBack() {
     if (reclaiming || !room.code || !room.key) return;
-    const mine = gen, q = keyQuery(), code = room.code, run = reclaiming = {};
+    const mine = gen, code = room.code, k = { code, key: room.key }, run = reclaiming = {};
     retakeUntil = Date.now() + RETAKE.limit;
     roomNote('The line dropped. Getting the room back.');
     showWhere();
     G.retake({
-      dial: () => dial(q),
+      dial: () => dial(keyQuery(k)),
       stands: () => fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => (r.status === 200 ? true : r.status === 404 ? false : null)).catch(() => null),
       alive: () => gen === mine, now: () => Date.now(), until: () => retakeUntil,
       wait: (ms) => new Promise((r) => { const t = setTimeout(r, ms); nudge = () => { clearTimeout(t); r(); }; }),
