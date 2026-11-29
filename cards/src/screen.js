@@ -160,7 +160,7 @@
   // The states: 'on', 'away' (asking for the room back), 'lost' (the room is gone), 'never' (it did not open).
   const LINE = { every: 2000, dial: 8000, answer: 4000 };
   function tableLine(o) {
-    let ws = null, code = null, key = null, state = 'opening', timer = 0;
+    let ws = null, code = null, key = null, state = 'opening', timer = 0, asked = 0;   // asked: answers still owed to check()
     const seats = new Set();
     const set = (s) => { if (s !== state) { state = s; o.state(s); } };
     const rest = () => { if (timer) o.cancel(timer); timer = 0; };
@@ -172,13 +172,13 @@
       rest();
       try { w = o.socket('/api/room/open?kind=cards' + (key ? '&code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key) : '')); }
       catch (e) { failed(0); return; }
-      ws = w;
+      ws = w; asked = 0;
       if (key) arm(() => { letGo(); failed(0); }, LINE.dial);
       w.onmessage = (e) => {
         if (ws !== w) return;
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (!m || typeof m !== 'object') return;
-        if (state === 'on') rest();   // any word at all: the line is alive
+        if (m.type === 'locked') { if (asked && !--asked) rest(); return; }
         if (m.type === 'room') { rest(); code = m.code; key = typeof m.key === 'string' ? m.key : null; o.room(m); set('on'); return; }
         if (Number.isInteger(m.from)) { if (m.type === 'leave') seats.delete(m.from); else seats.add(m.from); }
         o.message(m);
@@ -208,11 +208,14 @@
       socket: () => ws,
       send(to, msg) { if (state === 'on' && ws && ws.readyState === 1) ws.send(JSON.stringify({ to, msg })); },
       // The page is in front again, or the network is back. A line can die without a word while a phone sleeps, so one that
-      // says it is open is asked for an answer: the lock a card table never uses, said as it is, which the relay says back.
+      // says it is open is asked for an answer: the lock a card table never uses, said as it is, which the relay says back. Only
+      // that answer counts: a message held since before the phone slept says nothing of the line now. Asked on coming back
+      // only, never on a timer, since the relay takes it for somebody at the table (the PLAY lead, 28 Nov 2026).
       check() {
         if (state === 'away') { if (!ws) dial(); return; }
         if (state !== 'on') return;
         if (!ws || ws.readyState !== 1) { letGo(); dropped(); return; }
+        asked++;
         ws.send(JSON.stringify({ relay: 'lock', on: false }));
         arm(() => { letGo(); dropped(); }, LINE.answer);
       },

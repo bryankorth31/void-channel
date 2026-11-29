@@ -158,6 +158,36 @@ test('a line that died without a word is found when the page comes back, and a l
   assert.equal(w.log.states.slice(-1)[0], 'on');
 });
 
+test('a message that was waiting since before the phone slept is not taken for a live line; only the answer is', async () => {
+  const { w, ann } = await dealt(), s = w.host(), old = w.silence(), moved = () => JSON.stringify(w.d.snapshot().view);
+  w.line.check();
+  s.onmessage({ data: JSON.stringify({ from: ann.seat, msg: { type: 'c-name', name: 'Annie' } }) });   // held by the phone while it slept
+  assert.equal(w.d.snapshot().players[0].name, 'Annie', 'what it said is still heard');
+  await w.pass(4500);
+  assert.equal(w.log.states.slice(-1)[0], 'away');
+  w.notice(old); await w.pass(9000);
+  assert.equal(w.log.states.slice(-1)[0], 'on');
+  // Asked three times at once (a page shown again says so three ways), an old answer to one of them is not enough.
+  const s2 = w.host(), old2 = w.silence(), was = moved();
+  w.line.check(); w.line.check(); w.line.check();
+  s2.onmessage({ data: JSON.stringify({ type: 'locked', on: false }) });
+  assert.equal(moved(), was);
+  await w.pass(4500);
+  assert.equal(w.log.states.slice(-1)[0], 'away');
+  w.notice(old2); await w.pass(9000);
+  w.line.check(); w.line.check(); await w.pass(9000);
+  assert.deepEqual(w.log.states, ['on', 'away', 'on', 'away', 'on'], 'and the new line, asked twice and answering twice, is left alone');
+});
+
+test('the answer to the table\'s question goes no further: it is nothing to the dealer', async () => {
+  const heard = [];
+  let s = null;
+  const line = S.tableLine({ socket: () => (s = { readyState: 1, send() {}, close() {} }), here: async () => true, schedule: () => 1, cancel() {}, room() {}, message: (m) => heard.push(m), state() {} });
+  line.open(); s.onmessage({ data: JSON.stringify({ type: 'room', code: 'KX7P', key: 'k'.repeat(32) }) });
+  line.check(); s.onmessage({ data: JSON.stringify({ type: 'locked', on: false }) });
+  assert.deepEqual(heard, []);
+});
+
 test('a closing line whose close is never heard is not waited for', async () => {
   const { w } = await dealt();
   w.host().close(); await w.pass(10);
