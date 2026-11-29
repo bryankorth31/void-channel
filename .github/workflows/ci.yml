@@ -10,6 +10,8 @@ jobs:
   tests:
     runs-on: windows-latest   # HQ and its tests use PowerShell; the repo runs on Windows
     steps:
+      - name: Keep line endings as committed (the tests match the source text; Windows git would turn LF into CRLF)
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }   # node --test takes a glob from 22 on; 24 is what this PC runs
