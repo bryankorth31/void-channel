@@ -23,7 +23,7 @@ The room round the table is three pictures in `art/`, made in Blender by `art/vo
 void.py). They are put on by `table.css` under `body.room`, on the big screen only, and the table is drawn without them too.
 
 The motion on the big screen is `src/motion.js`: after each change, every card the change's events moved flies from where it
-was to where it went (dealt, drawn, played, laid down, given, taken), face down unless its event carried its face, and a
+was to where it went (dealt, drawn, played, laid down, given, taken), lifted off the felt on its way, face down unless its event carried its face, and a
 trick that was taken goes to its taker after its moment on the table. The phone's motion is in `src/hand.js` (new cards
 drop in, a card that leaves lifts away, a gold light on the bar for your turn). Both are CSS only, nothing flashes, and
 nothing moves on a device that asks for reduced motion (decision B9).

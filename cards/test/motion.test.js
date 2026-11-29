@@ -105,3 +105,37 @@ test('whole games by chance: a card in the air face up is always one its move sh
     }
   }
 });
+
+// The lift (Bryan, 29 Nov 2026: "upgrading envirnments with blender and animations if need be", after a picture he could press): a card that
+// moves is picked up, carried over its shadow and set down, where it used to slide.
+test('a card that flies is lifted, the real one and the one in the air, for as long as it flies; a card that only makes room is not', () => {
+  const fs = require('fs'), path = require('path'), js = fs.readFileSync(path.join(__dirname, '..', 'src', 'motion.js'), 'utf8').replace(/\r\n/g, '\n');
+  const body = (name) => { const at = js.indexOf('  function ' + name + '('); assert.ok(at > 0, name); return js.slice(at, js.indexOf('\n  }\n', at)); };
+  assert.match(body('flyReal'), /later\(f\.at, \(\) => \{[\s\S]*lift\(el, FLY\);/, 'when it leaves, not when it is drawn');
+  assert.match(body('ghost'), /later\(at, \(\) => \{[\s\S]*lift\(g\.firstChild, ms\);/);
+  assert.ok(!/lift\(/.test(body('slide')));
+  const lift = body('lift');
+  assert.match(lift, /animationDuration = ms \+ 'ms'/); assert.match(lift, /classList\.add\('lift'\)/); assert.match(lift, /later\(ms \+ \d+, \(\) => \{ el\.classList\.remove\('lift'\)/, 'and let go after, so it lifts again next time');
+  assert.equal(M.FLY, 520);
+});
+
+test('the lift starts and ends lying on the felt, moves nothing the screen must paint again at every step, and never blinks', () => {
+  const fs = require('fs'), path = require('path'), css = fs.readFileSync(path.join(__dirname, '..', 'table.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const frames = (name) => { const m = new RegExp('@keyframes ' + name + '\\{((?:[^{}]*\\{[^{}]*\\})*)\\}').exec(css); assert.ok(m, name); return [...m[1].matchAll(/([\w%, ]+)\{([^{}]*)\}/g)].map((x) => ({ at: x[1].trim(), does: x[2] })); };
+  for (const name of ['lift', 'lift-shade']) {
+    const f = frames(name);
+    assert.equal(f.length, 1, name + ' has one step: it begins and ends as the card lies'); assert.match(f[0].at, /^\d\d%$/);
+    for (const d of f[0].does.split(';').filter(Boolean)) assert.ok(['scale', 'translate', 'opacity'].includes(d.split(':')[0].trim()), name + ' moves ' + d);
+  }
+  assert.match(css, /\.vc\.lift\{animation:lift [\d.]+s ease-in-out\}/); assert.match(css, /\.vc\.lift::before\{[^}]*opacity:0[^}]*animation:lift-shade [\d.]+s ease-in-out[^}]*animation-duration:inherit[^}]*\}/);
+  assert.ok(!/infinite/.test(css), 'nothing repeats');
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[^}]*\.vc\.lift,\.vc\.lift::before\{animation:none\}/);
+  assert.match(css, /\.stage \.vc,\.flight \.vc\{box-shadow:/, 'a card lying on the felt has a shadow, on the table only');
+  assert.ok(!/lift|\.vc\{[^}]*box-shadow/.test(fs.readFileSync(path.join(__dirname, '..', 'cards.css'), 'utf8')), 'the phone\'s cards are as they were');
+});
+
+test('the end panel still waits for the last card to land', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'table.css'), 'utf8');
+  const delay = Number(/\.over\.arrive\{animation:over-in [\d.]+s cubic-bezier\([^)]*\) ([\d.]+)s both\}/.exec(css)[1]) * 1000;
+  assert.ok(delay > M.FLY, delay + ' after ' + M.FLY);
+});

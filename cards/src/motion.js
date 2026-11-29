@@ -12,7 +12,7 @@
 
   const STEP = 260;       // ms from one move of a change to the next, so each can be followed
   const FAN = 70;         // ms between the cards of one move (a set of three laid down fans out)
-  const FLY = 420;        // ms a card is in the air
+  const FLY = 520;        // ms a card is in the air
   const DEAL_MAX = 1700;  // ms for the whole deal, however many cards
   const DEAL_GAP = 70;    // ms between dealt cards when there are few
   const ALL_MAX = 4200;   // ms for everything one change shows; a longer story is played faster
@@ -111,6 +111,13 @@
     return middle(b, unit);
   }
 
+  // A card on its way is picked up, carried over its shadow and set down (cards/table.css, .vc.lift; Bryan, 29 Nov 2026, after a
+  // picture he could press). Its own path is the transition it flies by; the lift is on top of that and ends where it began.
+  function lift(el, ms) {
+    el.style.animationDuration = ms + 'ms';
+    el.classList.add('lift');
+    later(ms + 60, () => { el.classList.remove('lift'); el.style.animationDuration = ''; });
+  }
   // Fly the card element that now lies at its new place from where it came from. It is hidden until it leaves.
   function flyReal(el, src, dst, f) {
     const k = src.w / Math.max(1, dst.w), dx = src.x - dst.x, dy = src.y - dst.y;
@@ -122,6 +129,7 @@
       void el.offsetWidth;
       el.style.transition = 'transform ' + FLY + 'ms ' + EASE;
       el.style.transform = '';
+      lift(el, FLY);
       later(FLY + 40, () => { el.style.transition = ''; });
     });
   }
@@ -142,6 +150,7 @@
       g.style.transition = 'transform ' + ms + 'ms ' + EASE + ', opacity 150ms linear ' + (ms - 150) + 'ms';
       g.style.transform = dst.plate ? 'rotate(6deg)' : '';
       g.style.opacity = '0';
+      lift(g.firstChild, ms);
       later(ms + 60, () => g.remove());
     });
   }
