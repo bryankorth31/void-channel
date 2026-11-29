@@ -41,6 +41,7 @@ test('the page draws it, escapes it, and a failed read is said without breaking 
   assert.match(out, /<td>cards<\/td>.*nobody yet/);
   assert.match(out, /In no post, nobody yet: learn/);
   assert.match(out, /3 copied/);
+  assert.match(out, /came is an estimate..*0 does not mean nobody came/, 'Bryan, 29 Nov 2026: "add the estimates line"');
   assert.doesNotMatch(out, /<td><b>/);
   assert.match(ctx.f({ error: 'no line' }), /Could not read the ad link counts/);
   assert.match(html, /await api\('\/api\/adlinks\?days='\+DAYS\)\}catch\(e\)\{return \{error:/);
