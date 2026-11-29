@@ -91,7 +91,11 @@ test('winnerLine: you won, or the names', () => {
   assert.equal(H.winnerLine({ over: { winners: [1] } }, roster, 1), 'You won!');
   assert.equal(H.winnerLine({ over: { winners: [2] } }, roster, 1), 'Cy won.');
   assert.equal(H.winnerLine({ over: { winners: [0, 2] } }, roster, 1), 'Ann and Cy won.');
-  assert.equal(H.winnerLine({ over: { winners: [0, 1] } }, roster, 1), 'You won!');
+  // A tie, or partners: the phone names who won with you, as the TV does (the walk of 29 Nov 2026, W4; Bryan: "fix the three small faults").
+  assert.equal(H.winnerLine({ over: { winners: [0, 1] } }, roster, 1), 'You and Ann won!');
+  assert.equal(H.winnerLine({ over: { winners: [0, 1] } }, roster, 0), 'You and Bo won!');
+  assert.equal(H.winnerLine({ over: { winners: [0, 1, 2] } }, roster, 2), 'You, Ann and Bo won!');
+  assert.equal(H.winnerLine({ over: { winners: [0, 2] } }, roster, 1), 'Ann and Cy won.', 'a tie of others is told as before');
   assert.equal(H.winnerLine({ over: null }, roster, 1), '');
 });
 
@@ -229,4 +233,16 @@ test('the page builds every bar button from barItems and sends every move throug
   assert.ok(/send\(itemMessage\(it, selected, extra\)\)/.test(js));
   assert.ok(!/send\(moveMessage/.test(js), 'no button sends a move by hand');
   assert.ok(!new RegExp('[' + String.fromCharCode(8211, 8212) + ']').test(js), 'no dash characters in the page file');
+});
+
+// W3 of the walk of 29 Nov 2026 (Bryan: "fix the three small faults"): a phone that reloaded before it answered was never asked again and
+// stayed "Player 2". The question counts as asked only once it is answered: a name the table took, or Just play.
+test('the name is asked for until it is answered, and not again after', () => {
+  const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'hand.js'), 'utf8');
+  const shown = /else if \(!askedName && !wasAsked\(\) && !m\.named && m\.phase === 'lobby'\) \{([^}]*)\}/.exec(js);
+  assert.ok(shown, 'where the question is shown');
+  assert.match(shown[1], /askName = true/);
+  assert.ok(!/markAsked/.test(shown[1]), 'showing it is not answering it');
+  assert.match(js, /\$\('skip'\)\.addEventListener\('click', \(\) => \{[^\n]*markAsked\(\)/, 'Just play is an answer');
+  assert.equal(js.split('markAsked()').length, 2, 'and nothing else marks it: a phone the table has a name for is never asked (m.named)');
 });

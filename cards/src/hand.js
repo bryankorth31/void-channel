@@ -71,7 +71,10 @@
   function winnerLine(v, roster, me) {
     if (!v || !v.over) return '';
     const w = Array.isArray(v.over.winners) ? v.over.winners : [];
-    if (me !== null && me !== undefined && w.includes(me)) return 'You won!';
+    if (me !== null && me !== undefined && w.includes(me)) {
+      const all = ['You', ...w.filter((p) => p !== me).map((p) => nameAt(roster, p))];
+      return (all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' : '') + all[all.length - 1] + ' won!';
+    }
     if (!w.length) return 'Game over.';
     return w.map((p) => nameAt(roster, p)).join(' and ') + ' won.';
   }
@@ -257,9 +260,9 @@
     if (m.type === 'c-you') {
       you = m;
       if (m.refused) { $('name-err').textContent = 'That name cannot go on the table. Try another, or just play.'; askName = true; }
-      // Asked once in a room, and only in the lobby: a phone coming back in the middle of a game goes straight to its
+      // Asked until it is answered (a reload before that asks again), and only in the lobby: a phone coming back in the middle of a game goes straight to its
       // hand, and the question does not come up again between games (found in the browser, 22 Nov 2026).
-      else if (!askedName && !wasAsked() && !m.named && m.phase === 'lobby') { askedName = true; askName = true; markAsked(); }
+      else if (!askedName && !wasAsked() && !m.named && m.phase === 'lobby') { askedName = true; askName = true; }
       else if (m.named) askName = false;
       // A hand that has been dealt is never hidden behind the name question.
       if (typeof m.me === 'number' && !m.refused) askName = false;
@@ -659,7 +662,7 @@
     send({ type: 'c-name', name: v });
     render();
   });
-  $('skip').addEventListener('click', () => { $('name-err').textContent = ''; askName = false; render(); });
+  $('skip').addEventListener('click', () => { $('name-err').textContent = ''; askName = false; markAsked(); render(); });
   $('b-suit').addEventListener('click', () => reorder(C.bySuit));
   $('b-rank').addEventListener('click', () => reorder(C.byRank));
   $('choose-back').addEventListener('click', () => { $('choose').hidden = true; choosing = false; });
