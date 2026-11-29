@@ -619,6 +619,9 @@
   function render() {
     if (PHONES) { drawPhones(dealer.snapshot()); return; }
     const s = dealer.snapshot(), stage = el('div', 'stage');
+    // The room round the table (cards/table.css, body.room): the table's own page only, never a phone's.
+    document.body.classList.add('room');
+    document.body.classList.toggle('playing', s.phase !== 'lobby' && !!s.view);
     drawTvTop(s.phase === 'lobby' || !s.view);
     if (s.phase === 'lobby' || !s.view) drawLobby(stage, s);
     else {

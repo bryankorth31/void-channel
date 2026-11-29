@@ -214,6 +214,9 @@ const brandSrc = path.join(ROOT, 'assets', 'brand');
       for (const f of fs.readdirSync(path.join(K, d)).filter((x) => x.endsWith('.js'))) fs.copyFileSync(path.join(K, d, f), path.join(dst, d, f));
     }
     for (const f of fs.readdirSync(K).filter((x) => x.endsWith('.css'))) fs.copyFileSync(path.join(K, f), path.join(dst, f));
+    // The room round the table (cards/art; Bryan, 29 Nov 2026: "C, void table"): its pictures, not the Blender file that made them.
+    fs.mkdirSync(path.join(dst, 'art'), { recursive: true });
+    for (const f of fs.readdirSync(path.join(K, 'art')).filter((x) => x.endsWith('.webp'))) fs.copyFileSync(path.join(K, 'art', f), path.join(dst, 'art', f));
     // The build's commit on every stylesheet and script the two pages load from /cards/, so a push reaches a returning browser
     // at once instead of after its 4-hour cache (the same stamp PLAY and Trivia use).
     let sha = process.env.CF_PAGES_COMMIT_SHA || '';
@@ -237,7 +240,7 @@ if (fs.existsSync(path.join(brandSrc, 'favicon.ico'))) fs.copyFileSync(path.join
 // 404.html up the folder tree, and every 404 it sends carries Cache-Control: no-store whatever _headers says (Cloudflare's Pages file
 // server, as wrangler ships it). So each folder that holds only files gets a small 404.html of its own. No page lives in these
 // folders; tests/site-build.test.js walks the built site the way Pages does to keep it so.
-const FILE_DIRS = ['assets', 'data', 'play/src', 'play/engine', 'play/cards', 'play/library', 'play/cheats', 'play/skin', 'play/shelf', 'remote/src', 'trivia/src', 'trivia/bank', 'trivia/timed', 'cards/src', 'cards/games'];
+const FILE_DIRS = ['assets', 'data', 'play/src', 'play/engine', 'play/cards', 'play/library', 'play/cheats', 'play/skin', 'play/shelf', 'remote/src', 'trivia/src', 'trivia/bank', 'trivia/timed', 'cards/src', 'cards/games', 'cards/art'];
 const NOT_FOUND_PAGE = '<!doctype html><meta charset="utf-8"><title>Not found</title><p>Not found.</p>\n';
 for (const d of FILE_DIRS) if (fs.existsSync(path.join(OUT, d))) fs.writeFileSync(path.join(OUT, d, '404.html'), NOT_FOUND_PAGE);
 // Caching plus the security headers for static files (the same set functions/_middleware.js puts on every Function answer).

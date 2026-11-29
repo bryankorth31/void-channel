@@ -19,6 +19,9 @@ Also built: the phone's hand page (`hand.html`, `src/hand.js`), the big-screen t
 the dealer that carries a table over the phone relay (`src/dealer.js`, `play/rooms/`). Their looks are Bryan's picks from
 pictures: hand B (the rows) and table A (the round table). `games/` also holds Go Fish, Spades, Rummy and Conquian.
 
+The room round the table is three pictures in `art/`, made in Blender by `art/void.py` and `art/finish.py` (the steps are at the top of
+void.py). They are put on by `table.css` under `body.room`, on the big screen only, and the table is drawn without them too.
+
 The motion on the big screen is `src/motion.js`: after each change, every card the change's events moved flies from where it
 was to where it went (dealt, drawn, played, laid down, given, taken), face down unless its event carried its face, and a
 trick that was taken goes to its taker after its moment on the table. The phone's motion is in `src/hand.js` (new cards

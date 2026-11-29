@@ -9,8 +9,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage{position:absolute;left:50%;top:50%;width:calc(var(--u)*100);height:calc(var(--u)*56.25);transform:translate(-50%,-50%);overflow:hidden;
   background:radial-gradient(ellipse at 50% 50%,#0d1018 0,var(--bg) 70%)}
 
-/* The felt oval, and the words over and under it. */
+/* The void room (Bryan, 29 Nov 2026, from pictures: "C, void table"): space behind every screen, and under the game the table itself, a
+   picture of the stage's own shape, so its oval lies on the felt's. Made in Blender (cards/art/void.py). Both are on the body, which is
+   not drawn again at every move. src/screen.js puts the class on, so a phone loads none of it; in the lobby the table's picture is
+   fetched ahead, one pixel big and off the screen. When a picture changes under the same name, its v goes up. */
+body.room{background:url(/cards/art/void-table.webp?v=1) -100px -100px/1px 1px no-repeat,url(/cards/art/void-space.webp?v=1) center/cover no-repeat,var(--bg)}
+body.room.playing{background-position:center,center;background-size:calc(var(--u)*100) calc(var(--u)*56.25),cover}
+body.room .stage{background:none}
+
+/* The felt oval, and the words over and under it. In the room it is the picture's; the line of light stays, so there is a table when no
+   picture loads. */
 .felt{position:absolute;left:50%;top:50%;width:64%;height:54%;transform:translate(-50%,-50%);border-radius:50%;background:var(--felt);border:calc(var(--u)*.35) solid var(--felt-line);box-sizing:border-box}
+body.room .felt{background:none;border:0;box-shadow:0 0 0 calc(var(--u)*.4) #4fd4ff}
 .turnline{position:absolute;left:0;right:0;top:1.2%;text-align:center;font-size:calc(var(--u)*3.2);font-weight:700;color:var(--gold);line-height:1.15}
 .status{position:absolute;left:12%;right:12%;top:92%;text-align:center;font-size:calc(var(--u)*1.7);color:var(--fg)}
 
@@ -152,6 +162,8 @@ button{font:inherit;color:inherit;cursor:pointer}
    the felt goes on two lines: the pack and the pile, then the sets and runs. A sideways screen is untouched by this block. */
 @media (orientation:portrait){
 body{--u:min(1.55vw,.968vh)}
+body.room{background:url(/cards/art/void-table-tall.webp?v=1) -100px -100px/1px 1px no-repeat,url(/cards/art/void-space.webp?v=1) center/cover no-repeat,var(--bg)}
+body.room.playing{background-position:center,center;background-size:calc(var(--u)*64.5) calc(var(--u)*103.2),cover}
 .stage{width:calc(var(--u)*64.5);height:calc(var(--u)*103.2)}
 .felt{top:49%;width:64%;height:62%}
 .centre{top:49%;width:calc(var(--u)*39);flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*1.6) calc(var(--u)*2.2)}
