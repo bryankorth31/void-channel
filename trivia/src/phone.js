@@ -184,12 +184,19 @@
   // How long "One moment" may stand: the room's 5 minute wait for its screen, and a little. A screen that comes back even
   // later still brings this phone back, since the line stays open.
   const AWAY_MS = 5.5 * 60 * 1000;
-  let away = null, onName = false;
+  let away = null, onName = false, waitText = 'The game starts soon.';
   function onMessage(m) {
     if (m.type !== 'hello' && m.type !== 'host-away') clearTimeout(away);
     if (m.type === 't-bet-ask') { drawBet(m); return; }
     if (m.type === 't-bet-got') return;
-    if (m.type === 'hello') { tries = 0; return; }
+    // The screen moved to another room and the group goes with it (Bryan, 29 Nov 2026: "A, build it"; play/src/band.js). A phone
+    // that slept through the move hears the room's kind as it comes back.
+    if (m.type === 'moved' || m.type === 'hello') {
+      const go = window.VoidBand && window.VoidBand.next(m.kind, 'trivia', code);
+      if (go) { ended = true; location.replace(go); return; }
+      if (m.type === 'hello') tries = 0;
+      return;
+    }
     if (m.type === 't-you') {
       $('me').textContent = m.name;
       if (m.refused) { $('name-err').textContent = 'That name cannot go on the big screen. Try another, or just play.'; if (!$('wait').hidden) only('name'); return; }
@@ -197,6 +204,7 @@
       else if (!$('name').hidden && m.named) only('wait');
       return;
     }
+    if (m.type === 't-wait') waitText = m.text;
     if (m.type === 't-wait') { if ($('name').hidden) { $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = m.text; only('wait'); } return; }
     if (m.type === 't-q') { drawQuestion(m); return; }
     if (m.type === 't-got') { $('wait-h').textContent = 'Locked in: ' + (m.year != null ? m.year : LETTERS[m.pick]); return; }
@@ -260,10 +268,10 @@
     if (!v) return;
     $('name-err').textContent = '';
     send({ type: 't-hi', name: v.slice(0, 16) });
-    $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = 'The game starts soon.';
+    $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = waitText;
     only('wait');
   });
-  $('skip').addEventListener('click', () => { $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = 'The game starts soon.'; only('wait'); });
+  $('skip').addEventListener('click', () => { $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = waitText; only('wait'); });
 
   // Keep the phone's screen on during the game.
   let lock = null;

@@ -99,7 +99,7 @@ test('relay: a try given up that lands late is told no, and the line that has th
   good.send(JSON.stringify({ relay: 'lock', on: false })); await until(() => good.got.some((m) => m.type === 'locked'), 'the good line still answers');
 }));
 test('host.js: every try of one take-back has a number of its own, rising, for the room it began with', async () => {
-  const at = HOST.indexOf('  const keyQuery ='), line = HOST.slice(at, HOST.indexOf('\n', at)), from = HOST.indexOf('  function takeBack()'), body = HOST.slice(from, HOST.indexOf('\n  }\n', from) + 5);
+  const at = HOST.indexOf('  const keyQuery ='), line = HOST.slice(at, HOST.indexOf('\n', at)), from = HOST.indexOf('  function takeBack('), body = HOST.slice(from, HOST.indexOf('\n  }\n', from) + 5);
   const t = tab(), asked = [], room = { code: 'ABCD', key: 'k'.repeat(24) }, key = room.key;
   await new Function('window', 'room', 'dial', 'done', `let gen = 0, reclaiming = null, retakeUntil = 0, nudge = null; const RETAKE = { limit: 1e9 };
     const roomNote = () => {}, showWhere = () => {}, lostRoom = () => {}; let end;

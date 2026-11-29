@@ -175,7 +175,7 @@
 
   // ---------- the phone room ----------
 
-  const room = { ws: null, code: null, join: null, key: null, locked: false, players: new Map() };
+  const room = { ws: null, code: null, join: null, key: null, locked: false, kept: false, other: false, players: new Map() };
   // The phone remote (remote/src/trivia.js) asks for the open room's four letters, to hand a phone to the answer page.
   window.TriviaHostRoom = () => (room.ws && room.code) || '';
   const send = (to, msg) => { if (room.ws && room.ws.readyState === 1) room.ws.send(JSON.stringify({ to, msg })); };
@@ -184,7 +184,8 @@
   // A phone that is the big screen drops its line when it switches apps (to send the code in Messages), locks or goes to
   // the home screen. The room waits for its screen (5 minutes, play/rooms/room.js); this page takes it back with the room's
   // key, same code, phones still in their seats (Bryan, 27 Nov 2026: "the qr code not directing towards the trivia"; 28 Nov:
-  // "Yes, fix them"). How it decides is G.retake. The key stays in this page only, never in the browser's storage.
+  // "Yes, fix them"). How it decides is G.retake. The key is kept for this tab only (ONE BAND, below), so a page closed with 4411
+  // (another page has the room) stops, forgets the key and never asks again: a copied tab has the key too.
   const RETAKE = { limit: 5.5 * 60 * 1000, dial: 15000, awake: 20000 };
   let gen = 0, reclaiming = null, retakeUntil = 0, nudge = null;
   const openUrl = (q) => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=trivia' + q;
@@ -192,6 +193,18 @@
   // a numbered try gets the room while the relay still counts the old line as open (play/src/band.js; Bryan, 29 Nov 2026:
   // "Build the numbers"). A try is never asked with nothing: that would open another room.
   const keyQuery = (k) => (window.VoidBand && window.VoidBand.ask(k)) || '&code=' + encodeURIComponent(k.code) + '&key=' + encodeURIComponent(k.key);
+  // ONE BAND (Bryan, 29 Nov 2026: "once a group is connected. They need to be able to switch games and stay connected", "One
+  // band", "A, build it"; play/src/band.js holds the code and key). A group that comes from PLAY is taken in as this page
+  // opens, and waits here while the game is picked; a link to another page here hands it on.
+  const band = window.VoidBand || null;
+  const bandKept = () => (band ? band.kept() : null);
+  function bandKeep(k) { if (band) band.keep(k); const now = bandKept(); room.kept = !!(k && now && now.code === k.code); }
+  function arrive() {
+    const k = bandKept();
+    if (!k || room.code || room.ws) return;
+    room.code = k.code; room.key = k.key; room.kept = true;
+    takeBack(60 * 1000, 'Bringing the phones over.');
+  }
   function openRoom() {
     if (room.ws) return Promise.resolve();
     return dial('');
@@ -209,11 +222,19 @@
         if (gen !== mine) return;
         if (room.ws === ws) watch.heard();
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        // A relay that did not move the room here: it is another room's, and is left as it is.
+        if (m.type === 'room' && m.kind && m.kind !== 'trivia') {
+          clearTimeout(slow); ws.onclose = ws.onmessage = null; room.ws = null; room.other = true; ws.close(); no(new Error('another room')); return;
+        }
         if (m.type === 'room') {
           opened = true; clearTimeout(slow); busyAt = askedAt = openedAt = Date.now();
           lock.fresh(); sayLock();   // a room that is locked says so right after this
+          const same = room.join === m.join;
           room.code = m.code; room.join = m.join; room.key = typeof m.key === 'string' ? m.key : null;
-          if (!m.back) { room.players.clear(); drawLobby(); } else showWhere();
+          if (room.key) bandKeep({ code: room.code, key: room.key });
+          if (!m.back) room.players.clear();
+          if (!m.back || !same) drawLobby();
+          showWhere();
           ok(); return;
         }
         if (m.type === 'join') { joined(m.from, m.back); return; }
@@ -234,15 +255,15 @@
       };
     });
   }
-  function takeBack() {
+  function takeBack(limit, words) {
     if (reclaiming || !room.code || !room.key) return;
     const mine = gen, code = room.code, k = { code, key: room.key }, run = reclaiming = {};
-    retakeUntil = Date.now() + RETAKE.limit;
-    roomNote('The line dropped. Getting the room back.');
+    retakeUntil = Date.now() + (limit || RETAKE.limit);
+    roomNote(words || 'The line dropped. Getting the room back.');
     showWhere();
     G.retake({
       dial: () => dial(keyQuery(k)),
-      stands: () => fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => (r.status === 200 ? true : r.status === 404 ? false : null)).catch(() => null),
+      stands: () => (room.other ? Promise.resolve(false) : fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => (r.status === 200 ? true : r.status === 404 ? false : null)).catch(() => null)),
       alive: () => gen === mine, now: () => Date.now(), until: () => retakeUntil,
       wait: (ms) => new Promise((r) => { const t = setTimeout(r, ms); nudge = () => { clearTimeout(t); r(); }; }),
     }).then((how) => {
@@ -287,14 +308,22 @@
     if (reclaiming) { if (nudge) nudge(); } else if (room.code && !room.ws) takeBack(); else senseRoom(true);
   }
   document.addEventListener('visibilitychange', backHere);
-  addEventListener('pageshow', (e) => { if (e.persisted) backHere(); });
+  // A page the browser kept (its Back button): what the tab holds now is what counts. Meanwhile the group may have ended in
+  // another room, or be another one.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    if (room.kept) { const k = bandKept(); if (!k || k.code !== room.code) { forgetRoom(); room.players.clear(); drawPlayers(); } }
+    arrive();
+    backHere();
+  });
   addEventListener('online', backHere);
   // Words under the QR code: what is happening to the room. Empty when all is well.
   function roomNote(text) { $('room-note').textContent = text; $('room-note').hidden = !text; }
-  function forgetRoom() { gen++; reclaiming = null; watch.heard(); lock.fresh(); room.taken = false; room.ws = null; room.code = null; room.join = null; room.key = null; room.locked = false; $('lock').textContent = 'Lock the room'; }
+  function forgetRoom() { gen++; reclaiming = null; watch.heard(); lock.fresh(); room.taken = false; room.ws = null; room.code = null; room.join = null; room.key = null; room.locked = room.kept = room.other = false; $('lock').textContent = 'Lock the room'; }
   // The room is gone. On the QR screen a code that leads nowhere is never left up: a new room opens and the screen says so
   // (not when another screen took the room over). Mid-game the questions go on out loud, and the screen says so.
   function lostRoom(how) {
+    if (room.kept) bandKeep(null);
     forgetRoom(); showWhere();
     if (phase === 'lobby') {
       room.players.clear(); $('qr').textContent = ''; $('code').textContent = ''; $('lobby').classList.add('no-code'); drawPlayers();
@@ -316,12 +345,32 @@
   function closeRoom() {
     const w = room.ws;
     if (w) { w.onclose = null; try { if (w.readyState === 1) w.send(JSON.stringify({ relay: 'end' })); } catch (e) { /* closing anyway */ } w.close(); }
+    if (room.kept) bandKeep(null);
     forgetRoom(); roomNote(''); room.players.clear();
   }
+  // Handing the group on: the line is closed without ending the room, which waits for the next page (5 minutes), and the tab
+  // keeps the key. This page keeps no line open behind its back: if the browser keeps the page, that line would be told 4411
+  // when the next page takes the room.
+  function handOn() {
+    const w = room.ws;
+    reclaiming = null; gen++; watch.heard(); room.ws = null;
+    if (w) { w.onclose = w.onmessage = null; w.close(); }
+  }
+  // Is this page going to another page here? A page cannot tell a closed tab from the browser's own Back or Reload; a link or
+  // the page's own Back it can. Only those hand the group on: the rest end the room, as they did (his to choose, 29 Nov 2026).
+  let leaving = 0;
+  addEventListener('click', (e) => {
+    const a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (a.origin === location.origin && (!a.target || a.target === '_self') && !a.hasAttribute('download')) leaving = Date.now();
+  });
   // A computer's tab closing or going to another page ends the room the same way. A phone or tablet screen never does it
   // here: whether switching to Messages fires pagehide on an iPhone is not known, and a room ended there is the code dying
-  // in a friend's hand. Its room waits instead (Back still ends it at once). This is the only pagehide listener.
-  addEventListener('pagehide', (e) => { if (!e.persisted && room.ws && !matchMedia('(pointer: coarse)').matches) closeRoom(); });
+  // in a friend's hand. Its room waits instead. This is the only pagehide listener.
+  addEventListener('pagehide', (e) => {
+    const going = room.kept && Date.now() - leaving < 10000;
+    if (e.persisted || going) { if (room.ws || reclaiming) handOn(); } else if (room.ws && !matchMedia('(pointer: coarse)').matches) closeRoom();
+  });
 
   function joined(seat, back) {
     let p = room.players.get(seat);
@@ -332,9 +381,12 @@
     drawPlayers();
   }
 
+  const OUT_LOUD = { type: 't-wait', text: 'This game is out loud. Stay here for the next one.' };
   // What a phone should show right now (for a phone that joins or comes back mid-game).
   function stateFor(p) {
+    if (phase === 'setup') return { type: 't-wait', text: 'You are in. The game is being picked.' };
     if (!game || phase === 'lobby') return { type: 't-wait', text: 'You are in. The game starts soon.' };
+    if (!game.opts.phones) return OUT_LOUD;
     if (phase === 'ask') return questionMsg(game.qs[game.at].round === 'year-guess' ? p.guess : p.pick);
     if (phase === 'done') return endMsg(p);
     if (phase === 'wager') return betAsk(p);
@@ -392,6 +444,9 @@
   function showWhere() {
     const w = $('where');
     w.textContent = '';
+    // On the settings page it stands beside Start: a small window opens scrolled down to it, with the top out of view.
+    const here = room.code && phase === 'setup' ? present().length : 0;
+    $('with').textContent = room.code && phase === 'setup' && reclaiming ? 'Bringing the phones over' : here ? here + (here === 1 ? ' phone' : ' phones') + ' with you' : '';
     if (!room.code || phase === 'setup' || phase === 'done') return;
     if (reclaiming) { w.textContent = 'Getting the phones back'; return; }
     if (phase === 'ask') { showAnswered(); return; }
@@ -422,6 +477,7 @@
     }
     $('begin').disabled = !here.length;
     if (phase === 'ask') showAnswered();
+    if (phase === 'setup') showWhere();
   }
 
   function removePlayer(seat) {
@@ -467,7 +523,7 @@
 
   // After the questions are ready: straight in out loud, or through the phone room's lobby.
   async function afterStart(o) {
-    if (!o.phones) { firstStep(); return; }
+    if (!o.phones) { send('all', OUT_LOUD); firstStep(); return; }
     if (room.code) { for (const p of room.players.values()) { p.score = 0; p.pick = null; } phase = 'lobby'; show('lobby'); drawPlayers(); send('all', { type: 't-wait', text: 'A new game starts soon.' }); $('begin').focus(); return; }
     $('avail').textContent = 'Opening the phone room';
     try { await openRoom(); }
@@ -929,7 +985,7 @@
   // 4 seconds ends the game.
   let backArmed = 0;
   function back() {
-    if (phase === 'setup') { closeRoom(); location.href = '/'; return; }
+    if (phase === 'setup') { leaving = Date.now(); location.href = '/'; return; }
     if (phase === 'done' || phase === 'lobby') return backToSetup();
     if (performance.now() - backArmed < 4000) { backArmed = 0; backToSetup(); return; }
     backArmed = performance.now();
@@ -977,7 +1033,7 @@
     else if (act === 'back') back();
   });
 
-  $('back').addEventListener('click', (e) => { if (phase !== 'setup') { e.preventDefault(); back(); } else closeRoom(); });
+  $('back').addEventListener('click', (e) => { if (phase !== 'setup') { e.preventDefault(); back(); } });
   $('start').addEventListener('click', start);
   $('begin').addEventListener('click', begin);
   $('lock').addEventListener('click', () => { if (!room.ws || room.ws.readyState !== 1) return; room.ws.send(JSON.stringify({ relay: 'lock', on: lock.press() })); watch.check(1); });
@@ -992,4 +1048,5 @@
 
   fetch('bank/index.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { index = j; themesInBank(); showAvailable(); if ($('gate').hidden) $('start').focus(); })
     .catch(() => { $('avail').textContent = 'The questions did not load. Check the connection and reload the page.'; });
+  arrive();   // a group that comes along from another room
 })();
