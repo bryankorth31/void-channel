@@ -35,6 +35,39 @@
     }
   }
 
+  // Is this line still alive? A line can die with nobody saying so: the live relay does not answer a close, and a phone that
+  // slept may be told nothing (Bryan, 29 Nov 2026: "Build and finish"). So the line itself is asked, and anything heard on
+  // it is an answer. No answer in time is a dead line, unless this page slept meanwhile: then it asks once more.
+  // check(state) takes the WebSocket's readyState: 0 opening, 1 open, 2 closing, 3 closed.
+  function lineWatch(d) {
+    let timer = null, at = 0;
+    const heard = () => { if (timer !== null) { d.cancel(timer); timer = null; } };
+    function check(state) {
+      if (state === 0) return;
+      if (state !== 1) { heard(); d.dead(); return; }
+      if (timer !== null) return;
+      at = d.now();
+      d.ask();
+      timer = d.later(() => { timer = null; if (d.now() - at > d.ms + 3000) check(d.state()); else d.dead(); }, d.ms);
+    }
+    return { heard, check };
+  }
+
+  // The room's lock as this screen knows it. The relay answers every lock message with its state, oldest first, so answers
+  // owed are counted: while one is owed for a press, no question is sent (the press's own answer does as well), and only the
+  // last answer owed is believed. A line that is opened again owes nothing, and the room says its lock if it is on. So a
+  // question only ever sends the state the room itself last gave, and cannot undo a press (the PLAY lead's note, 29 Nov 2026).
+  function lockSays() {
+    let on = false, owed = 0, want = null;
+    return {
+      get on() { return on; },
+      press() { want = !(want === null ? on : want); owed++; return want; },
+      ask() { if (want !== null) return null; owed++; return on; },
+      heard(v) { if (owed > 0) owed--; if (owed > 0 && want !== null) return false; on = !!v; if (owed === 0) want = null; return true; },
+      fresh() { on = false; owed = 0; want = null; },
+    };
+  }
+
   // A theme deck (Black TV first; Bryan, 26 Nov 2026: "A, Theme row") takes only what is about a show on that theme's list.
   // How long a clip or sound plays (its own start and end, else the bank's 10 seconds).
   function clipSeconds(m) { const s = m && Number(m.end) - Number(m.start); return s > 0 && s < 120 ? s : 10; }
@@ -323,7 +356,7 @@
     return JSON.stringify(m);
   }
 
-  const api = { ROUND_NAMES, CATEGORY_NAMES, whyLine, clipSeconds, retake, inTheme, themeInIndex, roomsOn, adultOpen, adultOpened, seeded, shuffle, subject, allowed, pickGame, keyAction, points, standings, answerOf, ordinal,
+  const api = { ROUND_NAMES, CATEGORY_NAMES, whyLine, clipSeconds, retake, lineWatch, lockSays, inTheme, themeInIndex, roomsOn, adultOpen, adultOpened, seeded, shuffle, subject, allowed, pickGame, keyAction, points, standings, answerOf, ordinal,
     order, datesFor, hlRun, yearQs, guessOf, yearPoints, compose, SHELF_VALUES, buildShelf, wagerOf, settleWager };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TriviaGame = api;
 })(this);

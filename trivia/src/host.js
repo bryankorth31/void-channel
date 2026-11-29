@@ -203,21 +203,24 @@
       const slow = setTimeout(() => { ws.onclose = ws.onmessage = null; if (room.ws === ws) room.ws = null; try { ws.close(); } catch (e) { /* never opened */ } no(new Error('slow')); }, RETAKE.dial);
       ws.onmessage = (e) => {
         if (gen !== mine) return;
+        if (room.ws === ws) watch.heard();
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m.type === 'room') {
-          opened = true; clearTimeout(slow);
+          opened = true; clearTimeout(slow); busyAt = askedAt = openedAt = Date.now();
+          lock.fresh(); sayLock();   // a room that is locked says so right after this
           room.code = m.code; room.join = m.join; room.key = typeof m.key === 'string' ? m.key : null;
           if (!m.back) { room.players.clear(); drawLobby(); } else showWhere();
           ok(); return;
         }
         if (m.type === 'join') { joined(m.from, m.back); return; }
         if (m.type === 'leave') { const p = room.players.get(m.from); if (p) { p.gone = true; drawPlayers(); } return; }
-        if (m.type === 'locked') { room.locked = !!m.on; $('lock').textContent = room.locked ? 'Let phones in' : 'Lock the room'; showWhere(); return; }
-        if (Number.isInteger(m.from)) fromPhone(m.from, m.msg || {});
+        if (m.type === 'locked') { if (lock.heard(m.on)) sayLock(); return; }
+        if (Number.isInteger(m.from)) { busyAt = Date.now(); fromPhone(m.from, m.msg || {}); }
       };
       ws.onclose = (ev) => {
         clearTimeout(slow);
         if (room.ws !== ws) return;
+        watch.heard();
         room.ws = null;
         const code = (ev && ev.code) || 0;
         if (!opened) { const er = new Error('closed'); er.code = code; no(er); return; }   // never opened, or not given back
@@ -246,16 +249,52 @@
       else showWhere();
     });
   }
+  // The screen's own line, asked whether it is alive: the relay answers a lock message with the lock's state, so the state it
+  // already has is sent and nothing changes. Asked on coming back to the page, when the network comes back, and every
+  // SENSE.every while the page is in view, but not for a room nobody has used for SENSE.idle: asking counts as use at the
+  // relay, and a forgotten room should still end there.
+  const lock = G.lockSays();
+  function sayLock() { room.locked = lock.on; $('lock').textContent = room.locked ? 'Let phones in' : 'Lock the room'; showWhere(); }
+  const SENSE = { settle: 2000, answer: 5000, look: 5000, every: 25000, idle: 20 * 60 * 1000 };
+  let busyAt = 0, askedAt = 0, openedAt = 0;
+  const watch = G.lineWatch({ ms: SENSE.answer, now: () => Date.now(), later: (f, ms) => setTimeout(f, ms), cancel: (t) => clearTimeout(t),
+    state: () => (room.ws ? room.ws.readyState : 0),
+    ask: () => { askedAt = Date.now(); const on = lock.ask(); if (on !== null) try { room.ws.send(JSON.stringify({ relay: 'lock', on })); } catch (e) { /* no answer comes, which says it */ } },
+    dead: () => {
+      const ws = room.ws;
+      if (!ws) return;
+      ws.onclose = ws.onmessage = null; room.ws = null;
+      try { ws.close(); } catch (e) { /* dead already */ }
+      takeBack();
+    } });
+  function senseRoom(now) {
+    if (!room.ws || !room.code || reclaiming) return;
+    if (room.ws.readyState === 1 && Date.now() - openedAt < SENSE.settle) return;   // the room's own lock first
+    if (now || room.ws.readyState !== 1 || (Date.now() - askedAt >= SENSE.every && Date.now() - busyAt < SENSE.idle)) watch.check(room.ws.readyState);
+  }
+  setInterval(() => { if (document.visibilityState === 'visible') senseRoom(false); }, SENSE.look);
+  // Back on the page, or back on the network. A QR screen whose room was let go while the page was away gets a new one.
+  function backHere() {
+    if (document.visibilityState !== 'visible') return;
+    busyAt = Date.now();
+    if (phase === 'lobby' && !room.code && !room.ws && !room.taken) { lostRoom('gone'); return; }
+    if (!room.key) return;
+    retakeUntil = Math.max(retakeUntil, Date.now() + RETAKE.awake);
+    if (reclaiming) { if (nudge) nudge(); } else if (room.code && !room.ws) takeBack(); else senseRoom(true);
+  }
+  document.addEventListener('visibilitychange', backHere);
+  addEventListener('pageshow', (e) => { if (e.persisted) backHere(); });
+  addEventListener('online', backHere);
   // Words under the QR code: what is happening to the room. Empty when all is well.
   function roomNote(text) { $('room-note').textContent = text; $('room-note').hidden = !text; }
-  function forgetRoom() { gen++; reclaiming = null; room.ws = null; room.code = null; room.join = null; room.key = null; room.locked = false; $('lock').textContent = 'Lock the room'; }
+  function forgetRoom() { gen++; reclaiming = null; watch.heard(); lock.fresh(); room.taken = false; room.ws = null; room.code = null; room.join = null; room.key = null; room.locked = false; $('lock').textContent = 'Lock the room'; }
   // The room is gone. On the QR screen a code that leads nowhere is never left up: a new room opens and the screen says so
   // (not when another screen took the room over). Mid-game the questions go on out loud, and the screen says so.
   function lostRoom(how) {
     forgetRoom(); showWhere();
     if (phase === 'lobby') {
       room.players.clear(); $('qr').textContent = ''; $('code').textContent = ''; $('lobby').classList.add('no-code'); drawPlayers();
-      if (how === 'taken') { roomNote('Another screen took this room over. Press Back to start your own.'); return; }
+      if (how === 'taken') { room.taken = true; roomNote('Another screen took this room over. Press Back to start your own.'); return; }
       roomNote('That code closed. Getting a new one.');
       openRoom().then(() => { if (phase === 'lobby') roomNote('The old code closed. This is a new one: send it again.'); })
         .catch(() => { if (phase === 'lobby') roomNote('The phone room did not open. Press Back and start again.'); });
@@ -267,13 +306,6 @@
     }
     showWhere();
   }
-  // Back on the page (from Messages, after unlocking): try at once, with a little time for the phone's own line to come up.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !room.key) return;
-    retakeUntil = Math.max(retakeUntil, Date.now() + RETAKE.awake);
-    if (reclaiming) { if (nudge) nudge(); } else if (room.code && !room.ws) takeBack();
-  });
-
   // Closing the room on purpose ends it at the relay first, so phones hear the screen closed at once (the PLAY lead's note,
   // 27 Nov 2026). With the line down there is nothing to say it on, and no line is opened for it: this is usually the page
   // leaving, and a page that dies halfway would hold the room open longer. The room's own wait ends it, and phones say so.
@@ -282,9 +314,10 @@
     if (w) { w.onclose = null; try { if (w.readyState === 1) w.send(JSON.stringify({ relay: 'end' })); } catch (e) { /* closing anyway */ } w.close(); }
     forgetRoom(); roomNote(''); room.players.clear();
   }
-  // The tab closing or leaving for another page ends the room the same way. An app switch is not meant to fire
-  // pagehide; that is not yet checked on an iPhone, and if it does, this line would end the room it should keep.
-  addEventListener('pagehide', (e) => { if (!e.persisted && room.ws) closeRoom(); });
+  // A computer's tab closing or going to another page ends the room the same way. A phone or tablet screen never does it
+  // here: whether switching to Messages fires pagehide on an iPhone is not known, and a room ended there is the code dying
+  // in a friend's hand. Its room waits instead (Back still ends it at once). This is the only pagehide listener.
+  addEventListener('pagehide', (e) => { if (!e.persisted && room.ws && !matchMedia('(pointer: coarse)').matches) closeRoom(); });
 
   function joined(seat, back) {
     let p = room.players.get(seat);
@@ -937,7 +970,7 @@
   $('back').addEventListener('click', (e) => { if (phase !== 'setup') { e.preventDefault(); back(); } else closeRoom(); });
   $('start').addEventListener('click', start);
   $('begin').addEventListener('click', begin);
-  $('lock').addEventListener('click', () => { if (room.ws && room.ws.readyState === 1) room.ws.send(JSON.stringify({ relay: 'lock', on: !room.locked })); });
+  $('lock').addEventListener('click', () => { if (!room.ws || room.ws.readyState !== 1) return; room.ws.send(JSON.stringify({ relay: 'lock', on: lock.press() })); watch.check(1); });
   $('again').addEventListener('click', start);
   $('change').addEventListener('click', backToSetup);
   $('pause').addEventListener('click', pause);
@@ -946,7 +979,6 @@
   $('board').addEventListener('click', () => next());
   $('wager').addEventListener('click', () => { if (phase === 'wager') next(); });
   for (const i of document.querySelectorAll('.setup input')) i.addEventListener('change', showAvailable);
-  addEventListener('pagehide', closeRoom);
 
   fetch('bank/index.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { index = j; themesInBank(); showAvailable(); if ($('gate').hidden) $('start').focus(); })
     .catch(() => { $('avail').textContent = 'The questions did not load. Check the connection and reload the page.'; });

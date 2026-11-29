@@ -83,6 +83,50 @@ test('relay: the room ended while the screen was away: gone', async () => relay(
   assert.equal(await retakeOn(R, room), 'gone');
 }));
 
+// ---------- is the line alive ----------
+function watched(states) {
+  let t = 0; const timers = [], said = { asked: 0, dead: 0 };
+  const w = G.lineWatch({ ms: 5000, now: () => t, later: (f, ms) => { timers.push({ f, at: t + ms, on: true }); return timers.length; }, cancel: (n) => { timers[n - 1].on = false; }, state: () => states.now, ask: () => { said.asked++; }, dead: () => { said.dead++; } });
+  return { w, said, pass: (ms) => { t += ms; for (const x of timers) if (x.on && x.at <= t) { x.on = false; x.f(); } } };
+}
+test('line: asked and answered is alive; asked and silent for 5 s is dead, once', () => {
+  const a = watched({ now: 1 }); a.w.check(1); a.pass(1000); a.w.heard(); a.pass(60000); assert.deepEqual(a.said, { asked: 1, dead: 0 });
+  const b = watched({ now: 1 }); b.w.check(1); b.w.check(1); b.pass(5000); b.pass(60000); assert.deepEqual(b.said, { asked: 1, dead: 1 });
+});
+test('line: stuck closing or closed is dead at once; still opening is left alone', () => {
+  for (const [state, dead] of [[0, 0], [2, 1], [3, 1]]) { const a = watched({ now: state }); a.w.check(state); assert.deepEqual(a.said, { asked: 0, dead }); }
+});
+test('line: a page that slept through the wait asks again instead of calling a live line dead', () => {
+  const a = watched({ now: 1 }); a.w.check(1); a.pass(300000); assert.deepEqual(a.said, { asked: 2, dead: 0 }); a.w.heard(); a.pass(60000); assert.equal(a.said.dead, 0);
+  const b = watched({ now: 1 }); b.w.check(1); b.pass(300000); b.pass(5000); assert.deepEqual(b.said, { asked: 2, dead: 1 });
+});
+test('line: the relay answers a lock message with the state it was sent, which is the answer the screen listens for', async () => relay(async (R) => {
+  const tv = R.line('open?kind=trivia'); await tv.first; for (const on of [false, true]) { tv.send(JSON.stringify({ relay: 'lock', on })); await until(() => tv.got.some((m) => m.type === 'locked' && m.on === on), 'locked ' + on); }
+}));
+// The real relay's rule (it answers each lock message in order) against every way presses, questions and answers can cross.
+test('lock: in every crossing of presses and questions, the room ends as the last press said, and the screen agrees', () => {
+  const steps = ['press', 'ask', 'deliver', 'answer']; let runs = 0;
+  (function go(plan) {
+    if (plan.length === 7) {
+      const L = G.lockSays(); let room = false, last = false; const out = [], back = [];
+      const press = () => { last = L.press(); out.push(last); }, ask = () => { const v = L.ask(); if (v !== null) out.push(v); };
+      const deliver = () => { if (out.length) { room = out.shift(); back.push(room); } }, answer = () => { if (back.length) L.heard(back.shift()); };
+      for (const s of plan) ({ press, ask, deliver, answer })[s]();
+      while (out.length || back.length) { deliver(); answer(); }
+      runs++; assert.deepEqual([room, L.on], [last, last], plan.join(' ')); return;
+    }
+    for (const s of steps) go(plan.concat(s));
+  })([]);
+  assert.equal(runs, 4 ** 7);
+});
+test('lock: a line opened again owes nothing: a press lost with the old line is not sent later, and a locked room is heard', () => {
+  const a = G.lockSays(); a.press(); a.fresh(); assert.equal(a.ask(), false); a.heard(false); assert.equal(a.on, false);
+  const b = G.lockSays(); b.fresh(); b.heard(true); assert.deepEqual([b.on, b.ask()], [true, true]); b.heard(true); assert.equal(b.press(), false);
+});
+test('the big screen has one pagehide listener', () => {
+  assert.equal(fs.readFileSync(path.join(__dirname, '..', 'trivia', 'src', 'host.js'), 'utf8').split("addEventListener('pagehide'").length - 1, 1);
+});
+
 // ---------- the phone page's own script ----------
 function phone() {
   const els = {}, timers = [], lines = [];
