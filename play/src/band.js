@@ -12,8 +12,8 @@
 (function (root) {
   'use strict';
   const KEY = 'voidtv-play-room';
-  // The rooms a band may visit, and where a phone plays each from. The relay's list is play/rooms/room.js BAND (a test holds them equal).
-  const PAGES = { pad: '/play/pad?r=', trivia: '/trivia/phone?r=', cards: '/cards/hand?r=' };
+  // The rooms a band may visit, and where a phone plays each from, as /join sends it (both servers know these). The relay's list is play/rooms/room.js BAND (a test holds them equal).
+  const PAGES = { pad: '/play/pad.html?r=', trivia: '/trivia/phone?r=', cards: '/cards/hand?r=' };
   const box = () => { try { return root.sessionStorage || sessionStorage; } catch (e) { return null; } };
   const good = (k) => !!k && /^[2-9A-Z]{4}$/.test(k.code || '') && typeof k.key === 'string' && !!k.key;
   const count = (k) => (k && Number.isInteger(k.n) && k.n > 0 ? k.n : 0);

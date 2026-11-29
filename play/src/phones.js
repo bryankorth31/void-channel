@@ -27,6 +27,7 @@
   const PART = 600;        // a link's description goes through the room in pieces this long (the relay takes 1 KB)
   const GATHER_MS = 1500;  // how long this page looks for its own addresses before it answers
   const AGAIN_MS = 2000, AGAIN_FOR = 60000;   // a dropped line: the room is asked for again this often, this long (the relay holds it 45 s)
+  const EVERY_MS = 20000;  // a screen in view asks its line this often
   const ANSWER_MS = 4000;  // the relay answers the screen's question within this, or the line is dead
   const RECLAIM_MS = 400, RECLAIM_TRIES = 8;   // asking for a kept room again while it still stands (see open())
 
@@ -263,10 +264,13 @@
       try { mine.send(JSON.stringify({ relay: 'ping' })); } catch (e) { return; }
       probe = setTimeout(() => { probe = 0; if (pongs && ws === mine) drop(mine); }, on.answerMs === undefined ? ANSWER_MS : on.answerMs);
     }
+    // Asked once as the line opens: whether this relay answers at all must be known before its silence can mean anything.
+    function learn(sock) { pongs = false; try { sock.send(JSON.stringify({ relay: 'ping' })); } catch (e) { /* the next question will say */ } }
     function drop(sock) { sock.onclose = sock.onmessage = null; try { sock.close(); } catch (e) { /* dead already */ } if (ws === sock) lost(0); }
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && held) sense(); });
       addEventListener('online', () => { if (held) sense(); });
+      setInterval(() => { if (held && room && document.visibilityState === 'visible') sense(); }, EVERY_MS);   // a screen nobody touches
       addEventListener('pageshow', (e) => { if (e.persisted && held) { gone = false; sense(); } });   // a page the browser kept
     }
     let held = false;   // this page had a room: only then does it ask for one by itself
@@ -284,7 +288,7 @@
             no(new Error('That room could not move here.')); return;
           }
           if (m.type === 'pong') { pongs = true; clearTimeout(probe); probe = 0; return; }
-          if (m.type === 'room') { held = true; room = { code: m.code, join: m.join, back: !!m.back }; if (m.key) keep({ code: m.code, key: m.key }); ok(room); changed(); return; }
+          if (m.type === 'room') { held = true; room = { code: m.code, join: m.join, back: !!m.back }; if (m.key) keep({ code: m.code, key: m.key }); learn(sock); ok(room); changed(); return; }
           // A join (also a phone back on a new socket, or this page taking the room back) starts clean: nothing it held
           // before is held now, and it counts as heard from this moment.
           if (!room) return;

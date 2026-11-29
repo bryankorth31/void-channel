@@ -75,6 +75,7 @@ function tab(store, f) {
 }
 test('the band in the tab: code and key and nothing else, under the name PLAY has always used; a spoiled one is none', () => {
   assert.deepEqual(Object.keys(B.PAGES), R.BAND, 'the same rooms as the relay');
+  const join = read('join.html'); for (const k of R.BAND) assert.ok(join.includes(k + ": '" + B.PAGES[k] + "'"), k + ': the same page /join opens');
   assert.equal(B.KEY, 'voidtv-play-room', 'never renamed: a tab open across the push keeps its phones');
   const store = {};
   tab(store, () => {
@@ -82,7 +83,7 @@ test('the band in the tab: code and key and nothing else, under the name PLAY ha
     for (const bad of ['', '{', 'null', '{"code":"KX7","key":"x"}', '{"code":"KX7P"}', '{"code":"KX7P","key":5}']) { store[B.KEY] = bad; assert.equal(B.kept(), null, bad); }
     B.keep({ code: 'KX7P', key: KEY }); B.keep(null); assert.ok(!(B.KEY in store));
   });
-  assert.equal(B.next('trivia', 'pad', 'KX7P'), '/trivia/phone?r=KX7P'); assert.equal(B.next('pad', 'trivia', 'KX7P'), '/play/pad?r=KX7P'); assert.equal(B.next('cards', 'pad', 'KX7P'), '/cards/hand?r=KX7P');
+  assert.equal(B.next('trivia', 'pad', 'KX7P'), '/trivia/phone?r=KX7P'); assert.equal(B.next('pad', 'trivia', 'KX7P'), '/play/pad.html?r=KX7P'); assert.equal(B.next('cards', 'pad', 'KX7P'), '/cards/hand?r=KX7P');
   for (const [k, h, c] of [['pad', 'pad', 'KX7P'], ['lesson', 'pad', 'KX7P'], ['talk', 'pad', 'KX7P'], ['remote', 'pad', 'KX7P'], ['pad', 'talk', 'KX7P'], ['trivia', 'pad', 'K7'], ['trivia', 'pad', '//x.'], ['constructor', 'pad', 'KX7P'], [undefined, 'pad', 'KX7P']]) assert.equal(B.next(k, h, c), null, [k, h, c].join());
 });
 
@@ -144,18 +145,20 @@ test('a relay that does not know the band gives another kind\'s room back unchan
 });
 test('a line that died without a word: asked on return, dropped when not answered, and the room taken back; an older relay is never judged', async () => {
   await screen({}, async (w) => {
-    await w.p.open(); const late = w.socks[0].onclose; w.p.sense(); assert.deepEqual(w.last().sent, [{ relay: 'ping' }]); await sleep(25); assert.equal(w.socks.length, 1, 'never answered before: an older relay');
+    await w.p.open(); const late = w.socks[0].onclose; assert.deepEqual(w.last().sent, [{ relay: 'ping' }], 'asked as it opens'); w.p.sense(); assert.equal(w.last().sent.length, 2); await sleep(25); assert.equal(w.socks.length, 1, 'never answered before: an older relay');
     w.p.sense(); w.last().say({ type: 'pong' }); await sleep(25); assert.equal(w.socks.length, 1, 'answered: alive');
-    w.p.sense(); await sleep(40); assert.equal(w.socks.length, 2, 'silent: a new line'); assert.ok(w.socks[0].closed); assert.equal(w.p.room.code, 'KX7P');
+    w.p.sense(); await sleep(40); assert.equal(w.socks.length, 2, 'silent: a new line'); assert.deepEqual(w.last().sent, [{ relay: 'ping' }], 'and the new line is asked too');
+    w.p.sense(); await sleep(25); assert.equal(w.socks.length, 2, 'the new line has not answered yet: it may be another relay'); assert.ok(w.socks[0].closed); assert.equal(w.p.room.code, 'KX7P');
     assert.equal(w.socks[0].onclose, null); assert.equal(w.socks[0].onmessage, null);
     late({ code: 4408 }); assert.ok(w.p.room && w.store[B.KEY], 'even called, it changes nothing'); w.socks[0].end(1006); await sleep(15); assert.equal(w.socks.length, 2, 'the dead line\'s own close, late, changes nothing');
     w.last().readyState = 2; w.p.sense(); await sleep(3); assert.equal(w.socks.length, 3, 'a line stuck closing is a dropped one, at once');
   });
+  await screen({}, async (w) => { await w.p.open(); w.last().say({ type: 'pong' }); w.p.sense(); await sleep(40); assert.equal(w.socks.length, 2, 'the first silence ever is caught (found on the real pages, 29 Nov 2026)'); });
   await screen({ answerMs: 5000 }, async (w) => { await w.p.open(); w.last().readyState = 2; w.p.sense(); await sleep(15); assert.equal(w.socks.length, 2, 'on any relay'); });
 });
 test('leaving the page: the room is left waiting with its key, nothing asks for it, and ending it on purpose says so', async () => {
   await screen({}, async (w) => { await w.p.open(); w.p.close(); assert.equal(w.p.room, null); assert.ok(w.socks[0].closed); assert.ok(w.store[B.KEY]); assert.equal(w.socks[0].onclose, null); assert.equal(w.socks[0].onmessage, null); w.socks[0].end(1000); w.p.sense(); await sleep(20); assert.equal(w.socks.length, 1); assert.deepEqual(w.lost, []); });
-  await screen({}, async (w) => { await w.p.open(); w.p.end(); assert.deepEqual(w.socks[0].sent, [{ relay: 'end' }]); assert.ok(!w.store[B.KEY]); });
+  await screen({}, async (w) => { await w.p.open(); w.p.end(); assert.deepEqual(w.socks[0].sent, [{ relay: 'ping' }, { relay: 'end' }]); assert.ok(!w.store[B.KEY]); });
 });
 test('the panels never leave up a code that leads nowhere', () => {
   for (const [f, fn] of [['shelf-phones.js', 'lost'], ['play.js', 'phonesLost']]) { const s = read('src', f); assert.ok(s.includes('function ' + fn + '(how) {\n    $(\'phones-code\').textContent = \'\'; $(\'phones-qr\').innerHTML = \'\';'), f); }
