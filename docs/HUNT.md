@@ -1,6 +1,6 @@
 # The Hunt
 
-Wide-net results, 12746 shows: 3526 FOUND, 3792 TRACES, 5428 NOT FOUND.
+Wide-net results, 12747 shows: 3527 FOUND, 3792 TRACES, 5428 NOT FOUND.
 
 Mentions = Archive items naming the show in any field. Episode-shaped = video files whose runtime fits the show's TVmaze runtime. Named = those whose filename also carries the show name. FOUND = 8+ episode-shaped files.
 
@@ -2203,6 +2203,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Dark Justice | Drama | 2000 | 8 | 64 | 64 | dark-justice-1991-1993-PARTIAL (29) |
 | FOUND | David | Drama | 2024 | 8 | 112 | 25 | AttenboroughTheGiantDinosaur2016 (101) |
 | FOUND | Dear America | Drama | 577 | 8 | 9 | 8 | vintage-vhs-dear-america-a-journey-to-the-new-world (2) |
+| FOUND | Degrassi Junior High | Drama | 78 | 40 | 114 | 33 | degrassi-junior-high-season-03 (16) |
 | FOUND | Detroit 1-8-7 | Drama | 759 | 4 | 22 | 19 | detroit.-1-8-7.-s-01-e-01-pharmacy-double-bullet-train_202409 (18) |
 | FOUND | Ed | Drama | 3053 | 8 | 66 | 50 | ed-1.01 (29) |
 | FOUND | Equal Justice | Drama | 1460 | 8 | 8 | 8 | equal-justice-1.09 (8) |

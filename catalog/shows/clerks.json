@@ -3,7 +3,7 @@
   "slug": "clerks",
   "type": "Animated",
   "network": "ABC",
-  "matchedAt": "2026-11-24T01:52:55.772Z",
+  "matchedAt": "2026-11-29T21:51:37.862Z",
   "addedAt": "2026-10-22T09:03:31.034Z",
   "tvmaze": {
     "id": 3284,
@@ -14,10 +14,10 @@
   },
   "coverage": {
     "total": 6,
-    "live": 0,
-    "review": 5,
-    "missing": 1,
-    "pct": 83
+    "live": 6,
+    "review": 0,
+    "missing": 0,
+    "pct": 100
   },
   "seasons": [
     {
@@ -27,9 +27,9 @@
           "number": 1,
           "name": "Leonardo Leonardo Returns and Dante Has an Important Decision to Make",
           "airdate": "",
-          "state": "REVIEW",
+          "state": "LIVE",
           "file": {
-            "conf": 0.6,
+            "conf": 1,
             "why": "S/E in filename + title match",
             "item": "clerks-the-animated-series_202607",
             "itemTitle": "Clerks: The Animated Series",
@@ -41,15 +41,42 @@
             "playable": true,
             "sizeMB": 77
           },
-          "alternates": []
+          "alternates": [
+            {
+              "conf": 0.9,
+              "why": "S/E in filename",
+              "item": "clerks-the-animated-series-1080p-ai-upscale",
+              "itemTitle": "Clerks: The Animated Series 1080p AI Upscale",
+              "file": "Clerks - The Animated Series/Clerks - S01e01 1.mp4",
+              "name": "Clerks - The Animated Series/Clerks - S01e01 1",
+              "url": "https://archive.org/download/clerks-the-animated-series-1080p-ai-upscale/Clerks%20-%20The%20Animated%20Series%2FClerks%20-%20S01e01%201.mp4",
+              "seconds": 1434,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 132
+            },
+            {
+              "conf": 0.55,
+              "why": "sequence guess: file 1 of 6 in \"Clerks: The Animated Series\"",
+              "item": "clerks-the-animated-series",
+              "itemTitle": "Clerks: The Animated Series",
+              "file": "CLERKS_TV1.mp4",
+              "name": "CLERKS_TV1",
+              "url": "https://archive.org/download/clerks-the-animated-series/CLERKS_TV1.mp4",
+              "seconds": 1419,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 142
+            }
+          ]
         },
         {
           "number": 2,
           "name": "The Clipshow Wherein Dante and Randal are Locked in the Freezer and Remember Some of the Great Moments in Their Lives",
           "airdate": "2000-06-07",
-          "state": "REVIEW",
+          "state": "LIVE",
           "file": {
-            "conf": 0.6,
+            "conf": 1,
             "why": "S/E in filename + title match",
             "item": "clerks-the-animated-series_202607",
             "itemTitle": "Clerks: The Animated Series",
@@ -61,15 +88,42 @@
             "playable": true,
             "sizeMB": 78
           },
-          "alternates": []
+          "alternates": [
+            {
+              "conf": 0.9,
+              "why": "S/E in filename",
+              "item": "clerks-the-animated-series-1080p-ai-upscale",
+              "itemTitle": "Clerks: The Animated Series 1080p AI Upscale",
+              "file": "Clerks - The Animated Series/Clerks - S01e02 2.mp4",
+              "name": "Clerks - The Animated Series/Clerks - S01e02 2",
+              "url": "https://archive.org/download/clerks-the-animated-series-1080p-ai-upscale/Clerks%20-%20The%20Animated%20Series%2FClerks%20-%20S01e02%202.mp4",
+              "seconds": 1378,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 127
+            },
+            {
+              "conf": 0.55,
+              "why": "sequence guess: file 2 of 6 in \"Clerks: The Animated Series\"",
+              "item": "clerks-the-animated-series",
+              "itemTitle": "Clerks: The Animated Series",
+              "file": "CLERKS_TV2.mp4",
+              "name": "CLERKS_TV2",
+              "url": "https://archive.org/download/clerks-the-animated-series/CLERKS_TV2.mp4",
+              "seconds": 1352,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 134
+            }
+          ]
         },
         {
           "number": 3,
           "name": "Leonardo is Caught in the Grip of an Outbreak of Randal's Imagination and Patrick Swayze Either Does or Doesn't Work in the New Pet Store",
           "airdate": "",
-          "state": "REVIEW",
+          "state": "LIVE",
           "file": {
-            "conf": 0.6,
+            "conf": 1,
             "why": "S/E in filename + title match",
             "item": "clerks-the-animated-series_202607",
             "itemTitle": "Clerks: The Animated Series",
@@ -81,15 +135,42 @@
             "playable": true,
             "sizeMB": 77
           },
-          "alternates": []
+          "alternates": [
+            {
+              "conf": 0.9,
+              "why": "S/E in filename",
+              "item": "clerks-the-animated-series-1080p-ai-upscale",
+              "itemTitle": "Clerks: The Animated Series 1080p AI Upscale",
+              "file": "Clerks - The Animated Series/Clerks - S01e03 3.mp4",
+              "name": "Clerks - The Animated Series/Clerks - S01e03 3",
+              "url": "https://archive.org/download/clerks-the-animated-series-1080p-ai-upscale/Clerks%20-%20The%20Animated%20Series%2FClerks%20-%20S01e03%203.mp4",
+              "seconds": 1416,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 131
+            },
+            {
+              "conf": 0.55,
+              "why": "sequence guess: file 3 of 6 in \"Clerks: The Animated Series\"",
+              "item": "clerks-the-animated-series",
+              "itemTitle": "Clerks: The Animated Series",
+              "file": "CLERKS_TV12.mp4",
+              "name": "CLERKS_TV12",
+              "url": "https://archive.org/download/clerks-the-animated-series/CLERKS_TV12.mp4",
+              "seconds": 1368,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 137
+            }
+          ]
         },
         {
           "number": 4,
           "name": "A Dissertation on the American Justice System by People Who Have Never Been Inside a Courtroom, Let Alone Know Anything About the Law, but Have Seen Way Too Many Legal Thrillers",
           "airdate": "2000-05-31",
-          "state": "REVIEW",
+          "state": "LIVE",
           "file": {
-            "conf": 0.6,
+            "conf": 1,
             "why": "S/E in filename + title match",
             "item": "clerks-the-animated-series_202607",
             "itemTitle": "Clerks: The Animated Series",
@@ -101,15 +182,42 @@
             "playable": true,
             "sizeMB": 82
           },
-          "alternates": []
+          "alternates": [
+            {
+              "conf": 0.9,
+              "why": "S/E in filename",
+              "item": "clerks-the-animated-series-1080p-ai-upscale",
+              "itemTitle": "Clerks: The Animated Series 1080p AI Upscale",
+              "file": "Clerks - The Animated Series/Clerks - S01e04 4.mp4",
+              "name": "Clerks - The Animated Series/Clerks - S01e04 4",
+              "url": "https://archive.org/download/clerks-the-animated-series-1080p-ai-upscale/Clerks%20-%20The%20Animated%20Series%2FClerks%20-%20S01e04%204.mp4",
+              "seconds": 1416,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 130
+            },
+            {
+              "conf": 0.55,
+              "why": "sequence guess: file 4 of 6 in \"Clerks: The Animated Series\"",
+              "item": "clerks-the-animated-series",
+              "itemTitle": "Clerks: The Animated Series",
+              "file": "CLERKS_TV13.mp4",
+              "name": "CLERKS_TV13",
+              "url": "https://archive.org/download/clerks-the-animated-series/CLERKS_TV13.mp4",
+              "seconds": 1343,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 134
+            }
+          ]
         },
         {
           "number": 5,
           "name": "Dante and Randal and Jay and Silent Bob and a Bunch",
           "airdate": "",
-          "state": "REVIEW",
+          "state": "LIVE",
           "file": {
-            "conf": 0.6,
+            "conf": 1,
             "why": "S/E in filename + title match",
             "item": "clerks-the-animated-series_202607",
             "itemTitle": "Clerks: The Animated Series",
@@ -121,15 +229,81 @@
             "playable": true,
             "sizeMB": 91
           },
-          "alternates": []
+          "alternates": [
+            {
+              "conf": 0.9,
+              "why": "S/E in filename",
+              "item": "clerks-the-animated-series-1080p-ai-upscale",
+              "itemTitle": "Clerks: The Animated Series 1080p AI Upscale",
+              "file": "Clerks - The Animated Series/Clerks - S01e05 5.mp4",
+              "name": "Clerks - The Animated Series/Clerks - S01e05 5",
+              "url": "https://archive.org/download/clerks-the-animated-series-1080p-ai-upscale/Clerks%20-%20The%20Animated%20Series%2FClerks%20-%20S01e05%205.mp4",
+              "seconds": 1426,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 131
+            },
+            {
+              "conf": 0.55,
+              "why": "sequence guess: file 5 of 6 in \"Clerks: The Animated Series\"",
+              "item": "clerks-the-animated-series",
+              "itemTitle": "Clerks: The Animated Series",
+              "file": "CLERKS_TV21.mp4",
+              "name": "CLERKS_TV21",
+              "url": "https://archive.org/download/clerks-the-animated-series/CLERKS_TV21.mp4",
+              "seconds": 1403,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 140
+            }
+          ]
         },
         {
           "number": 6,
           "name": "The Last Episode Ever",
           "airdate": "",
-          "state": "MISSING",
-          "file": null,
-          "alternates": []
+          "state": "LIVE",
+          "file": {
+            "conf": 1,
+            "why": "S/E in filename + title match",
+            "item": "clerks-the-animated-series_202607",
+            "itemTitle": "Clerks: The Animated Series",
+            "file": "Clerks The Animated Series - 1X06 - The Last Episode Ever.mp4",
+            "name": "Clerks The Animated Series - 1X06 - The Last Episode Ever",
+            "url": "https://archive.org/download/clerks-the-animated-series_202607/Clerks%20The%20Animated%20Series%20-%201X06%20-%20The%20Last%20Episode%20Ever.mp4",
+            "seconds": 1299,
+            "format": "MPEG4",
+            "playable": true,
+            "sizeMB": 71
+          },
+          "alternates": [
+            {
+              "conf": 0.9,
+              "why": "S/E in filename",
+              "item": "clerks-the-animated-series-1080p-ai-upscale",
+              "itemTitle": "Clerks: The Animated Series 1080p AI Upscale",
+              "file": "Clerks - The Animated Series/Clerks - S01e06 6.mp4",
+              "name": "Clerks - The Animated Series/Clerks - S01e06 6",
+              "url": "https://archive.org/download/clerks-the-animated-series-1080p-ai-upscale/Clerks%20-%20The%20Animated%20Series%2FClerks%20-%20S01e06%206.mp4",
+              "seconds": 1413,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 130
+            },
+            {
+              "conf": 0.55,
+              "why": "sequence guess: file 6 of 6 in \"Clerks: The Animated Series\"",
+              "item": "clerks-the-animated-series",
+              "itemTitle": "Clerks: The Animated Series",
+              "file": "CLERKS_TV23.mp4",
+              "name": "CLERKS_TV23",
+              "url": "https://archive.org/download/clerks-the-animated-series/CLERKS_TV23.mp4",
+              "seconds": 1400,
+              "format": "h.264",
+              "playable": true,
+              "sizeMB": 139
+            }
+          ]
         }
       ]
     }
