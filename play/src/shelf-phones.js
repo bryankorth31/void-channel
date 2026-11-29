@@ -25,20 +25,21 @@
     if ($('phones').hidden) return;
     start(false).then(() => { $('phones-err').textContent = 'The old code closed. This is a new one.'; }, (e) => { $('phones-err').textContent = e.message; });
   }
+  // The room's code on the panel, whenever this page gets the room: opened, taken back, or back after a drop.
+  function shown(r) {
+    $('phones-code').textContent = r.code; $('phones-site').textContent = location.host + '/join'; $('phones-err').textContent = '';
+    if (root.PlayQR) $('phones-qr').innerHTML = root.PlayQR.svg(r.join, 8);
+    list(phones.list());
+  }
   function start(resumeOnly) {
-    if (!phones) phones = root.PlayPhones.create({ card: () => REMOTE, change: list, lost });
-    return phones.open(resumeOnly).then((r) => {
-      if (!r) return null;
-      $('phones-code').textContent = r.code; $('phones-site').textContent = location.host + '/join';
-      if (root.PlayQR) $('phones-qr').innerHTML = root.PlayQR.svg(r.join, 8);
-      list(phones.list());
-      return r;
-    });
+    if (!phones) phones = root.PlayPhones.create({ card: () => REMOTE, change: list, lost, room: shown });
+    return phones.open(resumeOnly).then((r) => { if (r) shown(r); return r || null; });
   }
   function show(open) {
     $('phones').hidden = !open; $('b-phones').setAttribute('aria-expanded', String(open));
     if (!open) return;
     $('phones-code').textContent = '....';
+    if (phones && phones.retrying) $('phones-err').textContent = 'Getting the room back. One moment.';
     start(false).catch((e) => { $('phones-code').textContent = ''; $('phones-err').textContent = e.message; });
   }
   function init() {

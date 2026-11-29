@@ -197,3 +197,40 @@ test('the tab counts its tries: each is above the last, on the next page too, an
   });
   assert.ok(read('src', 'phones.js').includes('const q = k ? Band.ask(k) : \'\';'), 'PLAY asks with it');
 });
+
+// The PLAY auditor's two finds on 5ed7647a3 (29 Nov 2026; Bryan: "Yes, fix both").
+test('the button pressed while the line is down waits for the room being got back; the panel hears of it when it is there', async () => {
+  const shown = [];
+  await screen({ room: (r) => shown.push(r.code) }, async (w) => {
+    await w.p.open(); assert.deepEqual(shown, ['KX7P']); let n = 0, up = false; w.answer((s) => { n++; if (up) s.room(); else s.end(1006); });
+    w.last().end(1006); await sleep(8); assert.ok(w.p.retrying);
+    let got = null, err = null; const a = w.p.open().then((r) => { got = r; }, (e) => { err = e; }), b = w.p.open(); await sleep(15);
+    assert.deepEqual([got, err], [null, null], 'no error, it waits'); assert.equal(await w.p.open(true), null, 'a page that only resumes is not held up');
+    up = true; await a; assert.equal(got.code, 'KX7P'); assert.equal((await b).code, 'KX7P'); assert.ok(!w.p.retrying); assert.deepEqual(shown, ['KX7P', 'KX7P']);
+    const before = w.socks.length; await w.p.open(); assert.equal(w.socks.length, before, 'and there is one line, not two');
+    assert.ok(w.socks.slice(1).every((s) => s.url.includes('&key=')), 'nothing opened another room meanwhile');
+  });
+  // It is gone for good: whoever waited gets a new room.
+  let is = null;
+  await screen({ lookup: async () => { if (is === null) throw new Error('offline'); return is; } }, async (w) => {
+    await w.p.open(); w.answer((s) => (/key=/.test(s.url) ? s.end(1006) : s.room())); w.last().end(1006); await sleep(8);
+    const a = w.p.open(); is = false; assert.equal((await a).code, 'KX7P'); assert.deepEqual(w.lost, ['ended']); assert.ok(!w.last().url.includes('key=')); assert.ok(!w.p.retrying);
+  });
+  // Leaving the page while it waits: nothing is asked for again, and coming back asks afresh.
+  await screen({}, async (w) => { await w.p.open(); w.answer((s) => s.end(1006)); w.last().end(1006); await sleep(8); w.p.close(); const n = w.socks.length; await sleep(20); assert.equal(w.socks.length, n); assert.ok(!w.p.retrying); w.answer((s) => s.room()); assert.equal((await w.p.open(true)).code, 'KX7P'); });
+  // Asked while it is being asked for: no second asking beside the first.
+  await screen({ againMs: 40 }, async (w) => { await w.p.open(); w.answer((s) => s.end(1006)); w.last().end(1006); await sleep(8); const n = w.socks.length; for (let i = 0; i < 5; i++) w.p.sense(); await sleep(8); assert.equal(w.socks.length, n); });
+});
+test('the beat asks only a relay that has answered, and an idle room ends on either', async () => {
+  await screen({}, async (w) => {
+    await w.p.open(); assert.equal(w.last().sent.length, 1); for (let i = 0; i < 9; i++) w.p.beat(); assert.equal(w.last().sent.length, 1, 'an older relay would count each as use');
+    w.last().say({ type: 'pong' }); w.p.beat(); assert.equal(w.last().sent.length, 2);
+    w.last().say({ type: 'pong' }); w.p.close(); w.p.beat(); assert.equal(w.socks.length, 1);
+  });
+  const js = read('src', 'phones.js'); assert.ok(js.includes('setInterval(beat, EVERY_MS);')); assert.equal(js.split('setInterval(').length - 1, 1, 'nothing else asks on a beat');
+});
+test('both panels draw the code whenever the page gets the room, and say so while it is being got back', () => {
+  const sp = read('src', 'shelf-phones.js'), pj = read('src', 'play.js');
+  assert.ok(sp.includes('change: list, lost, room: shown })') && sp.includes("if (phones && phones.retrying) $('phones-err').textContent = 'Getting the room back. One moment.';"));
+  assert.ok(pj.includes('phones.open().then(phonesShown).catch') && pj.includes("if (phones.retrying) toast('Getting the room back. One moment');"));
+});

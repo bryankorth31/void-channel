@@ -499,17 +499,20 @@
     if ($('phones').hidden) { toast('The phone room closed. Phone controller opens a new one'); return; }
     showPhones(true); toast('The old code closed. This is a new one');
   }
+  // The room's code on the panel, whenever this page gets the room: opened, taken back, or back after a drop.
+  function phonesShown(room) {
+    $('phones-code').textContent = room.code; $('phones-site').textContent = location.host + '/join';
+    $('phones-qr').innerHTML = PlayQR.svg(room.join, 8);
+    phonesList(phones.list());
+  }
   function showPhones(open) {
     if (KIDS) return;   // no phone controller on the kids page
     $('phones').hidden = !open; $('b-phones').setAttribute('aria-expanded', String(open));
     if (!open) return;
-    if (!phones) phones = PlayPhones.create({ card: phoneCard, change: phonesChange, lost: phonesLost });
+    if (!phones) phones = PlayPhones.create({ card: phoneCard, change: phonesChange, lost: phonesLost, room: phonesShown });
     $('phones-code').textContent = '....'; $('phones-site').textContent = location.host + '/join';
-    phones.open().then((room) => {
-      $('phones-code').textContent = room.code;
-      $('phones-qr').innerHTML = PlayQR.svg(room.join, 8);
-      phonesList(phones.list());
-    }).catch((e) => { $('phones-code').textContent = ''; toast(e.message); });
+    if (phones.retrying) toast('Getting the room back. One moment');
+    phones.open().then(phonesShown).catch((e) => { $('phones-code').textContent = ''; toast(e.message); });
   }
   $('b-phones').onclick = () => showPhones($('phones').hidden);
   $('phones-close').onclick = () => showPhones(false);
@@ -520,11 +523,10 @@
   // A phone connected on the shelf, or in the game before, stays connected (Bryan, 20 Nov 2026: "connect the phone as the
   // controller prior to being in a game"): this page quietly takes back the room this tab holds, phones in their seats.
   if (!KIDS && PlayPhones.kept()) {
-    phones = PlayPhones.create({ card: phoneCard, change: phonesChange, lost: phonesLost });
+    phones = PlayPhones.create({ card: phoneCard, change: phonesChange, lost: phonesLost, room: phonesShown });
     phones.open(true).then((r) => {
       if (!r) return;
-      $('phones-code').textContent = r.code; $('phones-site').textContent = location.host + '/join';
-      $('phones-qr').innerHTML = PlayQR.svg(r.join, 8);
+      phonesShown(r);
       setTimeout(() => { const n = phones.list().length; if (n) toast(n === 1 ? 'Your phone is connected' : n + ' phones are connected'); }, 600);
     }).catch(() => {});
   }

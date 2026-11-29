@@ -211,6 +211,9 @@
     function open(resumeOnly) {
       if (ws && room) return Promise.resolve(room);
       gone = false;
+      // The line is down and being asked for again: whoever wants the room waits for that, and is not told it did not open
+      // (the PLAY auditor, 29 Nov 2026: the button pressed during a drop showed an error and a blank code).
+      if (retrying) return resumeOnly ? Promise.resolve(null) : new Promise((ok, no) => waiters.push({ ok, no }));
       if (opening) return opening;
       const k = kept();
       if (resumeOnly && !k) return Promise.resolve(null);
@@ -220,28 +223,37 @@
       // again for a few seconds; only a room that is gone is forgotten.
       const takeBack = (left) => connect(k).catch((e) => (left <= 0 ? Promise.reject(e)
         : stands(k.code).then((yes) => (yes ? new Promise((r) => setTimeout(r, on.reclaimMs === undefined ? RECLAIM_MS : on.reclaimMs)).then(() => takeBack(left - 1)) : Promise.reject(e)))));
-      opening = (k ? takeBack(RECLAIM_TRIES) : connect(null)).catch((e) => {
+      const mine = opening = (k ? takeBack(RECLAIM_TRIES) : connect(null)).catch((e) => {
         if (k) { keep(null); return resumeOnly ? null : connect(null); }   // the room did not wait: a new one
         throw e;
-      }).finally(() => { opening = null; });
+      }).finally(() => { if (opening === mine) opening = null; });
       return opening;
     }
     // The line dropped while this page stays (29 Nov 2026, "Yes, build it"): a phone that is the big screen goes to Messages, or
     // locks. The room waits for it, so it is asked for again until it is back or gone. Nothing used to ask.
-    let gone = false, again = 0, probe = 0, pongs = false;
+    let gone = false, again = 0, probe = 0, pongs = false, retrying = false, waiters = [];
+    const served = (r) => { retrying = false; const w = waiters; waiters = []; for (const x of w) x.ok(r); };
+    // The room is over. Whoever waited for it gets a new one.
+    function over(how) {
+      keep(null); retrying = false;
+      const w = waiters; waiters = [];
+      if (on.lost) on.lost(how);
+      if (w.length) open().then((r) => w.forEach((x) => x.ok(r)), (e) => w.forEach((x) => x.no(e)));
+    }
     function lost(how) {
       const was = room;
       ws = null; room = null; locked = false; clearTimeout(probe); probe = 0;
       for (const p of phones.values()) unlink(p); phones.clear(); changed();
       if (!was || gone) return;
-      if (how === 4411 || how === 4408) { keep(null); if (on.lost) on.lost(how === 4411 ? 'taken' : 'ended'); return; }
+      if (how === 4411 || how === 4408) { over(how === 4411 ? 'taken' : 'ended'); return; }
       back(clock() + (on.againFor === undefined ? AGAIN_FOR : on.againFor));
     }
     function back(until) {
       clearTimeout(again);
       const k = kept();
       if (gone || (ws && room)) return;
-      if (!k) { if (on.lost) on.lost('ended'); return; }
+      if (!k) { over('ended'); return; }
+      retrying = true;
       const wait = () => { if (!gone && !(ws && room)) again = setTimeout(() => back(until), on.againMs === undefined ? AGAIN_MS : on.againMs); };
       if (opening) { wait(); return; }
       // Only the relay's own "no such room" ends it: a network that is out for a moment says nothing about the room. Past the
@@ -249,14 +261,14 @@
       const ask = opening = connect(k).finally(() => { if (opening === ask) opening = null; });
       ask.catch(() => stands(k.code).then((is) => {
         if (gone || (ws && room) || !kept()) return;
-        if (is === false || (is === true && clock() > until)) { keep(null); if (on.lost) on.lost('ended'); return; }
+        if (is === false || (is === true && clock() > until)) { over('ended'); return; }
         wait();
       }));
     }
     // A line can die without a word: the page is asked on coming back to it. Only a relay that has answered once is judged by
     // its silence, so an older relay, which does not know the question, is never taken for a dead one.
     function sense() {
-      if (gone || opening) return;
+      if (gone || opening || retrying) return;
       if (!ws || !room) { if (kept()) back(clock() + (on.againFor === undefined ? AGAIN_FOR : on.againFor)); return; }
       const mine = ws;
       if (mine.readyState !== 1) { drop(mine); return; }
@@ -270,9 +282,12 @@
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && held) sense(); });
       addEventListener('online', () => { if (held) sense(); });
-      setInterval(() => { if (held && room && document.visibilityState === 'visible') sense(); }, EVERY_MS);   // a screen nobody touches
+      setInterval(beat, EVERY_MS);
       addEventListener('pageshow', (e) => { if (e.persisted && held) { gone = false; sense(); } });   // a page the browser kept
     }
+    // A screen nobody touches asks on a beat, but only a relay that has answered: the older one counts the question as use, and
+    // an idle room then stayed open four hours instead of thirty minutes (the PLAY auditor, 29 Nov 2026).
+    function beat() { if (held && room && pongs && (typeof document === 'undefined' || document.visibilityState === 'visible')) sense(); }
     let held = false;   // this page had a room: only then does it ask for one by itself
     function connect(k) {
       return new Promise((ok, no) => {
@@ -288,7 +303,7 @@
             no(new Error('That room could not move here.')); return;
           }
           if (m.type === 'pong') { pongs = true; clearTimeout(probe); probe = 0; return; }
-          if (m.type === 'room') { held = true; room = { code: m.code, join: m.join, back: !!m.back }; if (m.key) keep({ code: m.code, key: m.key }); learn(sock); ok(room); changed(); return; }
+          if (m.type === 'room') { held = true; room = { code: m.code, join: m.join, back: !!m.back }; if (m.key) keep({ code: m.code, key: m.key }); learn(sock); ok(room); changed(); served(room); if (on.room) on.room(room); return; }
           // A join (also a phone back on a new socket, or this page taking the room back) starts clean: nothing it held
           // before is held now, and it counts as heard from this moment.
           if (!room) return;
@@ -343,10 +358,12 @@
       card: (c) => send('all', c),
       // The page is going (another page of PLAY may take the room back): the socket closes, the room waits.
       // Nothing waits to hear its own close: until it did, a page the browser kept came back believing in a room it had left.
-      close() { gone = true; clearTimeout(again); clearTimeout(probe); probe = 0; const w = ws; ws = null; room = null; locked = false; for (const p of phones.values()) unlink(p); phones.clear(); if (w) { w.onclose = w.onmessage = null; w.close(); } },
+      // A question still open is let go too: left hanging, a page the browser kept waited on it for good when it came back.
+      close() { gone = true; retrying = false; waiters = []; opening = null; clearTimeout(again); clearTimeout(probe); probe = 0; const w = ws; ws = null; room = null; locked = false; for (const p of phones.values()) unlink(p); phones.clear(); if (w) { w.onclose = w.onmessage = null; w.close(); } },
       // The player is done with phones here: the room ends now, nothing is kept.
       end() { keep(null); const w = ws; if (w && w.readyState === 1) { try { w.send(JSON.stringify({ relay: 'end' })); } catch (e) { /* closing */ } } this.close(); },
-      sense,
+      sense, beat,
+      get retrying() { return retrying; },
       get held() { return !!kept(); },
     };
   }
