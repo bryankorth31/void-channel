@@ -10,6 +10,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execSync, execFile, execFileSync } = require('child_process');
 const cfa = require('./lib/cfa');
+const adlinks = require('./lib/adlinks'); // the Ad links table on the Analytics page (Bryan, 29 Nov 2026: "A, plain table")
+cfa.REPORTS.adlinks = adlinks.QUERY;
 const hidden = require('./lib/hidden'); // the Hidden tab: guessed episodes and REVIEW TV movies the site keeps off
 const publishline = require('./lib/publishline'); // the words about publishing: the line at the top, and how a press ended
 // One more named query for /api/analytics/<name>: the "Wrong film reports" list on the Reports page (viewers ticking "Not the right
@@ -533,6 +535,11 @@ const server = http.createServer(async (req, res) => {
       if (a >= size || a > z) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end(); }
       res.writeHead(206, { 'content-type': type, 'content-length': z - a + 1, 'content-range': `bytes ${a}-${z}/${size}`, 'accept-ranges': 'bytes', 'cache-control': 'no-store' });
       return fs.createReadStream(f, { start: a, end: z }).pipe(res);
+    }
+    if (p === '/api/adlinks') {
+      if (!cfa.configured()) return send(res, 200, { unconfigured: true, rows: [], share: {} });
+      const counted = await cfa.report('adlinks', url.searchParams.get('days') || 7);
+      return send(res, 200, adlinks.rows(counted, adlinks.links(fs.readFileSync(path.join(__dirname, 'lib', 'app.js'), 'utf8')), adlinks.posts(path.join(ROOT, 'audit', 'ads', 'share'))));
     }
     if (p.startsWith('/api/analytics/')) { const name = p.slice(15); if (!cfa.configured()) return send(res, 200, { unconfigured: true, rows: [] }); return send(res, 200, { rows: withFilmTitles(name, await cfa.report(name, url.searchParams.get('days') || 7)) }); }
     return send(res, 404, { error: 'not found' });
