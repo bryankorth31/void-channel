@@ -64,4 +64,28 @@ function reviewMovies(opts = {}) {
   return movieRecords(opts.moviesDir).map((m) => { const o = OV[m.slug] || {}; return { ...m, approved: o.approved === true, rejected: o.rejected === true }; });
 }
 
-module.exports = { guessedShows, reviewMovies, isGuess };
+// The shows that PLAY with no guide to check them against: their episode list was made from the files ("self-listed: ..."). Nothing here is off
+// the site; the list is for B to look through (B, 29 Nov 2026: "All 446, still playing", "B, tick off"). His verdict is one word in the show's
+// overrides entry, listChecked: "right" (it leaves the to-do list and keeps playing) or "off" (written with "hidden": true: the next publish
+// takes the show off the site). A show hidden for another reason is not listed, so an Undo here can never put it back.
+//   episodes  playing from a self-listed file     uploads  Archive items they come from
+//   guide     "none", or "aside" when a guide was found and set aside (tvmazeWeak)     verdict  null, "right" or "off"
+// opts: grids, overrides, art (catalog/art.json, for the vote counts). Best known first.
+const SELF = /^self-listed/;
+function noGuideShows(opts = {}) {
+  const OV = opts.overrides || {}, ART = opts.art || {};
+  const rows = [];
+  for (const g of opts.grids || []) {
+    if (!g || !Array.isArray(g.seasons)) continue;
+    const ov = OV[g.slug] || {};
+    const off = !!ov.hidden && ov.listChecked === 'off';
+    if (ov.hidden && !off) continue;
+    let episodes = 0;
+    const items = new Set();
+    for (const se of g.seasons) for (const e of se.episodes || []) if (plays(e.file) && SELF.test(e.file.why || '')) { episodes++; items.add(e.file.item); }
+    if (episodes) rows.push({ slug: g.slug, show: g.show, episodes, uploads: items.size, guide: g.tvmazeWeak ? 'aside' : 'none', votes: (ART[g.slug] || {}).votes || 0, verdict: off ? 'off' : ov.listChecked === 'right' ? 'right' : null });
+  }
+  return rows.sort((a, b) => b.votes - a.votes || a.show.localeCompare(b.show));
+}
+
+module.exports = { guessedShows, noGuideShows, reviewMovies, isGuess };

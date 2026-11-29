@@ -459,6 +459,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/listen') return send(res, 200, listenRows());
     if (p === '/api/listen/dismiss' && req.method === 'POST') { const b = await body(req); const f = path.join(PROFILE.catalogDir, 'cache', 'listen', 'dismissed.json'); const d = readJson(f, {}); if (typeof b.url === 'string' && b.url.length < 600) { if (b.undo) delete d[b.url]; else d[b.url] = new Date().toISOString(); fs.writeFileSync(f, JSON.stringify(d, null, 1)); } return send(res, 200, { ok: true }); }
     if (p === '/api/hidden/episodes') return send(res, 200, { rows: hidden.guessedShows({ grids: grids().values(), overrides: readJson(FILES.overrides, {}) }) });
+    if (p === '/api/hidden/noguide') return send(res, 200, { rows: hidden.noGuideShows({ grids: grids().values(), overrides: readJson(FILES.overrides, {}), art: readJson(FILES.art, {}) }) });
     if (p === '/api/hidden/movies') return send(res, 200, { rows: hidden.reviewMovies({ moviesDir: path.join(PROFILE.catalogDir, 'movies'), overrides: readJson(FILES.overrides, {}) }) });
     if (p === '/api/list' && req.method === 'POST') return send(res, 200, patchList(await body(req)));
     if (p === '/api/lookup') return send(res, 200, await lookup(url.searchParams.get('q') || ''));

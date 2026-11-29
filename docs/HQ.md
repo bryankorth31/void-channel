@@ -113,7 +113,20 @@ The lists come from `scripts/lib/hidden.js` (`GET /api/hidden/episodes`, `GET /a
 episode, a title one line). The runbook rows `episodes:guess-hidden` and `movies:review-hidden` give the same steps by hand.
 Tests: `node --test tests/hidden-work.test.js`.
 
-### Heard by listening (the third Hidden tab)
+### Playing with no guide (the second Hidden tab)
+
+B, 29 Nov 2026: "All 446, still playing", "B, tick off". Shows whose episode list was made from the files, because no guide was found or the
+one found was set aside. They **play on the site**; this list is for looking through them, best known first. Nothing is re-matched.
+
+| Button | Written in `catalog/overrides.json` under the show's slug | What happens |
+|---|---|---|
+| Looks right | `"listChecked": "right"` | it leaves the To do list and keeps playing |
+| Take it off | `"listChecked": "off", "hidden": true` | the next publish takes the show off the site |
+| Undo | removes what the button wrote | back on the To do list (and on the site at the next publish) |
+
+By hand: write or remove those entries, then publish. The list comes from `GET /api/hidden/noguide` (`scripts/lib/hidden.js`).
+
+### Heard by listening (the last Hidden tab)
 
 B, 25 Oct 2026: "yes" to an approval page for the listening trial. `scripts/listen-trial.py <show-slug>` listens to about two minutes of each file
 the guess gate hides and names the episode from what is said (a local model; the transcript and its reasons go to `catalog/cache/listen/<slug>.json`,
