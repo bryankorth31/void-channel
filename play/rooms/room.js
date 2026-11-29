@@ -1,6 +1,6 @@
 // VoidTV rooms: the core of the phone relay (PLAY phone controllers and Trivia Nights). Licence: GPL-2.0-or-later (play/LICENSE).
 // Bryan, 20 Nov 2026: "Yes, phone controllers". A big screen opens a room; phones scan its code and join; the room passes
-// small JSON messages between them and keeps nothing. The same core runs in the Cloudflare Durable Object (play/rooms/worker.js)
+// small JSON messages between them and keeps none of them. The same core runs in the Cloudflare Durable Object (play/rooms/worker.js)
 // and in the local server (play/serve.js), so both behave the same. Contract: the shared notes, ROOMS-relay-contract-2026-11-20.md.
 //
 // A socket here is anything with an id; the caller gives send(sock, text) and close(sock, code, why).
@@ -54,14 +54,15 @@
   // key: the screen's own secret for this room (Bryan, 20 Nov 2026: "i want to able to connect the phone as the controller
   // prior to being in a game"). When the screen's page closes (the shelf opening a game), a game-pad room waits a little
   // for it; the next page that brings the key takes the room back, with its phones still in their seats.
-  function createRoom({ code, kind, send, close, key, now = () => Date.now() }) {
+  // saved: a waiting room's own note (see note()), when the relay forgot the room while nobody was in it.
+  function createRoom({ code, kind, send, close, key, saved = null, now = () => Date.now() }) {
     if (!KINDS.includes(kind)) throw new Error('kind');
-    let host = null, locked = false, away = 0, joinAt = '';   // away: until when the room waits for its screen
+    let host = null, locked = !!(saved && saved.locked), away = (saved && saved.away) || 0, joinAt = (saved && saved.joinAt) || '';   // away: until when the room waits for its screen
     const hostKey = goodKey(key) ? key : null;
     const lim = LIMITS[kind];
     const phones = new Map();   // sock -> { seat, token, window, count }
     const held = new Map();     // token -> { seat, until }: a dropped phone's seat, kept a minute
-    const born = now();
+    const born = (saved && saved.born) || now();
     let last = born;
     const json = (sock, obj) => send(sock, JSON.stringify(obj));
     const seatOf = (sock) => (phones.get(sock) || {}).seat;
@@ -166,6 +167,8 @@
         if (host) json(host, { type: 'leave', from: p.seat });
         return 'left';
       },
+      // What a waiting room needs to be the same room again. No phone, no seat and nothing anyone sent is in it.
+      note() { return { code, kind, key: hostKey, joinAt, locked, away, born }; },
       // The room ends: every phone is told and let go.
       end() {
         host = null; away = 0;

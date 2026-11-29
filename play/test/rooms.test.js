@@ -369,15 +369,17 @@ async function withWorker(fn) {
       constructor() { this.h = {}; this.got = []; }
       accept() {}
       send(x) { this.got.push(JSON.parse(x)); }
-      close(c) { if (this.code === undefined) this.code = c; }
+      close(c) { this.shut = true; if (this.code === undefined) this.code = c; }
       addEventListener(k, f) { (this.h[k] = this.h[k] || []).push(f); }
       fire(k, e = {}) { for (const f of this.h[k] || []) f(e); }
       get last() { return this.got.at(-1); }
     }
     globalThis.WebSocketPair = class { constructor() { this[0] = new Sock(); this[1] = made = new Sock(); } };
     const world = (kind) => {
-      const w = { at: null };
-      w.room = new Room({ storage: { setAlarm: async (x) => { w.at = x; } } });
+      const w = { at: null, kept: new Map() };
+      const storage = { setAlarm: async (x) => { w.at = x; }, get: async (k) => w.kept.get(k), put: async (k, v) => { w.kept.set(k, structuredClone(v)); }, delete: async (k) => w.kept.delete(k) };
+      w.wake = async () => { let ready; w.room = new Room({ storage, blockConcurrencyWhile: (f) => (ready = f()) }); await ready; };   // what Cloudflare does to a room it forgot
+      w.settle = () => new Promise((r) => setImmediate(r));
       w.sock = async (p) => { await w.room.fetch({ url: 'https://room' + p, headers: { get: () => 'websocket' } }); return made; };
       w.open = () => w.sock('/open?code=KX7P&kind=' + kind);
       w.join = (c) => w.sock('/join?t=' + c.repeat(20));
@@ -385,15 +387,15 @@ async function withWorker(fn) {
       w.run = async (until) => { while (w.at !== null && w.at <= until) { clock.t = Math.max(clock.t, w.at); w.at = null; await w.room.alarm(); } clock.t = Math.max(clock.t, until); };
       return w;
     };
-    await fn(world, clock);
+    await fn(async (kind) => { const w = world(kind); await w.wake(); return w; }, clock);
   } finally { Date.now = was.now; globalThis.Response = was.Response; globalThis.WebSocketPair = was.Pair; fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
 test('the Worker tells the phones when a screen never comes back, in every kind that waits', async () => {
   await withWorker(async (world, clock) => {
     for (const kind of R.KINDS.filter((k) => R.LIMITS[k].screenHoldMs)) {
-      const w = world(kind), host = await w.open(), phone = await w.join('a'), hold = R.LIMITS[kind].screenHoldMs, t0 = clock.t;
-      host.fire('close');
+      const w = await world(kind), host = await w.open(), phone = await w.join('a'), hold = R.LIMITS[kind].screenHoldMs, t0 = clock.t;
+      host.fire('close'); await w.settle();
       await w.run(t0 + hold - 1000);
       assert.equal(phone.last.type, 'host-away', kind + ' still waits');
       assert.equal(phone.code, undefined, kind);
@@ -412,7 +414,7 @@ test('a screen back before its dead line is noticed takes the room (pad, trivia)
   for (const line of trivia.split('\n')) if (/(session|local)Storage/.test(line)) assert.doesNotMatch(line, /room\.key/, 'the trivia screen stores its room key: it must stop on 4411 first');
   await withWorker(async (world, clock) => {
     for (const kind of R.KINDS) {
-      const w = world(kind), old = await w.open(), phone = await w.join('a'), key = old.got[0].key;
+      const w = await world(kind), old = await w.open(), phone = await w.join('a'), key = old.got[0].key;
       const thief = await w.back('x'.repeat(32));
       assert.equal(thief.code, R.CLOSE.noRoom, kind + ': a wrong key is refused');
       assert.equal(old.code, undefined, kind + ': and the screen keeps its room');
@@ -432,5 +434,41 @@ test('a screen back before its dead line is noticed takes the room (pad, trivia)
       await w.run(clock.t + 10 * 60 * 1000);
       assert.equal(phone.code, undefined, kind + ': the room goes on');
     }
+  });
+});
+
+// Bryan, 29 Nov 2026: "Yes" (the relay may write a waiting room down). Cloudflare forgets a room with no line open: a host gone
+// to Messages before anyone has scanned. Answering the close without the note lost that room every time, in Cloudflare's engine.
+test('a waiting room Cloudflare forgot comes back from its note, and the note is gone when the screen is back or the room ends', async () => {
+  await withWorker(async (world, clock) => {
+    for (const kind of R.KINDS.filter((k) => R.LIMITS[k].screenHoldMs)) {
+      const hold = R.LIMITS[kind].screenHoldMs;
+      const w = await world(kind), host = await w.open(), key = host.got[0].key;
+      assert.equal(w.kept.size, 0, kind + ': nothing is stored while the screen is here');
+      host.fire('message', { data: JSON.stringify({ relay: 'lock', on: true }) });
+      const t0 = clock.t;
+      host.fire('close'); await w.settle();
+      assert.ok(host.shut, kind + ': the close is answered');
+      assert.deepEqual(Object.keys(w.kept.get('note')).sort(), ['away', 'born', 'code', 'joinAt', 'key', 'kind', 'locked'], 'no phone, seat or message');
+      await w.wake(); clock.t = t0 + hold - 2000;
+      assert.equal((await w.back('x'.repeat(32))).code, R.CLOSE.noRoom, kind + ': a wrong key gets nothing');
+      const late = await w.join('a');
+      assert.equal(late.code, R.CLOSE.locked, kind + ': a locked room is still locked');
+      const back = await w.back(key);
+      assert.equal(back.got[0].back, true, kind); assert.equal(back.got[0].code, 'KX7P'); assert.equal(back.got[0].join, host.got[0].join);
+      assert.equal(w.kept.size, 0, kind + ': the note is gone when the screen is back');
+      // And a room nobody returns to: the note goes with it, whoever wakes it.
+      back.fire('close'); await w.settle();
+      assert.equal(w.kept.size, 1, kind);
+      await w.wake(); await w.run(clock.t + hold + 60 * 1000);
+      assert.equal(w.kept.size, 0, kind + ': the note is gone when the wait runs out');
+      assert.equal((await w.back(key)).code, R.CLOSE.noRoom, kind);
+    }
+    // Ended on purpose: nothing is left to come back to.
+    const e = await world('trivia'), h = await e.open();
+    h.fire('message', { data: JSON.stringify({ relay: 'end' }) }); h.fire('close'); await e.settle();
+    assert.equal(e.kept.size, 0); await e.wake(); assert.equal((await e.back(h.got[0].key)).code, R.CLOSE.noRoom);
+    // A phone's own close is answered too.
+    const p = await world('pad'); await p.open(); const ph = await p.join('a'); ph.fire('close'); assert.ok(ph.shut);
   });
 });

@@ -78,10 +78,14 @@ test('a named guest (University) may open and join lesson rooms only, read their
   assert.equal(await (await call(ws('https://voidtv.net/api/room/' + lesson + '/join'), { ROOMS }, [lesson, 'join'])).text(), 'ws:/join');
 });
 
-test('the Worker runs the shared room core, keeps nothing in storage, and the middleware passes a socket handover untouched', async () => {
+test('the Worker runs the shared room core, stores nothing but a waiting room\'s note, and the middleware passes a socket handover untouched', async () => {
   const w = fs.readFileSync(path.join(ROOT, 'play', 'rooms', 'worker', 'worker.js'), 'utf8');
   assert.ok(w.includes("import R from '../room.js';"));
-  assert.ok(!/storage\.(put|get)\(/.test(w), 'no room data is written');
+  // Bryan, 29 Nov 2026: "Yes", the relay may write a waiting room down. It had stored nothing before. One note, written in one
+  // place, and every use of storage named here; what is in the note is held by play/test/rooms.test.js.
+  const uses = (w.match(/\bstorage\b[^;\n]*/g) || []).map((u) => u.replace(/\(Date\.now\(\).*/, '('));
+  assert.deepEqual([...new Set(uses)].sort(), ["storage.delete('note')", "storage.get('note')", "storage.put('note', room.note())", 'storage.setAlarm('], 'nothing else is written or read');
+  assert.equal(uses.filter((u) => u.startsWith('storage.put')).length, 1, 'written in one place');
   const toml = fs.readFileSync(path.join(ROOT, 'play', 'rooms', 'worker', 'wrangler.toml'), 'utf8');
   assert.match(toml, /name = "voidtv-rooms"/); assert.match(toml, /class_name = "Room"/);
   const mw = await import(pathToFileURL(path.join(ROOT, 'functions', '_middleware.js')).href);
