@@ -476,7 +476,7 @@ test('the pad shows the game\'s own buttons: only what the machine has, its lett
 
 test('the pad page: the handheld\'s own parts, the hub\'s steady rule, no zoom or scroll, and every way a finger can vanish lets go', () => {
   const html = fs.readFileSync(path.join(P, 'pad.html'), 'utf8'), js = fs.readFileSync(path.join(P, 'src', 'phonepad.js'), 'utf8');
-  assert.ok(html.includes('<script src="src/hub.js"></script>\n<script src="src/padlayout.js"></script>\n<script src="src/phonepad.js"></script>'), 'the hub\'s steadyDir is loaded for the round pad');
+  assert.ok(html.includes('<script src="src/band.js"></script>\n<script src="src/hub.js"></script>\n<script src="src/padlayout.js"></script>\n<script src="src/phonepad.js"></script>'), 'the hub\'s steadyDir is loaded for the round pad');
   for (const f of html.match(/skin\/[a-z-]+\.(?:webp|svg)/g)) assert.ok(fs.existsSync(path.join(P, f)), f);
   for (const part of ['skin/dpad-well.svg', 'skin/dpad-cross.svg', 'skin/btn-red.webp', 'skin/btn-yellow.webp', 'skin/pill.webp', 'skin/label.webp', 'skin/plastic.webp']) assert.ok(html.includes(part), part);
   assert.ok(html.includes('user-scalable=no') && html.includes('touch-action:none') && html.includes('overscroll-behavior:none') && html.includes('position:fixed'));

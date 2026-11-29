@@ -492,11 +492,18 @@
       showPhones(false); toast('Phone joined. Phone controller shows the code again');
     }, ASIDE_MS);
   }
+  // The room is gone (src/phones.js): its code comes down at once; with the panel open, a new one opens and says so.
+  function phonesLost(how) {
+    $('phones-code').textContent = ''; $('phones-qr').innerHTML = ''; phonesList([]);
+    if (how === 'taken') { showPhones(false); toast('Another page has the phones now'); return; }
+    if ($('phones').hidden) { toast('The phone room closed. Phone controller opens a new one'); return; }
+    showPhones(true); toast('The old code closed. This is a new one');
+  }
   function showPhones(open) {
     if (KIDS) return;   // no phone controller on the kids page
     $('phones').hidden = !open; $('b-phones').setAttribute('aria-expanded', String(open));
     if (!open) return;
-    if (!phones) phones = PlayPhones.create({ card: phoneCard, change: phonesChange });
+    if (!phones) phones = PlayPhones.create({ card: phoneCard, change: phonesChange, lost: phonesLost });
     $('phones-code').textContent = '....'; $('phones-site').textContent = location.host + '/join';
     phones.open().then((room) => {
       $('phones-code').textContent = room.code;
@@ -513,7 +520,7 @@
   // A phone connected on the shelf, or in the game before, stays connected (Bryan, 20 Nov 2026: "connect the phone as the
   // controller prior to being in a game"): this page quietly takes back the room this tab holds, phones in their seats.
   if (!KIDS && PlayPhones.kept()) {
-    phones = PlayPhones.create({ card: phoneCard, change: phonesChange });
+    phones = PlayPhones.create({ card: phoneCard, change: phonesChange, lost: phonesLost });
     phones.open(true).then((r) => {
       if (!r) return;
       $('phones-code').textContent = r.code; $('phones-site').textContent = location.host + '/join';

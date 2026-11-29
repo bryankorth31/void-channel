@@ -18,8 +18,15 @@
     if (!items.length) { const li = document.createElement('li'); li.textContent = 'No phones yet'; ul.appendChild(li); }
     const b = $('b-phones'); if (b) b.classList.toggle('on', items.length > 0);
   }
+  // The room is gone (src/phones.js): its code comes down at once; with the panel open, a new one opens and says so.
+  function lost(how) {
+    $('phones-code').textContent = ''; $('phones-qr').innerHTML = ''; list([]);
+    if (how === 'taken') { $('phones-err').textContent = 'Another page has the phones now. Press Phone controller here for a new code.'; return; }
+    if ($('phones').hidden) return;
+    start(false).then(() => { $('phones-err').textContent = 'The old code closed. This is a new one.'; }, (e) => { $('phones-err').textContent = e.message; });
+  }
   function start(resumeOnly) {
-    if (!phones) phones = root.PlayPhones.create({ card: () => REMOTE, change: list });
+    if (!phones) phones = root.PlayPhones.create({ card: () => REMOTE, change: list, lost });
     return phones.open(resumeOnly).then((r) => {
       if (!r) return null;
       $('phones-code').textContent = r.code; $('phones-site').textContent = location.host + '/join';

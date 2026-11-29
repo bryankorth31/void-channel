@@ -27,6 +27,7 @@
   'use strict';
   // This script's own build (the site adds ?v= to it), so the layouts file is fetched fresh after a push too.
   const BUILD = typeof document !== 'undefined' && document.currentScript ? (/[?&]v=([0-9a-f]+)/.exec(document.currentScript.src) || [])[1] || '' : '';
+  const Band = root.VoidBand || (typeof module === 'object' && module.exports ? require('./band.js') : null);
   const Hub = root.PlayHub || (typeof module === 'object' && module.exports ? require('./hub.js') : null);
   // The standard gamepad's button numbers (the same as PlayHub.BUTTONS).
   const BUTTONS = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, Start: 9, L3: 10, R3: 11, Up: 12, Down: 13, Left: 14, Right: 15, Home: 16 };
@@ -368,6 +369,10 @@
       heardAt = now();
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.type !== 'host-away') away = false;
+      // One band: the screen is in another room now. This phone goes to that room's page and takes its own seat there. "hello"
+      // says the room's kind too, for a phone that slept through the move.
+      const go = (m.type === 'moved' || m.type === 'hello') && Band ? Band.next(m.kind, 'pad', code) : null;
+      if (go) { ended = true; letGo(); note('Going with the big screen', 'One moment.', false); location.replace(go); return; }
       if (m.type === 'hello') { tries = 0; lastN = -1; sentRelay = 0; lost = 0; pingsOut.clear(); resetLink(); if (card) { $('note').hidden = true; $('pad').hidden = false; say(); } else note('Joined', 'Waiting for the big screen.', false); }
       // The screen's buttons for this game. A screen is there now: the direct link is opened if it is not already.
       else if (m.type === 'card') { draw(m); sayAll(); if (!pc && !linkAgain) link(); }
@@ -383,7 +388,7 @@
       else if (m.type === 'host-gone') { ended = true; note('The game screen closed', 'Scan the new code on the big screen to join again.', true); }
       // The big screen is changing pages (the shelf opening a game): the phone stays connected and waits a moment.
       // While it is away nothing answers this phone's pings: that silence is the screen's, not a dead connection.
-      else if (m.type === 'host-away') { away = true; resetLink(); $('game').textContent = 'The screen is opening the game...'; }
+      else if (m.type === 'host-away') { away = true; resetLink(); $('game').textContent = 'The big screen stepped away. One moment.'; }
       // The new page sends its own buttons (and the direct link is opened to it then); it hears what is held now, and its
       // count of what the relay brought starts again, so the phone's does too.
       else if (m.type === 'host-back') { sentRelay = 0; lost = 0; pingsOut.clear(); resetLink(); say(); }

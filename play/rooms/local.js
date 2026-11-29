@@ -41,7 +41,7 @@ function createRooms() {
       // The same screen's next page takes its waiting room back with the room's key.
       const back = rooms.get(R.normCode(u.searchParams.get('code')));
       if (u.searchParams.get('key')) {
-        if (!back || !back.reclaim(conn, u.searchParams.get('key'))) { if (!back) conn.close(R.CLOSE.noRoom, 'No room by that code'); return; }
+        if (!back || !back.reclaim(conn, u.searchParams.get('key'), kind)) { if (!back) conn.close(R.CLOSE.noRoom, 'No room by that code'); return; }
         conn.onmessage = (t) => back.message(conn, t);
         conn.onclose = () => { if (back.drop(conn) === 'ended') rooms.delete(back.code); };
         return;

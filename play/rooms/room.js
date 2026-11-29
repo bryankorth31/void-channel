@@ -41,6 +41,10 @@
   // 2026). Trivia's screen DOES ask again, and is safe only while it keeps its key in the page's memory: it must stop on 4411
   // before it ever stores the key. The remote's screen stores its key and asks again, so it is not here.
   const REPLACES = ['pad', 'trivia'];
+  // One band (Bryan, 29 Nov 2026: "One band", "Yes, build it"; play/src/band.js): a screen that takes its room back as another
+  // of these kinds moves the room there, and every phone is told. No other kind can become one of these, or one of these
+  // another kind: Kids' talk rooms, lessons and the remote never move.
+  const BAND = ['pad', 'trivia', 'cards'];
   const CLOSE = { noRoom: 4404, full: 4409, hostGone: 4410, tooBig: 4413, ended: 4408, locked: 4423, removed: 4403, replaced: 4411 };
   // A phone's own seat token: random, kept in that phone's tab only, so a phone that drops gets its seat back.
   const goodToken = (t) => typeof t === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(t);
@@ -59,7 +63,7 @@
     if (!KINDS.includes(kind)) throw new Error('kind');
     let host = null, locked = !!(saved && saved.locked), away = (saved && saved.away) || 0, joinAt = (saved && saved.joinAt) || '';   // away: until when the room waits for its screen
     const hostKey = goodKey(key) ? key : null;
-    const lim = LIMITS[kind];
+    let lim = LIMITS[kind];
     const phones = new Map();   // sock -> { seat, token, window, count }
     const held = new Map();     // token -> { seat, until }: a dropped phone's seat, kept a minute
     const born = (saved && saved.born) || now();
@@ -74,7 +78,8 @@
     };
 
     return {
-      code, kind,
+      code,
+      get kind() { return kind; },
       get open() { return !!host || (away > 0 && away >= now()); },
       get waiting() { return !host && away > 0; },
       get phones() { return phones.size; },
@@ -86,14 +91,21 @@
       },
       // The next page of the same screen, with the room's key, while the room waits: the room is its again, and it hears
       // of every phone still in it; the phones hear the screen is back.
-      reclaim(sock, k) {
+      // as: the kind the screen's page plays. Another kind of the band moves the room: each phone in it hears "moved" and goes
+      // to that kind's page, and the screen hears of it when it joins again from there (a phone asleep hears the kind then).
+      reclaim(sock, k, as) {
         const stale = host;
         if (!hostKey || k !== hostKey || (stale ? !REPLACES.includes(kind) : !(away >= now()))) { close(sock, CLOSE.noRoom, 'No room by that code'); return false; }
+        const move = as !== undefined && as !== kind && BAND.includes(as) && BAND.includes(kind);
+        if (move) { kind = as; lim = LIMITS[kind]; }
         host = sock; away = 0; last = now();
         if (stale) close(stale, CLOSE.replaced, 'Open on another page');   // after host is set: its close must not end the room
         json(sock, { type: 'room', code, kind, join: joinAt, key: hostKey, back: true });
         if (locked) json(sock, { type: 'locked', on: true });
-        for (const [p, info] of phones) { json(sock, { type: 'join', from: info.seat, back: true }); json(p, { type: 'host-back' }); }
+        for (const [p, info] of phones) {
+          if (move) { json(p, { type: 'moved', kind }); continue; }
+          json(sock, { type: 'join', from: info.seat, back: true }); json(p, { type: 'host-back' });
+        }
         return true;
       },
       addPhone(sock, token) {
@@ -129,6 +141,8 @@
         if (typeof text !== 'string' || text.length > LIMITS.bytes) { close(sock, CLOSE.tooBig, 'Message too big'); this.drop(sock); return; }
         let m; try { m = JSON.parse(text); } catch (e) { return; }
         if (!m || typeof m !== 'object') return;
+        // The screen asks whether its line is alive. It is answered at once and is not use of the room: an idle room still ends.
+        if (sock === host && m.relay === 'ping') { json(host, { type: 'pong' }); return; }
         last = t;
         if (sock === host) {
           // The screen's own say over its room: remove a phone, or lock the room so no new phone joins.
@@ -186,7 +200,7 @@
     };
   }
 
-  const api = { ALPHABET, KINDS, LIMITS, REPLACES, CLOSE, makeCode, normCode, createRoom };
+  const api = { ALPHABET, KINDS, LIMITS, REPLACES, BAND, CLOSE, makeCode, normCode, createRoom };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PlayRooms = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -34,7 +34,7 @@ export class Room {
     if (url.pathname === '/open' && url.searchParams.get('key')) {
       // The same screen's next page (the shelf opening a game) takes its waiting room back with the room's key.
       const room = this.room;
-      if (room && room.reclaim(server, url.searchParams.get('key'))) {
+      if (room && room.reclaim(server, url.searchParams.get('key'), url.searchParams.get('kind') || undefined)) {
         server.addEventListener('message', (e) => room.message(server, typeof e.data === 'string' ? e.data : ''));
         server.addEventListener('close', () => this.left(room, server));
         server.addEventListener('error', () => this.left(room, server));

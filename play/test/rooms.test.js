@@ -233,7 +233,7 @@ test('R3: the pages: the join page sends a phone to the room kind, the pad page 
   assert.ok(join.includes("const PAGES = { pad: '/play/pad.html?r=', trivia: '/trivia/phone?r=', remote: '/remote/?r=', cards: '/cards/hand?r=' };"));
   assert.ok(join.includes("const ALPHABET = '" + R.ALPHABET + "';"), 'the join page knows the same codes');
   const game = fs.readFileSync(path.join(P, 'game.html'), 'utf8');
-  for (const bit of ['id="b-phones"', 'id="phones-qr"', '<script src="src/qr.js"></script>\n<script src="src/phones.js"></script>\n<script src="src/play.js"></script>']) assert.ok(game.includes(bit), bit);
+  for (const bit of ['id="b-phones"', 'id="phones-qr"', '<script src="src/qr.js"></script>\n<script src="src/band.js"></script>\n<script src="src/phones.js"></script>\n<script src="src/play.js"></script>']) assert.ok(game.includes(bit), bit);
   const js = fs.readFileSync(path.join(P, 'src', 'play.js'), 'utf8');
   assert.ok(js.includes('hub.pollPads(pads); if (phones) phones.seats((i) => hub.seat(i));'));
   // The pads and the phones in one list; while the game is popped out its window is read for the pads.

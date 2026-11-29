@@ -26,6 +26,8 @@
   const STALL_MS = 250;    // the screen's own page did not run for this long: its silence, not the phones'
   const PART = 600;        // a link's description goes through the room in pieces this long (the relay takes 1 KB)
   const GATHER_MS = 1500;  // how long this page looks for its own addresses before it answers
+  const AGAIN_MS = 2000, AGAIN_FOR = 60000;   // a dropped line: the room is asked for again this often, this long (the relay holds it 45 s)
+  const ANSWER_MS = 4000;  // the relay answers the screen's question within this, or the line is dead
   const RECLAIM_MS = 400, RECLAIM_TRIES = 8;   // asking for a kept room again while it still stands (see open())
 
   // Pure (tested): a gamepad as the hub reads one, from the phone's held-button number.
@@ -141,9 +143,10 @@
 
   // The room this tab holds, kept for the tab only (Bryan, 20 Nov 2026: "i want to able to connect the phone as the
   // controller prior to being in a game"): the shelf opens it, the game page takes it back, the phones stay in their seats.
-  const KEEP = 'voidtv-play-room';
-  const kept = () => { try { const k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); return k && /^[2-9A-Z]{4}$/.test(k.code) && k.key ? k : null; } catch (e) { return null; } };
-  const keep = (k) => { try { if (k) sessionStorage.setItem(KEEP, JSON.stringify(k)); else sessionStorage.removeItem(KEEP); } catch (e) { /* this page only */ } };
+  // Since 29 Nov 2026 it is the whole band's (src/band.js): Trivia's and PLAY's pages hand it to each other.
+  const Band = root.VoidBand || (typeof module === 'object' && module.exports ? require('./band.js') : null);
+  const kept = () => (Band ? Band.kept() : null);
+  const keep = (k) => { if (Band) Band.keep(k); };
 
   function create(opts) {
     const on = opts || {};
@@ -202,8 +205,11 @@
     // open(): the room this tab already holds if it is still waiting, else a new one. resumeOnly: only take a held room
     // back (a page opening with a phone already connected), never open a new one.
     let opening = null;
+    // Does the room still stand? true, false (the relay says there is none), or null (nothing can be said: no network).
+    const stands = (code) => (on.lookup ? on.lookup(code) : fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => (r.status === 200 ? true : r.status === 404 ? false : null))).catch(() => null);
     function open(resumeOnly) {
       if (ws && room) return Promise.resolve(room);
+      gone = false;
       if (opening) return opening;
       const k = kept();
       if (resumeOnly && !k) return Promise.resolve(null);
@@ -211,7 +217,6 @@
       // a moment after this page asks for the room, and says no while the old socket still looks open. Found 21 Nov 2026:
       // the phone was then lost, every few tries. So while the room still stands (the relay's own lookup says so), ask
       // again for a few seconds; only a room that is gone is forgotten.
-      const stands = (code) => (on.lookup ? on.lookup(code) : fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => r.ok)).catch(() => false);
       const takeBack = (left) => connect(k).catch((e) => (left <= 0 ? Promise.reject(e)
         : stands(k.code).then((yes) => (yes ? new Promise((r) => setTimeout(r, on.reclaimMs === undefined ? RECLAIM_MS : on.reclaimMs)).then(() => takeBack(left - 1)) : Promise.reject(e)))));
       opening = (k ? takeBack(RECLAIM_TRIES) : connect(null)).catch((e) => {
@@ -220,15 +225,69 @@
       }).finally(() => { opening = null; });
       return opening;
     }
+    // The line dropped while this page stays (29 Nov 2026, "Yes, build it"): a phone that is the big screen goes to Messages, or
+    // locks. The room waits for it, so it is asked for again until it is back or gone. Nothing used to ask.
+    let gone = false, again = 0, probe = 0, pongs = false;
+    function lost(how) {
+      const was = room;
+      ws = null; room = null; locked = false; clearTimeout(probe); probe = 0;
+      for (const p of phones.values()) unlink(p); phones.clear(); changed();
+      if (!was || gone) return;
+      if (how === 4411 || how === 4408) { keep(null); if (on.lost) on.lost(how === 4411 ? 'taken' : 'ended'); return; }
+      back(clock() + (on.againFor === undefined ? AGAIN_FOR : on.againFor));
+    }
+    function back(until) {
+      clearTimeout(again);
+      const k = kept();
+      if (gone || (ws && room)) return;
+      if (!k) { if (on.lost) on.lost('ended'); return; }
+      const wait = () => { if (!gone && !(ws && room)) again = setTimeout(() => back(until), on.againMs === undefined ? AGAIN_MS : on.againMs); };
+      if (opening) { wait(); return; }
+      // Only the relay's own "no such room" ends it: a network that is out for a moment says nothing about the room. Past the
+      // time the relay could still be holding it, with the network there, it is gone too.
+      const ask = opening = connect(k).finally(() => { if (opening === ask) opening = null; });
+      ask.catch(() => stands(k.code).then((is) => {
+        if (gone || (ws && room) || !kept()) return;
+        if (is === false || (is === true && clock() > until)) { keep(null); if (on.lost) on.lost('ended'); return; }
+        wait();
+      }));
+    }
+    // A line can die without a word: the page is asked on coming back to it. Only a relay that has answered once is judged by
+    // its silence, so an older relay, which does not know the question, is never taken for a dead one.
+    function sense() {
+      if (gone || opening) return;
+      if (!ws || !room) { if (kept()) back(clock() + (on.againFor === undefined ? AGAIN_FOR : on.againFor)); return; }
+      const mine = ws;
+      if (mine.readyState !== 1) { drop(mine); return; }
+      if (probe) return;
+      try { mine.send(JSON.stringify({ relay: 'ping' })); } catch (e) { return; }
+      probe = setTimeout(() => { probe = 0; if (pongs && ws === mine) drop(mine); }, on.answerMs === undefined ? ANSWER_MS : on.answerMs);
+    }
+    function drop(sock) { sock.onclose = sock.onmessage = null; try { sock.close(); } catch (e) { /* dead already */ } if (ws === sock) lost(0); }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && held) sense(); });
+      addEventListener('online', () => { if (held) sense(); });
+      addEventListener('pageshow', (e) => { if (e.persisted && held) { gone = false; sense(); } });   // a page the browser kept
+    }
+    let held = false;   // this page had a room: only then does it ask for one by itself
     function connect(k) {
       return new Promise((ok, no) => {
         const q = k ? '&code=' + k.code + '&key=' + encodeURIComponent(k.key) : '';
-        ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=pad' + q);
-        ws.onmessage = (e) => {
+        const sock = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=pad' + q);
+        sock.onmessage = (e) => {
+          if (ws !== sock) return;
           let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-          if (m.type === 'room') { room = { code: m.code, join: m.join, back: !!m.back }; if (m.key) keep({ code: m.code, key: m.key }); ok(room); changed(); return; }
+          // A relay that does not know the band gives a Trivia room back as it was: it is ended, and this page has none.
+          if (m.type === 'room' && m.kind && m.kind !== 'pad') {
+            ws = null; sock.onclose = sock.onmessage = null; keep(null);
+            try { sock.send(JSON.stringify({ relay: 'end' })); sock.close(); } catch (x) { /* closing */ }
+            no(new Error('That room could not move here.')); return;
+          }
+          if (m.type === 'pong') { pongs = true; clearTimeout(probe); probe = 0; return; }
+          if (m.type === 'room') { held = true; room = { code: m.code, join: m.join, back: !!m.back }; if (m.key) keep({ code: m.code, key: m.key }); ok(room); changed(); return; }
           // A join (also a phone back on a new socket, or this page taking the room back) starts clean: nothing it held
           // before is held now, and it counts as heard from this moment.
+          if (!room) return;
           if (m.type === 'join') { if (phones.has(m.from)) unlink(phones.get(m.from)); phones.set(m.from, fresh(clock())); if (on.card) send(m.from, on.card()); changed(); return; }
           if (m.type === 'leave') { if (phones.has(m.from)) unlink(phones.get(m.from)); phones.delete(m.from); changed(); return; }
           if (m.type === 'locked') { locked = !!m.on; changed(); return; }
@@ -236,7 +295,11 @@
           if (!p || typeof msg !== 'object') return;
           hear(m.from, p, msg, null);
         };
-        ws.onclose = () => { const had = !!room; ws = null; room = null; locked = false; for (const p of phones.values()) unlink(p); phones.clear(); changed(); if (!had) no(new Error('The phone room did not open. Check the connection and try again.')); };
+        sock.onclose = (e) => {
+          if (ws !== sock) return;   // an old line this page already replaced
+          if (!room) { ws = null; no(new Error('The phone room did not open. Check the connection and try again.')); return; }
+          lost((e && e.code) || 0);
+        };
       });
     }
 
@@ -275,14 +338,16 @@
       // The game changed (or loaded): every phone redraws its buttons.
       card: (c) => send('all', c),
       // The page is going (another page of PLAY may take the room back): the socket closes, the room waits.
-      close() { if (ws) ws.close(); },
+      // Nothing waits to hear its own close: until it did, a page the browser kept came back believing in a room it had left.
+      close() { gone = true; clearTimeout(again); clearTimeout(probe); probe = 0; const w = ws; ws = null; room = null; locked = false; for (const p of phones.values()) unlink(p); phones.clear(); if (w) { w.onclose = w.onmessage = null; w.close(); } },
       // The player is done with phones here: the room ends now, nothing is kept.
-      end() { keep(null); if (ws) ws.close(); },
+      end() { keep(null); const w = ws; if (w && w.readyState === 1) { try { w.send(JSON.stringify({ relay: 'end' })); } catch (e) { /* closing */ } } this.close(); },
+      sense,
       get held() { return !!kept(); },
     };
   }
 
-  const api = { create, padOf, cardFor, take, settle, fresh, pieces, gather, PART, BASE, ON_PHONE, HOLD_MS, QUIET_MS, GONE_MS, STALL_MS, kept };
+  const api = { create, padOf, cardFor, take, settle, fresh, pieces, gather, PART, BASE, ON_PHONE, HOLD_MS, QUIET_MS, GONE_MS, STALL_MS, AGAIN_FOR, kept };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PlayPhones = api;
 })(typeof self !== 'undefined' ? self : this);
