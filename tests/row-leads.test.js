@@ -156,3 +156,16 @@ test('H20: a row\'s heading says how many the row really holds, its See all open
   assert.match(fn('seeAll'), /else if\(rowName\(key\)\)state\.row=key;else return;listSync\(\);render\(\)/);
   assert.match(fn('render'), /state\.moment\|\|state\.row;/);
 });
+
+// Bryan, 29 Nov 2026: "fix the sort label too".
+test('H20: in the five own-rule lists the first sort says what it does, best known first; every other list says Most episodes', () => {
+  const ctx = { state: { row: '', moment: '' }, rowName: (k) => (k === 'cult' ? 'Cult favourites' : '') };
+  vm.createContext(ctx); vm.runInContext(APP.match(/^function sortName.*$/m)[0] + ' this.f = sortName;', ctx);
+  assert.equal(ctx.f('eps', 'Most episodes'), 'Most episodes');
+  ctx.state.row = 'cult';
+  assert.equal(ctx.f('eps', 'Most episodes'), 'Best known first');
+  assert.equal(ctx.f('rating', 'Top rated'), 'Top rated');
+  ctx.state.row = 'made-up'; assert.equal(ctx.f('eps', 'Most episodes'), 'Most episodes');
+  ctx.state.row = 'cult'; ctx.state.moment = 'christmas'; assert.equal(ctx.f('eps', 'Most episodes'), 'Most episodes', 'a moment keeps its own order');
+  assert.ok(APP.includes("SORTS.map(([v,n])=>[v,null,sortName(v,n)])"), 'the button and its list both use it');
+});

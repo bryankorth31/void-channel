@@ -870,6 +870,9 @@ function browse(){let list=filtered();if(!state.q)list=list.filter(s=>!hidden(s)
  }
  const oldTv=!any?document.querySelector('.home-tv.htv-on'):null;if(!oldTv)killPlayer();$('main').innerHTML=h;if(!any){const nt=$('htv');if(oldTv&&nt)nt.replaceWith(oldTv);else{HTV.introDone=false;homeTvStart()}}}
 const SKIP_GENRES=new Set(['Kids','TV Movie','News']);
+// A row with a rule of its own (Cult favourites and the rest, H20) opens best known first, so its first choice says so and not
+// "Most episodes" (Bryan, 29 Nov 2026: "fix the sort label too").
+function sortName(v,n){return v==='eps'&&rowName(state.row)&&!state.moment?'Best known first':n}
 const SORTS=[['eps','Most episodes'],['rating','Top rated'],['year','Newest'],['old','Oldest'],['added','Recently added'],['az','A to Z']];
 function menuToggle(k,ev){if(ev)ev.stopPropagation();state.menu=state.menu===k?null:k;render()}
 function pick(k,v,ev){if(ev)ev.stopPropagation();state[k]=v;state.menu=null;if(k==='q'&&$('q'))$('q').value=v;listSync(k==='sort');render();if(k!=='sort')window.scrollTo(0,0)}
@@ -883,7 +886,7 @@ function filterBar(list){const series=SHOWS.filter(t=>!t.radio&&!t.slug.startsWi
  const nets=tally('network',pop).filter(([,c])=>c>=2).slice(0,40);
  const decs=[['1950s'],['1960s'],['1970s'],['1980s'],['1990s'],['2000s'],['2010s'],['2020s']].map(([d])=>[d,series.filter(t=>decade(t.year)===d).length]).filter(x=>x[1]);
  const any=state.type||state.genre||state.network||state.decade||state.tag||state.q;
- return '<div class="bar">'+dd('type','All rows',rows,state.type)+dd('tag','All collections',tally('tags',pop),state.tag)+dd('genre','All genres',genres,state.genre)+dd('network','All networks',nets,state.network)+dd('decade','All decades',decs,state.decade)+dd('sort','Sort',SORTS.map(([v,n])=>[v,null,n]),state.sort,true)
+ return '<div class="bar">'+dd('type','All rows',rows,state.type)+dd('tag','All collections',tally('tags',pop),state.tag)+dd('genre','All genres',genres,state.genre)+dd('network','All networks',nets,state.network)+dd('decade','All decades',decs,state.decade)+dd('sort','Sort',SORTS.map(([v,n])=>[v,null,sortName(v,n)]),state.sort,true)
  +(any?'<button type="button" class="clear" onclick="goHome()"><i class="ico close sm"></i>Clear</button>':'')+'<span class="count">'+list.length+' shows · '+list.reduce((n,s)=>n+s.eps,0)+' episodes</span></div>'}
 function finder(){const series=VIS().filter(t=>!t.slug.startsWith('movie-'));const tally=(key)=>{const m={};for(const t of series){const v=key==='genres'?(t.genres||[]):[t[key]];for(const x of v)if(x)m[x]=(m[x]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
  const pills=(key,list)=>'<span class="pills">'+list.map(([v,c])=>'<span class="chip'+(state[key]===v?' on':'')+'" onclick="state.'+key+'=\\''+esc(v)+'\\';render();window.scrollTo(0,0)">'+esc(v)+(c?'<small>'+c+'</small>':'')+'</span>').join('')+'</span>';
