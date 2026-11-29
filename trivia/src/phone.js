@@ -181,7 +181,12 @@
     only('ask');
   }
 
+  // How long "One moment" may stand: the room's 5 minute wait for its screen, and a little. A screen that comes back even
+  // later still brings this phone back, since the line stays open.
+  const AWAY_MS = 5.5 * 60 * 1000;
+  let away = null, onName = false;
   function onMessage(m) {
+    if (m.type !== 'hello' && m.type !== 'host-away') clearTimeout(away);
     if (m.type === 't-bet-ask') { drawBet(m); return; }
     if (m.type === 't-bet-got') return;
     if (m.type === 'hello') { tries = 0; return; }
@@ -220,8 +225,14 @@
     if (m.type === 't-end') { $('end-p').textContent = m.score.toLocaleString() + ' points. You came ' + G.ordinal(m.place) + ' of ' + m.of + '.'; only('end'); return; }
     // The big screen stepped away (a phone that is the screen switched apps); the room waits for it, and when it is back
     // it sends this phone where the game is (Bryan, 27 Nov 2026: "Yes, fix it").
-    if (m.type === 'host-away') { if (!$('end').hidden) return; note('One moment', 'The big screen stepped away. Stay on this page: the game comes back here by itself.', false); return; }
-    if (m.type === 'host-back') return;
+    if (m.type === 'host-away') {
+      if (!$('end').hidden) return;
+      onName = onName || !$('name').hidden;
+      note('One moment', 'The big screen stepped away. Stay on this page: the game comes back here by itself.', false);
+      clearTimeout(away); away = setTimeout(() => note('The big screen did not come back', 'Ask for a new code, or stay here in case it returns.', true), AWAY_MS);
+      return;
+    }
+    if (m.type === 'host-back') { if (onName && !$('note').hidden) only('name'); onName = false; return; }
     if (m.type === 'host-gone') { ended = true; note('The big screen closed', 'Scan the new code on the big screen to play again.', true); }
   }
 
@@ -230,7 +241,7 @@
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/' + code + '/join?t=' + token());
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
     ws.onclose = (e) => {
-      ws = null;
+      ws = null; clearTimeout(away);
       if (ended) return;
       if (e.code === 4404) { note('No game with that code', 'The code changes each game. Check the big screen.', true); return; }
       if (e.code === 4409) { note('This game is full', 'Up to 200 phones can join one screen.', false); return; }

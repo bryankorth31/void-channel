@@ -1,0 +1,121 @@
+// Trivia's room: taking it back after a dropped line, and a phone's wait for its screen (Bryan, 27 Nov 2026: "the qr code not
+// directing towards the trivia"; 28 Nov: "Yes, fix them"). Run: node --test tests/trivia-room.test.js
+// These run the code: G.retake against made-up answers, G.retake against the real relay (play/rooms) over real sockets on
+// this PC, and the real phone page's script with a stand-in page and clock. Not covered here: the Cloudflare Worker, and a
+// real iPhone. The big screen's page itself (host.js) is checked in a browser.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const vm = require('vm');
+const G = require('../trivia/src/game');
+const { createRooms } = require('../play/rooms/local');
+
+// Each dial answers with the next item: 'ok', or a close code it was refused with (0 = the line never opened).
+function fake(dials, o = {}) {
+  let t = 0, i = 0;
+  const said = { dials: 0, asked: 0, waits: [] };
+  return { said, d: {
+    dial: async () => { said.dials++; const x = dials[Math.min(i++, dials.length - 1)]; if (x !== 'ok') { const e = new Error('no'); e.code = x; throw e; } },
+    stands: async () => { said.asked++; return typeof o.stands === 'function' ? o.stands(said) : o.stands; },
+    alive: () => (o.alive ? o.alive(said) : true), now: () => t, until: () => (o.until === undefined ? 330000 : o.until),
+    wait: async (ms) => { said.waits.push(ms); t += ms; } } };
+}
+
+test('retake: the first try can bring the room back', async () => {
+  const f = fake(['ok']); assert.equal(await G.retake(f.d), 'back'); assert.equal(f.said.dials, 1);
+});
+test('retake: refused while the room still stands (a dead line not noticed yet) is not the end', async () => {
+  const f = fake([4404, 4404, 4404, 'ok'], { stands: true }); assert.equal(await G.retake(f.d), 'back'); assert.equal(f.said.dials, 4);
+});
+test('retake: refused and the room does not stand: gone at once', async () => {
+  const f = fake([4404], { stands: false }); assert.equal(await G.retake(f.d), 'gone'); assert.deepEqual([f.said.dials, f.said.waits.length], [1, 0]);
+});
+test('retake: refused and nobody answers whether it stands: keeps trying', async () => {
+  const f = fake([4404, 4404, 'ok'], { stands: null }); assert.equal(await G.retake(f.d), 'back');
+});
+test('retake: another screen has it (4411): stops, asks nothing more', async () => {
+  const f = fake([4411, 'ok'], { stands: true }); assert.equal(await G.retake(f.d), 'taken'); assert.deepEqual([f.said.dials, f.said.asked], [1, 0]);
+});
+test('retake: a line that never opens is tried for the whole time, slowing down, then gone', async () => {
+  const f = fake([0], { stands: true }); assert.equal(await G.retake(f.d), 'gone');
+  assert.ok(f.said.waits.reduce((a, b) => a + b, 0) >= 330000, 'as long as it was given, not 2 minutes');
+  assert.ok(f.said.dials < 90, 'and not hammering: ' + f.said.dials); assert.deepEqual([f.said.waits[0], f.said.waits[20]], [1000, 5000]);
+});
+test('retake: the line will not open, and the room is asked and no longer stands: gone, no promise kept up', async () => {
+  const f = fake([0], { stands: false }); assert.equal(await G.retake(f.d), 'gone'); assert.equal(f.said.dials, 1);
+});
+test('retake: closed here on purpose while it tries: stopped', async () => {
+  const f = fake([0], { alive: (s) => s.dials < 2 }); assert.equal(await G.retake(f.d), 'stopped'); assert.equal(f.said.dials, 2);
+});
+
+// ---------- the real relay, real sockets, this PC ----------
+async function relay(run) {
+  const rooms = createRooms();
+  const srv = http.createServer((q, r) => rooms.lookup(q, r, q.url.split('/').pop()));
+  srv.on('upgrade', (q, s) => rooms.upgrade(q, s));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const host = '127.0.0.1:' + srv.address().port, all = [];
+  const line = (p) => { const ws = new WebSocket('ws://' + host + '/api/room/' + p, { headers: { origin: 'http://' + host } }); const got = []; all.push(ws);
+    ws.onmessage = (e) => got.push(JSON.parse(e.data)); ws.over = new Promise((r) => { ws.onclose = (e) => r(e.code); }); ws.got = got;
+    ws.first = new Promise((ok, no) => { ws.addEventListener('message', (e) => ok(JSON.parse(e.data)), { once: true }); ws.over.then((code) => no(Object.assign(new Error('closed'), { code }))); }); ws.first.catch(() => {}); return ws; };
+  try { await run({ rooms, host, line }); } finally { for (const w of all) try { w.close(); } catch (e) { /* fine */ } srv.closeAllConnections(); srv.close(); }
+}
+const until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 20)); } assert.fail('never: ' + what); };
+const retakeOn = (R, room, o = {}) => G.retake({ dial: () => R.line('open?kind=trivia&code=' + room.code + '&key=' + room.key).first,
+  stands: () => fetch('http://' + R.host + '/api/room/' + room.code).then((r) => r.status === 200), alive: () => true,
+  now: () => Date.now(), until: () => Date.now() + 2000, wait: () => new Promise((r) => setTimeout(r, 30)), ...o });
+
+test('relay: nobody has joined yet (the QR screen): a cut line comes back on the same code', async () => relay(async (R) => {
+  const tv = R.line('open?kind=trivia'); const room = await tv.first; tv.close(); await tv.over;
+  await until(() => R.rooms.rooms.get(room.code).waiting, 'the room waits');
+  assert.equal(await retakeOn(R, room), 'back'); assert.equal(R.rooms.rooms.get(room.code).waiting, false);
+}));
+test('relay: the old line still counts as open when the screen asks: it gets the room, and the old line is told 4411', async () => relay(async (R) => {
+  const tv = R.line('open?kind=trivia'); const room = await tv.first;
+  const ph = R.line(room.code + '/join?t=' + 'p'.repeat(20)); await ph.first;
+  assert.equal(await retakeOn(R, room), 'back'); assert.equal(await tv.over, 4411);
+  assert.equal(R.rooms.rooms.get(room.code).phones, 1, 'the phone kept its seat');
+}));
+test('relay: the room ended while the screen was away: gone', async () => relay(async (R) => {
+  const tv = R.line('open?kind=trivia'); const room = await tv.first; tv.send(JSON.stringify({ relay: 'end' })); await tv.over;
+  assert.equal(await retakeOn(R, room), 'gone');
+}));
+
+// ---------- the phone page's own script ----------
+function phone() {
+  const els = {}, timers = [], lines = [];
+  const el = (id) => els[id] || (els[id] = { id, hidden: id !== 'note', textContent: '', value: '', className: '', style: {}, dataset: {}, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    addEventListener() {}, removeAttribute() {}, setAttribute() {}, appendChild() {}, append() {}, focus() {}, pause() {}, load() {}, play: async () => {} });
+  const ctx = { document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('x' + Math.random()), addEventListener() {}, hidden: false }, location: { search: '?r=KX7P', protocol: 'https:', host: 'x' },
+    navigator: {}, sessionStorage: { getItem: () => null, setItem() {} }, crypto: require('crypto').webcrypto, URLSearchParams, addEventListener() {}, console,
+    setTimeout: (f, ms) => { timers.push({ f, ms, on: true }); return timers.length; }, clearTimeout: (n) => { if (timers[n - 1]) timers[n - 1].on = false; },
+    WebSocket: function () { lines.push(this); this.readyState = 1; this.send = () => {}; } };
+  ctx.window = ctx; ctx.TriviaGame = G;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'trivia', 'src', 'phone.js'), 'utf8'), ctx);
+  const say = (m) => lines[0].onmessage({ data: JSON.stringify(m) });
+  return { say, el, drop: (code) => lines[0].onclose({ code }), waiting: () => timers.filter((t) => t.on && t.ms > 60000), shown: () => ['note', 'name', 'wait', 'ask', 'res', 'end'].filter((id) => !el(id).hidden).join() };
+}
+test('phone: a screen that stepped away leaves "One moment", which ends by itself after the room\'s wait', () => {
+  const p = phone(); p.say({ type: 'hello', seat: 1 }); p.say({ type: 'host-away' });
+  assert.equal(p.el('note-h').textContent, 'One moment'); assert.equal(p.waiting().length, 1);
+  assert.ok(p.waiting()[0].ms > 5 * 60 * 1000 && p.waiting()[0].ms < 7 * 60 * 1000, 'a little past the 5 minutes');
+  p.waiting()[0].f(); assert.equal(p.el('note-h').textContent, 'The big screen did not come back'); assert.equal(p.el('note-a').hidden, false);
+  p.say({ type: 't-you', seat: 1, name: 'Player 1', named: true }); p.say({ type: 't-wait', text: 'The game starts soon.' });
+  assert.equal(p.shown(), 'wait', 'a screen that comes back late still brings the phone back');
+});
+test('phone: the screen coming back stops the wait, and a phone that was typing its name is back on its name', () => {
+  const p = phone(); p.say({ type: 't-you', seat: 1, name: 'Player 1', named: false }); assert.equal(p.shown(), 'name');
+  p.say({ type: 'host-away' }); assert.equal(p.shown(), 'note'); p.say({ type: 'host-back' });
+  assert.equal(p.waiting().length, 0); assert.equal(p.shown(), 'name');
+});
+test('phone: two drops in a row still bring a phone back to its name, and its own line closing ends the wait', () => {
+  const p = phone(); p.say({ type: 't-you', seat: 1, name: 'Player 1', named: false }); p.say({ type: 'host-away' }); p.say({ type: 'host-away' }); p.say({ type: 'host-back' });
+  assert.equal(p.shown(), 'name'); p.say({ type: 'host-away' }); p.drop(4410);
+  assert.equal(p.waiting().length, 0); assert.equal(p.el('note-h').textContent, 'The big screen closed');
+});
+test('phone: a finished game keeps its score when the screen goes away', () => {
+  const p = phone(); p.say({ type: 't-end', score: 900, place: 1, of: 2 }); p.say({ type: 'host-away' });
+  assert.equal(p.shown(), 'end'); assert.equal(p.waiting().length, 0);
+});

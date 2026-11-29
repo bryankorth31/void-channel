@@ -181,28 +181,33 @@
   const nameOf = (p) => p.name || 'Player ' + p.seat;
 
   // A phone that is the big screen drops its line when it switches apps (to send the code in Messages), locks or goes to
-  // the home screen. The room waits for its screen a while (the relay's hold for trivia rooms); this page then takes it back
-  // with the room's key, same code, phones still in their seats (Bryan, 27 Nov 2026: "the qr code not directing towards
-  // the trivia", "Yes, fix it"). Only when the room did not wait does the game go on out loud.
-  const RECLAIM = { tries: 40, ms: 3000 };
-  let reclaiming = null;
+  // the home screen. The room waits for its screen (5 minutes, play/rooms/room.js); this page takes it back with the room's
+  // key, same code, phones still in their seats (Bryan, 27 Nov 2026: "the qr code not directing towards the trivia"; 28 Nov:
+  // "Yes, fix them"). How it decides is G.retake. The key stays in this page only, never in the browser's storage.
+  const RETAKE = { limit: 5.5 * 60 * 1000, dial: 15000, awake: 20000 };
+  let gen = 0, reclaiming = null, retakeUntil = 0, nudge = null;
+  const openUrl = (q) => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=trivia' + q;
+  const keyQuery = () => '&code=' + encodeURIComponent(room.code) + '&key=' + encodeURIComponent(room.key);
   function openRoom() {
     if (room.ws) return Promise.resolve();
     return dial('');
   }
   function dial(q) {
     return new Promise((ok, no) => {
+      const mine = gen;
       let ws;
-      try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=trivia' + q); }
+      try { ws = new WebSocket(openUrl(q)); }
       catch (e) { no(e); return; }
       room.ws = ws;
       let opened = false;
+      const slow = setTimeout(() => { ws.onclose = ws.onmessage = null; if (room.ws === ws) room.ws = null; try { ws.close(); } catch (e) { /* never opened */ } no(new Error('slow')); }, RETAKE.dial);
       ws.onmessage = (e) => {
+        if (gen !== mine) return;
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m.type === 'room') {
-          opened = true;
+          opened = true; clearTimeout(slow);
           room.code = m.code; room.join = m.join; room.key = typeof m.key === 'string' ? m.key : null;
-          if (!m.back) drawLobby(); else showWhere();
+          if (!m.back) { room.players.clear(); drawLobby(); } else showWhere();
           ok(); return;
         }
         if (m.type === 'join') { joined(m.from, m.back); return; }
@@ -211,44 +216,74 @@
         if (Number.isInteger(m.from)) fromPhone(m.from, m.msg || {});
       };
       ws.onclose = (ev) => {
+        clearTimeout(slow);
         if (room.ws !== ws) return;
         room.ws = null;
-        if (!opened) { const er = new Error('closed'); er.code = ev && ev.code; no(er); return; }   // never opened (or the room would not take this page back)
-        if (room.key) { takeBack(); return; }
-        lostRoom();
+        const code = (ev && ev.code) || 0;
+        if (!opened) { const er = new Error('closed'); er.code = code; no(er); return; }   // never opened, or not given back
+        if (code === 4411) lostRoom('taken');
+        else if (room.key && code !== 4408) takeBack();
+        else lostRoom('gone');
       };
     });
   }
-  // Ask for the room back by its code and key, again and again while it may still be waiting.
   function takeBack() {
     if (reclaiming || !room.code || !room.key) return;
-    const q = '&code=' + encodeURIComponent(room.code) + '&key=' + encodeURIComponent(room.key);
-    let left = RECLAIM.tries;
-    $('hint').textContent = 'Getting the phones back';
-    reclaiming = (async () => {
-      while (left-- > 0 && room.code && !room.ws) {
-        try { await dial(q); $('hint').textContent = ''; return; } catch (e) { if (e && e.code === 4404) break; /* else not yet: the line may still be down */ }
-        if (!room.code) return;
-        await new Promise((r) => setTimeout(r, RECLAIM.ms));
-      }
-      if (!room.ws) lostRoom();
-    })().finally(() => { reclaiming = null; });
+    const mine = gen, q = keyQuery(), code = room.code, run = reclaiming = {};
+    retakeUntil = Date.now() + RETAKE.limit;
+    roomNote('The line dropped. Getting the room back.');
+    showWhere();
+    G.retake({
+      dial: () => dial(q),
+      stands: () => fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => (r.status === 200 ? true : r.status === 404 ? false : null)).catch(() => null),
+      alive: () => gen === mine, now: () => Date.now(), until: () => retakeUntil,
+      wait: (ms) => new Promise((r) => { const t = setTimeout(r, ms); nudge = () => { clearTimeout(t); r(); }; }),
+    }).then((how) => {
+      if (reclaiming === run) reclaiming = null;
+      if (gen !== mine) return;
+      roomNote('');
+      if (how === 'taken' || how === 'gone') lostRoom(how);
+      else showWhere();
+    });
   }
-  // The room did not wait (or the relay is gone): the game goes on out loud, and the screen says so.
-  function lostRoom() {
-    room.ws = null; room.code = null; room.join = null; room.key = null; room.locked = false;
-    if (game) { game.opts.phones = false; $('hint').textContent = 'The phone connection dropped. Carry on out loud.'; showWhere(); }
+  // Words under the QR code: what is happening to the room. Empty when all is well.
+  function roomNote(text) { $('room-note').textContent = text; $('room-note').hidden = !text; }
+  function forgetRoom() { gen++; reclaiming = null; room.ws = null; room.code = null; room.join = null; room.key = null; room.locked = false; $('lock').textContent = 'Lock the room'; }
+  // The room is gone. On the QR screen a code that leads nowhere is never left up: a new room opens and the screen says so
+  // (not when another screen took the room over). Mid-game the questions go on out loud, and the screen says so.
+  function lostRoom(how) {
+    forgetRoom(); showWhere();
+    if (phase === 'lobby') {
+      room.players.clear(); $('qr').textContent = ''; $('code').textContent = ''; $('lobby').classList.add('no-code'); drawPlayers();
+      if (how === 'taken') { roomNote('Another screen took this room over. Press Back to start your own.'); return; }
+      roomNote('That code closed. Getting a new one.');
+      openRoom().then(() => { if (phase === 'lobby') roomNote('The old code closed. This is a new one: send it again.'); })
+        .catch(() => { if (phase === 'lobby') roomNote('The phone room did not open. Press Back and start again.'); });
+      return;
+    }
+    if (game && phase !== 'setup' && phase !== 'done') {
+      game.opts.phones = false;
+      $('hint').textContent = how === 'taken' ? 'Another screen took this room. Carry on out loud.' : 'The phone connection dropped. Carry on out loud.';
+    }
+    showWhere();
   }
-  // Back on the page (from Messages, after unlocking): try at once rather than at the next try.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && room.code && !room.ws && room.key && !reclaiming) takeBack(); });
+  // Back on the page (from Messages, after unlocking): try at once, with a little time for the phone's own line to come up.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !room.key) return;
+    retakeUntil = Math.max(retakeUntil, Date.now() + RETAKE.awake);
+    if (reclaiming) { if (nudge) nudge(); } else if (room.code && !room.ws) takeBack();
+  });
 
-  // Closing the room on purpose ends it at the relay first, so phones hear the screen closed at once rather than waiting
-  // out the room's hold for a screen that is not coming back (the PLAY lead's note, 27 Nov 2026).
+  // Closing the room on purpose ends it at the relay first, so phones hear the screen closed at once (the PLAY lead's note,
+  // 27 Nov 2026). With the line down there is nothing to say it on, and no line is opened for it: this is usually the page
+  // leaving, and a page that dies halfway would hold the room open longer. The room's own wait ends it, and phones say so.
   function closeRoom() {
-    if (room.ws) { const w = room.ws; room.ws = null; w.onclose = null; try { if (w.readyState === 1) w.send(JSON.stringify({ relay: 'end' })); } catch (e) { /* closing anyway */ } w.close(); }
-    room.code = null; room.key = null; room.players.clear();
+    const w = room.ws;
+    if (w) { w.onclose = null; try { if (w.readyState === 1) w.send(JSON.stringify({ relay: 'end' })); } catch (e) { /* closing anyway */ } w.close(); }
+    forgetRoom(); roomNote(''); room.players.clear();
   }
-  // The tab closing or leaving for another page (not an app switch, which fires no pagehide) ends the room the same way.
+  // The tab closing or leaving for another page ends the room the same way. An app switch is not meant to fire
+  // pagehide; that is not yet checked on an iPhone, and if it does, this line would end the room it should keep.
   addEventListener('pagehide', (e) => { if (!e.persisted && room.ws) closeRoom(); });
 
   function joined(seat, back) {
@@ -312,7 +347,7 @@
     if (!game || !game.opts.phones) return;
     const q = game.qs[game.at];
     const here = present(), n = here.filter((p) => answered(p, q)).length;
-    $('where').textContent = n + ' of ' + here.length + ' answered';
+    $('where').textContent = reclaiming ? 'Getting the phones back' : n + ' of ' + here.length + ' answered';
     // Everyone has answered: no need to wait out the clock.
     if (phase === 'ask' && here.length && n === here.length && !paused) setTimeout(() => { if (phase === 'ask' && present().every((p) => answered(p, q))) reveal(); }, 700);
   }
@@ -321,12 +356,14 @@
     const w = $('where');
     w.textContent = '';
     if (!room.code || phase === 'setup' || phase === 'done') return;
+    if (reclaiming) { w.textContent = 'Getting the phones back'; return; }
     if (phase === 'ask') { showAnswered(); return; }
     if (!room.locked && phase !== 'lobby') w.textContent = 'Join: ' + hostOf(room.join) + ' code ' + room.code;
   }
   const hostOf = (url) => { try { const u = new URL(url); return u.host + '/join'; } catch (e) { return 'voidtv.net/join'; } };
 
   function drawLobby() {
+    roomNote(''); $('lobby').classList.remove('no-code');
     $('qr').innerHTML = window.PlayQR.svg(room.join, 8);
     $('code').textContent = room.code;
     $('join-host').textContent = hostOf(room.join);

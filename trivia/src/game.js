@@ -18,6 +18,23 @@
   // What a question is about (a show, a film, a game), so one game never asks about the same thing twice.
   function subject(q) { const a = q.about || {}; return a.show ? 'show:' + a.show : a.film ? 'film:' + a.film : a.card ? 'card:' + a.card : 'q:' + q.id; }
 
+  // Taking a room back after the screen's line dropped (Bryan, 28 Nov 2026: "Yes, fix them"). One answer comes back: 'back';
+  // 'taken' (4411, another screen has it: never ask again, or two screens trade it for ever); 'gone'; 'stopped' (closed here
+  // on purpose). A refusal alone is not the end: the relay also refuses while it still counts this screen's dead line as
+  // open, so the room itself is asked (stands: true, false, or null when nobody answered).
+  async function retake(d) {
+    for (let n = 0; ; n++) {
+      if (!d.alive()) return 'stopped';
+      let code = 0;
+      try { await d.dial(); return d.alive() ? 'back' : 'stopped'; } catch (e) { code = (e && e.code) || 0; }
+      if (!d.alive()) return 'stopped';
+      if (code === 4411) return 'taken';
+      if ((await d.stands()) === false) return d.alive() ? 'gone' : 'stopped';
+      if (d.now() >= d.until()) return 'gone';
+      await d.wait(n < 8 ? 1000 : 5000);
+    }
+  }
+
   // A theme deck (Black TV first; Bryan, 26 Nov 2026: "A, Theme row") takes only what is about a show on that theme's list.
   // How long a clip or sound plays (its own start and end, else the bank's 10 seconds).
   function clipSeconds(m) { const s = m && Number(m.end) - Number(m.start); return s > 0 && s < 120 ? s : 10; }
@@ -306,7 +323,7 @@
     return JSON.stringify(m);
   }
 
-  const api = { ROUND_NAMES, CATEGORY_NAMES, whyLine, clipSeconds, inTheme, themeInIndex, roomsOn, adultOpen, adultOpened, seeded, shuffle, subject, allowed, pickGame, keyAction, points, standings, answerOf, ordinal,
+  const api = { ROUND_NAMES, CATEGORY_NAMES, whyLine, clipSeconds, retake, inTheme, themeInIndex, roomsOn, adultOpen, adultOpened, seeded, shuffle, subject, allowed, pickGame, keyAction, points, standings, answerOf, ordinal,
     order, datesFor, hlRun, yearQs, guessOf, yearPoints, compose, SHELF_VALUES, buildShelf, wagerOf, settleWager };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TriviaGame = api;
 })(this);
