@@ -17,8 +17,25 @@
   // Where the name plates sit, in percent of the screen: evenly round an ellipse, the first at the bottom centre and the
   // rest clockwise. Made for 1 to 16 players.
   const RING = { cx: 50, cy: 50, rx: 39, ry: 32 };
-  function seatSpots(n) {
+  // The table on an upright screen (a tablet held up, a phone; Bryan, 29 Nov 2026, from pictures: "B, stand it up"). Its stage is w by
+  // h units (cards/table.css, orientation:portrait), so a percent of it is not a unit, and the seats go round a taller oval in
+  // even steps along its edge: steps of even angle, right for a wide oval, would crowd the plates at the top and the bottom.
+  const TALL = { w: 64.5, h: 103.2, ring: { cx: 50, cy: 49, rx: 39, ry: 35 } };
+  function tallSpots(count) {
+    const R = TALL.ring, N = 2880, at = (i) => { const a = Math.PI / 2 + (i * 2 * Math.PI) / N; return { x: R.cx + R.rx * Math.cos(a), y: R.cy + R.ry * Math.sin(a) }; };
+    const far = [0];
+    for (let i = 1; i <= N; i++) { const a = at(i - 1), b = at(i); far.push(far[i - 1] + Math.hypot((b.x - a.x) * TALL.w, (b.y - a.y) * TALL.h)); }
+    const out = [];
+    for (let k = 0, i = 0; k < count; k++) {
+      while (far[i] < (far[N] * k) / count - 1e-9) i++;
+      const p = at(i);
+      out.push({ x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 });
+    }
+    return out;
+  }
+  function seatSpots(n, tall) {
     const count = Math.max(1, Math.min(16, Math.floor(n) || 1)), out = [];
+    if (tall) return tallSpots(count);
     for (let i = 0; i < count; i++) {
       const a = Math.PI / 2 + (i * 2 * Math.PI) / count;
       out.push({ x: Math.round((RING.cx + RING.rx * Math.cos(a)) * 100) / 100, y: Math.round((RING.cy + RING.ry * Math.sin(a)) * 100) / 100 });
@@ -124,9 +141,13 @@
   }
   // Where a player's laid groups sit beside their plate, in percent of the stage: on the plate's inner side (towards the
   // middle column, to the right for a seat in the middle column), starting 1 off the plate's edge, wrapping inside max.
-  function laidAnchor(spot) {
-    const right = spot.x > 52, edge = right ? 100 - spot.x + 6.5 : spot.x + 6.5, middle = Math.abs(spot.x - 50) <= 12;
-    return { side: right ? 'right' : 'left', edge: Math.round(edge * 100) / 100, max: middle ? 31 : 22 };
+  // units: how wide that is in the stage's own unit, for laidScale (on a wide screen a percent is a unit).
+  function laidAnchor(spot, tall) {
+    const gap = tall ? 650 / TALL.w : 6.5;
+    const right = spot.x > 52, edge = right ? 100 - spot.x + gap : spot.x + gap, middle = Math.abs(spot.x - 50) <= 12;
+    // Upright, a seat at the side has the room up to the middle and no more: the pack lies there, or the cards of the seat across.
+    const max = tall ? (middle ? 24 : Math.floor(Math.min(23, (Math.abs(spot.y - 50) > 16 ? 49 : 44) - edge) * 10) / 10) : middle ? 31 : 22;
+    return { side: right ? 'right' : 'left', edge: Math.round(edge * 100) / 100, max, units: tall ? Math.round(max * TALL.w) / 100 : max };
   }
 
   // How big the cards beside a plate are, as a share of the stage unit: the largest size at which all of a player's groups
@@ -222,7 +243,7 @@
     };
   }
 
-  const api = { tableLine, laidScale, seatSpots, plateBox, turnLine, winnerLine, trickSeat, heldTrick, trickCards, joinHost, cutGroups, hasNotes, seatNote, seatSide, centreItems, laidGroups, laidAnchor, DONATE_URL };
+  const api = { tableLine, TALL, laidScale, seatSpots, plateBox, turnLine, winnerLine, trickSeat, heldTrick, trickCards, joinHost, cutGroups, hasNotes, seatNote, seatSide, centreItems, laidGroups, laidAnchor, DONATE_URL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VoidScreen = api;
 
@@ -257,6 +278,10 @@
   practice = root.VoidPractice.create({ dealer, games: root.VoidGames, stuck: (seat) => console.warn('The table could not move for ' + seat) });
 
   const app = document.getElementById('app');
+  // Is the screen upright? Turning it draws the table again, in the other shape.
+  const standing = root.matchMedia ? root.matchMedia('(orientation: portrait)') : null;
+  const upright = () => !!(standing && standing.matches);
+  if (standing && standing.addEventListener) standing.addEventListener('change', () => { if (!PHONES) render(); });
   // Everything typed by a phone goes in with textContent. Only the QR's own SVG goes in as markup.
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -358,7 +383,7 @@
   }
 
   function drawTable(stage, s) {
-    const v = s.view, n = v.n, spots = seatSpots(n), zones = v.zones, F = root.VoidFace, C = root.VoidCards;
+    const v = s.view, n = v.n, tall = upright(), spots = seatSpots(n, tall), zones = v.zones, F = root.VoidFace, C = root.VoidCards;
     stage.append(el('div', 'turnline', turnLine(v, s.players)), el('div', 'felt'));
 
     // The middle, from centreItems: the pack, sets and runs on the table, the pile or the card on offer, the waste, and a
@@ -414,9 +439,9 @@
       stage.append(place(plate, spot.x, spot.y));
       const groups = laidGroups(v, i);
       if (groups.length) {
-        const at = laidAnchor(spot), row = drawGroups(groups, 'laid');
+        const at = laidAnchor(spot, tall), row = drawGroups(groups, 'laid');
         row.style.top = spot.y + '%'; row.style.maxWidth = at.max + '%';
-        row.style.setProperty('--ls', String(laidScale(groups, at.max)));
+        row.style.setProperty('--ls', String(laidScale(groups, at.units)));
         row.style[at.side] = at.edge + '%';
         if (at.side === 'right') row.classList.add('laid-right');
         stage.append(row);

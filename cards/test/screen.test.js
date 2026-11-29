@@ -270,3 +270,79 @@ test('the phone\'s wordmark: "voidtv" pink and ".net" blue, the site header\'s c
   assert.match(base, /--pink:#ff4fc8/, 'the site\'s brand pink');
   assert.match(css, /\.mark \.n\{color:#5fe3ff\}/, 'the site\'s brand blue');
 });
+
+// The table on an upright screen (Bryan, 29 Nov 2026, from pictures: "B, stand it up"). Everything is measured in the stage's own units
+// (--u), as table.css draws it: a plate is 11 wide and up to 9 tall (7 when the table is crowded), the small code sits bottom right.
+const tallBox = (spot, w, h) => { const x = spot.x * S.TALL.w / 100, y = spot.y * S.TALL.h / 100; return { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 }; };
+const apart = (a, b) => a.r <= b.l + 1e-6 || b.r <= a.l + 1e-6 || a.b <= b.t + 1e-6 || b.b <= a.t + 1e-6;
+const CODE = () => ({ l: S.TALL.w * 0.988 - 8.4, r: S.TALL.w, t: S.TALL.h * 0.98 - 11.2, b: S.TALL.h });
+
+test('upright: the first seat is at the bottom centre, the rest go clockwise, evenly round the edge', () => {
+  assert.deepEqual(S.seatSpots(1, true), [{ x: 50, y: 84 }]);
+  const four = S.seatSpots(4, true);
+  assert.ok(four[1].x < 20 && four[1].y > 40 && four[1].y < 58, 'next is on the left: ' + JSON.stringify(four[1]));
+  assert.ok(Math.abs(four[2].x - 50) < 0.6 && four[2].y < 20, 'then the top');
+  assert.ok(four[3].x > 80, 'then the right');
+  for (let n = 3; n <= 16; n++) {
+    const p = S.seatSpots(n, true).map((s) => ({ x: s.x * S.TALL.w / 100, y: s.y * S.TALL.h / 100 }));
+    const d = p.map((a, i) => Math.hypot(a.x - p[(i + 1) % n].x, a.y - p[(i + 1) % n].y));
+    assert.ok(Math.max(...d) / Math.min(...d) < 1.28, 'n=' + n + ' evenly spread: ' + d.map((x) => x.toFixed(1)).join(' '));
+  }
+});
+
+test('upright: for 1 to 16 players every plate is on the screen, none overlap, none is under the words at the top and bottom or the small code', () => {
+  for (let n = 1; n <= 16; n++) {
+    const boxes = S.seatSpots(n, true).map((s) => tallBox(s, 11, n > 8 ? 7 : 9));
+    boxes.forEach((a, i) => {
+      assert.ok(a.l >= 0 && a.r <= S.TALL.w, 'n=' + n + ' seat ' + i + ' is on the screen');
+      assert.ok(a.t >= S.TALL.h * 0.012 + 2 * 3.2 * 1.15, 'n=' + n + ' seat ' + i + ' is under the turn line, even when it takes two lines');
+      assert.ok(a.b <= S.TALL.h * 0.92, 'n=' + n + ' seat ' + i + ' is above the line at the bottom');
+      assert.ok(apart(a, CODE()), 'n=' + n + ' seat ' + i + ' is clear of the small code');
+      boxes.slice(i + 1).forEach((b, j) => assert.ok(apart(a, b), 'n=' + n + ' seats ' + i + ' and ' + (i + 1 + j) + ' overlap'));
+    });
+  }
+});
+
+test('upright: cards laid beside a plate are on the screen, clear of every plate, the pack, the small code and each other, for 2 to 6 players', () => {
+  const books = (k, n) => Array.from({ length: n }, () => Array.from({ length: k }, () => 'AS'));
+  for (let n = 2; n <= 6; n++) {
+    const spots = S.seatSpots(n, true), plates = spots.map((s) => tallBox(s, 11, 9)), laid = spots.map((s) => {
+      const at = S.laidAnchor(s, true), w = at.units, left = at.side === 'left' ? at.edge * S.TALL.w / 100 : S.TALL.w - at.edge * S.TALL.w / 100 - w, y = s.y * S.TALL.h / 100;
+      assert.ok(Math.abs(at.units - at.max * S.TALL.w / 100) < 0.02, 'the width in units is the width in percent');
+      for (const g of [books(3, 2), books(4, 7), books(2, 13), books(4, 13)]) assert.ok(S.laidScale(g, at.units) >= 0.3);
+      return { l: left, r: left + w, t: y - 7, b: y + 7 };
+    });
+    const pack = { l: S.TALL.w / 2 - 3.25, r: S.TALL.w / 2 + 3.25, t: S.TALL.h / 2 - 5.6, b: S.TALL.h / 2 + 5.6 };
+    laid.forEach((a, i) => {
+      assert.ok(a.l >= 0 && a.r <= S.TALL.w, 'n=' + n + ' seat ' + i + ' on the screen');
+      assert.ok(apart(a, CODE()), 'n=' + n + ' seat ' + i + ' clear of the small code');
+      assert.ok(apart(a, pack), 'n=' + n + ' seat ' + i + ' clear of the pack');
+      assert.ok(a.b <= S.TALL.h * 0.92 && a.t >= S.TALL.h * 0.05, 'n=' + n + ' seat ' + i + ' between the lines of words');
+      plates.forEach((p, j) => assert.ok(apart(a, p), 'n=' + n + ': the cards of seat ' + i + ' lie on plate ' + j));
+      laid.slice(i + 1).forEach((b, j) => assert.ok(apart(a, b), 'n=' + n + ': the cards of seats ' + i + ' and ' + (i + 1 + j) + ' meet'));
+    });
+  }
+});
+
+test('a sideways screen is placed exactly as before', () => {
+  for (let n = 1; n <= 16; n++) assert.deepEqual(S.seatSpots(n), S.seatSpots(n, false));
+  assert.deepEqual(S.seatSpots(2), [{ x: 50, y: 82 }, { x: 50, y: 18 }]);
+  assert.deepEqual(S.seatSpots(4), [{ x: 50, y: 82 }, { x: 11, y: 50 }, { x: 50, y: 18 }, { x: 89, y: 50 }]);
+  for (const s of S.seatSpots(6)) assert.deepEqual([S.laidAnchor(s).side, S.laidAnchor(s).edge, S.laidAnchor(s).max], [S.laidAnchor(s, false).side, S.laidAnchor(s, false).edge, S.laidAnchor(s, false).max]);
+  assert.equal(S.laidAnchor({ x: 50, y: 82 }).units, 31); assert.equal(S.laidAnchor({ x: 89, y: 50 }).units, 22);
+});
+
+test('the styles: the upright table is only for upright screens, its stage has the measures the seats are placed by, and the donation line is never under 13 px', () => {
+  const css = read('cards', 'table.css'), js = read('cards', 'src', 'screen.js');
+  const up = /@media \(orientation:portrait\)\{([\s\S]*?)\n\}/.exec(css);
+  assert.ok(up, 'one block for upright screens');
+  assert.match(up[1], new RegExp('\\.stage\\{width:calc\\(var\\(--u\\)\\*' + S.TALL.w + '\\);height:calc\\(var\\(--u\\)\\*' + S.TALL.h + '\\)\\}'));
+  const [, vw, vh] = /--u:min\(([\d.]+)vw,([\d.]+)vh\)/.exec(up[1]).map(Number);
+  assert.ok(vw * S.TALL.w <= 100 && vw * S.TALL.w > 98, 'the stage is as wide as the screen'); assert.ok(vh * S.TALL.h <= 100 && vh * S.TALL.h > 98, 'and never taller');
+  assert.match(css, /\.donate\{[^}]*font-size:max\(13px,calc\(var\(--u\)\*1\.2\)\)/);
+  assert.match(css.slice(0, up.index), /body\{--u:min\(1vw,1\.7778vh\)/, 'a sideways screen keeps its unit');
+  assert.match(js, /matchMedia\('\(orientation: portrait\)'\)/);
+  // The table asks once whether the screen is upright, and places the seats, the laid cards and their size by that answer.
+  for (const line of ['tall = upright(), spots = seatSpots(n, tall)', 'const at = laidAnchor(spot, tall)', 'laidScale(groups, at.units)']) assert.ok(js.includes(line), line);
+  assert.match(js, /if \(!PHONES\) render\(\)/, 'turning the screen draws the table again; the host\'s start page, where a name may be half typed, is left alone');
+});

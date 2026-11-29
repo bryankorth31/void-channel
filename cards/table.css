@@ -105,7 +105,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .over-row{display:flex;justify-content:space-between;gap:calc(var(--u)*2);font-size:calc(var(--u)*1.6);padding:calc(var(--u)*.25) 0;border-bottom:1px solid var(--line)}
 .over-what{color:var(--dim)}
 .over-buttons{display:flex;justify-content:center;gap:calc(var(--u)*1.5);margin-top:calc(var(--u)*1.2)}
-.donate{margin-top:calc(var(--u)*1.2);font-size:calc(var(--u)*1.2);line-height:1.35;color:var(--dim)}
+.donate{margin-top:calc(var(--u)*1.2);font-size:max(13px,calc(var(--u)*1.2));line-height:1.35;color:var(--dim)}
 .donate a{color:var(--acc)}
 /* The game has just ended: the panel comes in once the last card has landed, and each winner's plate keeps a gold ring.
    Nothing blinks or pulses (decision B9). */
@@ -146,3 +146,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tv-mark{font-weight:800;font-size:max(17px,calc(var(--u)*1.7));text-decoration:none;letter-spacing:-.01em}
 .tv-mark .v{color:var(--pink)}.tv-mark .n{color:#5fe3ff}
 .tv-mark:focus-visible{outline:3px solid #5fe3ff;outline-offset:4px;border-radius:6px}
+
+/* An upright screen: the table stands up (Bryan, 29 Nov 2026, from pictures: "B, stand it up"). The stage is 64.5 by 103.2 units (TALL in
+   src/screen.js, which places the seats by it), the unit grows to fill the width, the lobby is one column, and what lies in the middle of
+   the felt goes on two lines: the pack and the pile, then the sets and runs. A sideways screen is untouched by this block. */
+@media (orientation:portrait){
+body{--u:min(1.55vw,.968vh)}
+.stage{width:calc(var(--u)*64.5);height:calc(var(--u)*103.2)}
+.felt{top:49%;width:64%;height:62%}
+.centre{top:49%;width:calc(var(--u)*39);flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*1.6) calc(var(--u)*2.2)}
+.centre-groups{order:9;flex-basis:100%}
+.melds{max-width:calc(var(--u)*38)}
+.status{left:15%;right:15%}
+.practice-tag{top:6.4%}
+.tip{left:3%;transform:none;width:80%}
+.lobby-title{top:4.6%}
+.lobby-join{left:0;top:9.6%;width:100%}
+.lobby-info{left:6%;right:6%;top:46%}
+.over{width:86%}
+}
