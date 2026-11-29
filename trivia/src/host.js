@@ -89,7 +89,8 @@
   const loaded = new Map();  // file name -> questions
   let game = null;           // { qs, at, opts, startedAt }
   let phase = 'setup';       // setup | lobby | ask | reveal | board | done
-  let timer = null, endsAt = 0, leftMs = 0, paused = false;
+  let timer = null, paused = false;
+  const clk = G.answerClock(() => performance.now());
 
   function readSeen() { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } }
   function writeSeen(ids) {
@@ -369,7 +370,7 @@
       p.pick = pick;
       send(seat, { type: 't-got', n: game.at, pick });
     }
-    p.msLeft = game.opts.secs ? Math.max(0, (paused ? leftMs : endsAt - performance.now())) : 0;
+    p.msLeft = game.opts.secs ? clk.left() : 0;
     showAnswered();
   }
 
@@ -610,6 +611,8 @@
     clockWaiting = true;
     let started = false;
     const clockNow = () => { if (clip === m && clockWaiting) { clockWaiting = false; startClock(); } };
+    // After this much time not counting a pause, the clock starts whatever the file does.
+    const giveUp = (ms, unless) => { let left = ms; const t = setInterval(() => { if (clip !== m) { clearInterval(t); return; } if (paused) return; left -= 500; if (left <= 0) { clearInterval(t); if (!unless()) clockNow(); } }, 500); };
     const ready = () => {
       $('mnote').textContent = '';
       if (m.kind === 'still') return clockNow();
@@ -617,11 +620,11 @@
       started = true;
       // A slow file can start after the wait below gave up and started the clock: the clock then starts again, full, once
       // the clip has played, so the answering time is still all after it.
-      if (!clockWaiting && clip === m && phase === 'ask') { stopClock(); clockWaiting = true; }
-      setTimeout(clockNow, (G.clipSeconds(m) + 3) * 1000);
+      if (!clockWaiting && clip === m && phase === 'ask') { stopClock(); clk.set(game.opts.secs * 1000); if (paused) clk.hold(); clockWaiting = true; }
+      giveUp((G.clipSeconds(m) + 3) * 1000, () => false);
     };
-    setTimeout(() => { if (!started) clockNow(); }, 15000);
-    vid.onloadeddata = () => { if (clip !== m) return; if (m.kind === 'still') { vid.pause(); ready(); } else playClip(); };
+    giveUp(15000, () => started);
+    vid.onloadeddata = () => { if (clip !== m) return; if (m.kind === 'still') { vid.pause(); ready(); } else if (!paused) playClip(); };
     vid.onplaying = () => { if (clip === m) ready(); };
     vid.ontimeupdate = () => { if (clip === m && m.kind !== 'still' && vid.currentTime >= m.end) { vid.pause(); clockNow(); } };
     vid.onerror = () => { if (clip !== m) return; $('mnote').textContent = 'This clip did not load from the Internet Archive. Enter shows the answer.'; if (clockWaiting) { clockWaiting = false; startClock(); } };
@@ -631,7 +634,8 @@
   }
   function startClock() {
     if (phase !== 'ask' || !game || !game.opts.secs) return;
-    leftMs = game.opts.secs * 1000; endsAt = performance.now() + leftMs; tick();
+    clk.start();
+    if (clk.running()) tick();
   }
 
   // The question as a phone gets it: the answers, and the question too when it fits in the relay's 1 KB.
@@ -676,6 +680,7 @@
     $('clock').hidden = !secs;
     $('hint').textContent = (game.opts.phones ? 'Answer on your phone. ' : '') + (secs ? 'Enter shows the answer early. P pauses.' : 'Enter shows the answer.');
     stopClock();
+    clk.set(secs * 1000);
     if (game.opts.phones) {
       for (const p of room.players.values()) { p.pick = null; p.guess = null; p.msLeft = 0; }
       send('all', questionMsg(null));
@@ -719,7 +724,7 @@
   }
 
   function tick() {
-    const left = Math.max(0, endsAt - performance.now());
+    const left = clk.left();
     $('fill').style.width = (100 * left / (game.opts.secs * 1000)) + '%';
     $('clock').classList.toggle('low', left < 5000);
     if (left <= 0) { timer = null; reveal(); return; }
@@ -763,8 +768,10 @@
       return;
     }
     if (phase !== 'ask' || !game.opts.secs) return;
-    if (!paused) { paused = true; leftMs = Math.max(0, endsAt - performance.now()); stopClock(); $('pause').textContent = 'Go on'; $('hint').textContent = 'Paused. P or Go on starts the clock again.'; }
-    else { paused = false; endsAt = performance.now() + leftMs; $('pause').textContent = 'Pause'; $('hint').textContent = 'Enter shows the answer early. P pauses.'; tick(); }
+    // A pause holds the clip too: a paused question must not play on, start its clock, or show its answer.
+    const playing = clip && clip.kind !== 'still' && clockWaiting;
+    if (!paused) { paused = true; clk.hold(); stopClock(); if (playing) vid.pause(); $('pause').textContent = 'Go on'; $('hint').textContent = 'Paused. P or Go on starts the clock again.'; }
+    else { paused = false; clk.go(); if (playing) { if (vid.currentTime < clip.start) playClip(); else vid.play().catch(() => { /* R plays it */ }); } $('pause').textContent = 'Pause'; $('hint').textContent = 'Enter shows the answer early. P pauses.'; if (clk.running()) tick(); }
   }
 
   function reveal() {
@@ -948,7 +955,7 @@
     }
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Enter') return;
     if (e.key === 'f' || e.key === 'F') { full(); return; }
-    if ((e.key === 'r' || e.key === 'R') && clip && phase === 'ask') { playClip(); return; }
+    if ((e.key === 'r' || e.key === 'R') && clip && phase === 'ask' && !paused) { playClip(); return; }
     // On the board the arrows move between open squares and Enter (or a clicker's next) opens one.
     if (phase === 'shelf') {
       const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -975,7 +982,7 @@
   $('change').addEventListener('click', backToSetup);
   $('pause').addEventListener('click', pause);
   $('full').addEventListener('click', full);
-  $('stage').addEventListener('click', (e) => { if (e.target.closest('#media')) { if (phase === 'ask') playClip(); return; } if (!e.target.closest('a') && !paused) next(); });
+  $('stage').addEventListener('click', (e) => { if (e.target.closest('#media')) { if (phase === 'ask' && !paused) playClip(); return; } if (!e.target.closest('a') && !paused) next(); });
   $('board').addEventListener('click', () => next());
   $('wager').addEventListener('click', () => { if (phase === 'wager') next(); });
   for (const i of document.querySelectorAll('.setup input')) i.addEventListener('change', showAvailable);

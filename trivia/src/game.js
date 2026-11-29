@@ -68,6 +68,24 @@
     };
   }
 
+  // The answering time of one question. It is set when the question is asked and started later when a clip or sound plays
+  // first; until then all of it is left, so a right answer tapped during the clip scores in full, not by the question before's
+  // clock (Bryan, 29 Nov 2026: "Yes, fix both"). Held, it stands still whether started or not; a start asked for while held
+  // counts from when it is let go.
+  function answerClock(now) {
+    let left = 0, from = null, started = false, held = false;
+    const stop = () => { if (from !== null) { left = Math.max(0, left - (now() - from)); from = null; } };
+    const run = () => { if (started && !held && from === null) from = now(); };
+    return {
+      set(ms) { left = ms; from = null; started = false; held = false; },
+      start() { started = true; run(); },
+      hold() { stop(); held = true; },
+      go() { held = false; run(); },
+      left: () => (from === null ? left : Math.max(0, left - (now() - from))),
+      running: () => from !== null,
+    };
+  }
+
   // A theme deck (Black TV first; Bryan, 26 Nov 2026: "A, Theme row") takes only what is about a show on that theme's list.
   // How long a clip or sound plays (its own start and end, else the bank's 10 seconds).
   function clipSeconds(m) { const s = m && Number(m.end) - Number(m.start); return s > 0 && s < 120 ? s : 10; }
@@ -356,7 +374,7 @@
     return JSON.stringify(m);
   }
 
-  const api = { ROUND_NAMES, CATEGORY_NAMES, whyLine, clipSeconds, retake, lineWatch, lockSays, inTheme, themeInIndex, roomsOn, adultOpen, adultOpened, seeded, shuffle, subject, allowed, pickGame, keyAction, points, standings, answerOf, ordinal,
+  const api = { ROUND_NAMES, CATEGORY_NAMES, whyLine, clipSeconds, retake, lineWatch, lockSays, answerClock, inTheme, themeInIndex, roomsOn, adultOpen, adultOpened, seeded, shuffle, subject, allowed, pickGame, keyAction, points, standings, answerOf, ordinal,
     order, datesFor, hlRun, yearQs, guessOf, yearPoints, compose, SHELF_VALUES, buildShelf, wagerOf, settleWager };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TriviaGame = api;
 })(this);

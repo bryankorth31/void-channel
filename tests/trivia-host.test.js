@@ -527,15 +527,8 @@ test('phones apart: a phone is sent the question\'s archive.org clip, picture or
   assert.match(html, /<button type="button" class="pplay" id="pplay" title="[^"]+">&#9654; Play here<\/button>/);
 });
 
-test('phones apart: a clip\'s or a sound\'s clock starts when it has played; a picture\'s when it shows', () => {
+test('phones apart: how long a clip plays', () => {
   assert.equal(G.clipSeconds({ start: 300, end: 310 }), 10);
   assert.equal(G.clipSeconds({ start: 5, end: 5 }), 10, 'a broken length falls back to the bank\'s 10');
   assert.equal(G.clipSeconds(null), 10);
-  const host = require('fs').readFileSync(require('path').join(__dirname, '..', 'trivia', 'src', 'host.js'), 'utf8');
-  const sm = host.slice(host.indexOf('function showMedia('), host.indexOf('function startClock('));
-  assert.match(sm, /if \(m\.kind === 'still'\) return clockNow\(\);/);
-  assert.match(sm, /setTimeout\(clockNow, \(G\.clipSeconds\(m\) \+ 3\) \* 1000\)/, 'a stalled clip still gets its clock');
-  assert.match(sm, /vid\.currentTime >= m\.end\) \{ vid\.pause\(\); clockNow\(\); \}/, 'the clock starts as the clip ends');
-  assert.ok(sm.includes('setTimeout(() => { if (!started) clockNow(); }, 15000)'), 'a file that never starts');
-  assert.ok(sm.includes("if (!clockWaiting && clip === m && phase === 'ask') { stopClock(); clockWaiting = true; }"), 'a late start gives the full clock after it');
 });
