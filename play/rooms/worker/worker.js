@@ -2,7 +2,8 @@
 // Bryan, 20 Nov 2026: "Yes, phone controllers". The site's Function (functions/api/room/[[path]].js) hands each socket here;
 // the room core (play/rooms/room.js, the same one the local server runs and the tests check) does the rest. A room lives in
 // memory. Only while it waits for its screen is a note of it stored (Bryan, 29 Nov 2026: "Yes"): its code, kind, key, join
-// address, lock, opening time, when the wait ends and the number of the last try taken, no phone and nothing anyone sent. The note is deleted when the screen
+// address, lock, opening time, when the wait ends and the number of the last try taken, and nothing anyone sent. Only a locked room's note also has its phones' seats and random passes,
+// so the lock does not turn its own phones away (29 Nov 2026: "Yes, fix it"). The note is deleted when the screen
 // is back or the room ends. Cloudflare forgets a room with no line open, which is a host gone to send the code to a friend.
 // Deploy (Bryan's own terminal, once): cd play/rooms/worker && npx wrangler deploy. Then bind it to the Pages project as ROOMS.
 import R from '../room.js';

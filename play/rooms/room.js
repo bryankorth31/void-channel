@@ -66,6 +66,7 @@
     let lim = LIMITS[kind], tried = (saved && saved.tried) || 0;   // tried: the last numbered try taken
     const phones = new Map();   // sock -> { seat, token, window, count }
     const held = new Map();     // token -> { seat, until }: a dropped phone's seat, kept a minute
+    for (const s of saved && Array.isArray(saved.seats) ? saved.seats : []) if (Array.isArray(s) && goodToken(s[0]) && Number.isInteger(s[1]) && s[1] > 0 && Number.isFinite(s[2])) held.set(s[0], { seat: s[1], until: s[2] });
     const born = (saved && saved.born) || now();
     let last = born;
     const json = (sock, obj) => send(sock, JSON.stringify(obj));
@@ -188,8 +189,15 @@
         if (host) json(host, { type: 'leave', from: p.seat });
         return 'left';
       },
-      // What a waiting room needs to be the same room again. No phone, no seat and nothing anyone sent is in it.
-      note() { return { code, kind, key: hostKey, joinAt, locked, away, born, tried }; },
+      // What a waiting room needs to be the same room again. Nothing anyone sent is in it, and no phone, but for a locked room:
+      // that one must know who was inside, or the lock turns its own phones away (the PLAY auditor, 29 Nov 2026). Then, and only
+      // then, each phone's seat, its random pass and how long it is good: the wait and a minute more. Who is in comes first; a
+      // note has a size it may not pass.
+      note() {
+        const n = { code, kind, key: hostKey, joinAt, locked, away, born, tried };
+        if (locked) n.seats = [...[...phones.values()].filter((p) => p.token).map((p) => [p.token, p.seat, away + LIMITS.holdMs]), ...[...held].filter(([, h]) => h.until >= now()).map(([k, h]) => [k, h.seat, h.until])].slice(0, 400);
+        return n;
+      },
       // The room ends: every phone is told and let go.
       end() {
         host = null; away = 0;

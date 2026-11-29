@@ -451,7 +451,7 @@ test('a waiting room Cloudflare forgot comes back from its note, and the note is
       const t0 = clock.t;
       host.fire('close'); await w.settle();
       assert.ok(host.shut, kind + ': the close is answered');
-      assert.deepEqual(Object.keys(w.kept.get('note')).sort(), ['away', 'born', 'code', 'joinAt', 'key', 'kind', 'locked', 'tried'], 'no phone, seat or message');
+      assert.deepEqual(Object.keys(w.kept.get('note')).sort(), ['away', 'born', 'code', 'joinAt', 'key', 'kind', 'locked', 'seats', 'tried'], 'nothing anyone sent; seats only because it is locked');
       await w.wake(); clock.t = t0 + hold - 2000;
       assert.equal((await w.back('x'.repeat(32))).code, R.CLOSE.noRoom, kind + ': a wrong key gets nothing');
       const late = await w.join('a');
@@ -473,4 +473,36 @@ test('a waiting room Cloudflare forgot comes back from its note, and the note is
     // A phone's own close is answered too.
     const p = await world('pad'); await p.open(); const ph = await p.join('a'); ph.fire('close'); assert.ok(ph.shut);
   });
+});
+
+// The PLAY auditor, 29 Nov 2026: a locked room rebuilt from its note refused its own phones (4423), because the note kept the
+// lock and not who was inside. Bryan, 29 Nov 2026: "Yes, fix it". Only a locked room's note says who: a seat and its pass.
+test('a locked room rebuilt from its note lets back in who was inside, on the same seats, and still nobody new', () => {
+  const R = require('../rooms/room.js');
+  let t = 1e6; const KEY = 'k'.repeat(32), A = 'a'.repeat(20), B = 'b'.repeat(20), C = 'c'.repeat(20), D = 'd'.repeat(20), E = 'e'.repeat(20), N = 'n'.repeat(20);
+  const make = (kind, saved) => { const got = [], closed = []; const r = R.createRoom({ code: 'KX7P', kind, key: KEY, saved, now: () => t, send: (s, x) => got.push([s, JSON.parse(x)]), close: (s, c) => closed.push([s, c]) }); return { r, got, closed }; };
+  for (const kind of ['pad', 'trivia', 'cards', 'remote', 'talk']) {
+    t = 1e6; const { r } = make(kind), few = kind === 'talk';
+    r.addHost('h'); assert.equal(r.addPhone('a', A), 1); assert.equal(r.addPhone('b', B), 2);
+    if (!few) { r.addPhone('c', C); r.addPhone('d', D); r.addPhone('none', null); r.drop('d'); t += 50000; r.addPhone('e', E); }
+    r.message('h', JSON.stringify({ relay: 'lock', on: true }));
+    if (!few) r.message('h', JSON.stringify({ relay: 'remove', seat: 3 }));
+    const left = t; assert.equal(r.drop('h'), 'away'); const n = JSON.parse(JSON.stringify(r.note()));
+    assert.ok(n.seats.every((s) => s.length === 3), 'a pass, a seat, until when');
+    t += 30000; const b = make(kind, n);
+    assert.equal(b.r.addPhone('b2', B), 2, kind + ': its own seat'); assert.equal(b.r.reclaim('h2', KEY, undefined, 1), true); assert.equal(b.r.addPhone('a2', A), 1, kind);
+    assert.deepEqual(b.got.filter(([s, m]) => s === 'h2' && m.type === 'join').map(([, m]) => [m.from, m.back]), [[2, true], [1, true]], 'the screen knows them');
+    const no = (tok, why) => { assert.equal(b.r.addPhone('x' + why, tok), null, kind + ' ' + why); assert.equal(b.closed.at(-1)[1], R.CLOSE.locked); };
+    no(N, 'a stranger'); no(null, 'no pass');
+    if (!few) { no(C, 'a phone the screen removed'); no(D, 'one gone more than a minute'); assert.equal(b.r.addPhone('e2', E), n.seats.find((s) => s[0] === E)[1]); }
+    // The pass is good until the wait is over and a minute more, and no longer.
+    const late = left + R.LIMITS[kind].screenHoldMs, v = make(kind, n);
+    t = late - 1; v.r.reclaim('h3', KEY, undefined, 1); t = late + R.LIMITS.holdMs; assert.equal(v.r.addPhone('a3', A), 1);
+    t = late + R.LIMITS.holdMs + 1; assert.equal(v.r.addPhone('b3', B), null); assert.equal(v.closed.at(-1)[1], R.CLOSE.locked);
+  }
+  const u = make('trivia'); u.r.addHost('h'); u.r.addPhone('a', A); u.r.drop('h'); assert.ok(!('seats' in u.r.note()), 'an unlocked room writes no phone down');
+  const m = make('trivia'); m.r.addHost('h'); for (let i = 0; i < 900; i++) { m.r.addPhone('p', 'p'.repeat(20) + i); if (i < 899) m.r.drop('p'); }
+  m.r.message('h', JSON.stringify({ relay: 'lock', on: true })); m.r.drop('h'); const big = m.r.note();
+  assert.ok(big.seats.length <= 400 && JSON.stringify(big).length < 100000, 'never too big to keep'); assert.equal(big.seats[0][0], 'p'.repeat(20) + 899, 'who is in the room comes first');
+  for (const junk of [null, 'x', [null], [[]], [['short', 1, 9e15]], [[A, 0, 9e15]], [[A, 1.5, 9e15]], [[A, 1, 'x']]]) { const j = make('pad', { away: 9e15, locked: true, seats: junk }); assert.equal(j.r.addPhone('a', A), null, JSON.stringify(junk)); }
 });
