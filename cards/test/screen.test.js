@@ -254,10 +254,12 @@ test('the table opens its room at once and asks whether rooms are set up only wh
   const tail = js.slice(js.lastIndexOf('render();\n  document.body.focus();'));
   assert.match(tail, /openRoom\(\);/);
   assert.ok(!/fetch\(/.test(tail), 'nothing is fetched before the room is opened');
-  const close = js.slice(js.indexOf('ws.onclose'), js.indexOf('ws.onclose') + 700);
-  assert.match(close, /if \(problem \|\| opened\)/);
-  assert.match(close, /fetch\('\/api\/room\/2222'/);
-  assert.match(close, /r\.status === 503 \? NOT_SET_UP : CLOSED/);
+  // Since 28 Nov 2026 the line is tableLine's, which says 'never' only of a room that did not open (cards/test/line.test.js).
+  const never = /if \(now === 'never'\) \{([\s\S]*?)\n {8}\}/.exec(js);
+  assert.ok(never, 'the question has its own block');
+  assert.match(never[1], /fetch\('\/api\/room\/2222'/);
+  assert.match(never[1], /r\.status === 503 \? NOT_SET_UP : CLOSED/);
+  assert.equal(js.split('/api/room/2222').length, 2, 'and it is asked nowhere else');
 });
 
 test('the phone\'s wordmark: "voidtv" pink and ".net" blue, the site header\'s colours (decision B2)', () => {

@@ -149,7 +149,11 @@
     return nameAt(roster, i) + (z ? ' ' + z.n : '') + (note ? ' · ' + note : '');
   }
 
-  const api = { layout, slot, indexAt, keyRecord, nextSelection, canSend, turnLine, winnerLine, moveMessage,
+  // When this phone says who it is: as it joins, and again when the table is back after its line dropped, since the table
+  // forgot every seat (src/screen.js tableLine) and deals a hand only to a phone that has said so.
+  const greets = (type) => type === 'hello' || type === 'host-back';
+
+  const api = { greets, layout, slot, indexAt, keyRecord, nextSelection, canSend, turnLine, winnerLine, moveMessage,
     cardMoves, pickLimit, pickable, barItems, choiceFor, itemMessage, choiceColumns, pileView, otherLine, KEY_NAME, SEAT_NAME };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VoidHand = api;
@@ -241,9 +245,8 @@
 
   function onMessage(m) {
     if (!m || typeof m.type !== 'string') return;
-    if (m.type === 'hello') { tries = 0; blocker = null; const hi = { type: 'c-hi', key: rec.key }; if (myName) hi.name = myName; send(hi); render(); return; }
+    if (greets(m.type)) { if (m.type === 'hello') tries = 0; blocker = null; const hi = { type: 'c-hi', key: rec.key }; if (myName) hi.name = myName; send(hi); render(); return; }
     if (m.type === 'host-away') { blocker = { h: 'One moment', p: "The table's page is reloading. One moment.", link: false }; render(); return; }
-    if (m.type === 'host-back') { blocker = null; render(); return; }
     if (m.type === 'host-gone') { ended = true; blocker = { h: 'The table closed', p: 'The table closed. Scan the new code to play again.', link: true }; render(); return; }
     if (m.type === 'c-moved') {
       ended = true;

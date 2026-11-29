@@ -147,7 +147,79 @@
     return 0.3;
   }
 
-  const api = { laidScale, seatSpots, plateBox, turnLine, winnerLine, trickSeat, heldTrick, trickCards, joinHost, cutGroups, hasNotes, seatNote, seatSide, centreItems, laidGroups, laidAnchor, DONATE_URL };
+  // The table's line to its room on the phone relay. When the line is lost (a phone that is the table goes to Messages or locks,
+  // the Wi-Fi blinks), the table asks for the same room back by its code and key while the relay holds it, and the game goes
+  // on: the deck and the hands never left this page (Bryan, 28 Nov 2026: "Yes, build it"). Tested over the relay's own room:
+  // cards/test/line.test.js. Three rules:
+  // 1. A lost line forgets every phone's seat at once, before a new line can send anything. While the line was dead the relay
+  //    may have given a player's seat to a stranger, so a hand goes out again only to a phone that says who it is (c-hi).
+  // 2. A refusal (4404) is not yet the end: the relay gives the same one for a room that is gone and for a room whose old line
+  //    it still thinks is alive. The table asks whether the room is there, and stops only on a plain no.
+  // 3. Nothing waits to hear its own close: the live relay was seen to leave one unanswered.
+  // o: { socket(path), here(code) -> true, false or null for no answer, schedule, cancel, room(m), message(m), state(s) }.
+  // The states: 'on', 'away' (asking for the room back), 'lost' (the room is gone), 'never' (it did not open).
+  const LINE = { every: 2000, dial: 8000, answer: 4000 };
+  function tableLine(o) {
+    let ws = null, code = null, key = null, state = 'opening', timer = 0;
+    const seats = new Set();
+    const set = (s) => { if (s !== state) { state = s; o.state(s); } };
+    const rest = () => { if (timer) o.cancel(timer); timer = 0; };
+    const arm = (fn, ms) => { rest(); timer = o.schedule(() => { timer = 0; fn(); }, ms); };
+    // Let a line go without waiting to hear that it closed.
+    function letGo() { const w = ws; ws = null; if (!w) return; w.onmessage = w.onclose = null; try { w.close(); } catch (e) { /* gone */ } }
+    function dial() {
+      let w;
+      rest();
+      try { w = o.socket('/api/room/open?kind=cards' + (key ? '&code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key) : '')); }
+      catch (e) { failed(0); return; }
+      ws = w;
+      if (key) arm(() => { letGo(); failed(0); }, LINE.dial);
+      w.onmessage = (e) => {
+        if (ws !== w) return;
+        let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        if (!m || typeof m !== 'object') return;
+        if (state === 'on') rest();   // any word at all: the line is alive
+        if (m.type === 'room') { rest(); code = m.code; key = typeof m.key === 'string' ? m.key : null; o.room(m); set('on'); return; }
+        if (Number.isInteger(m.from)) { if (m.type === 'leave') seats.delete(m.from); else seats.add(m.from); }
+        o.message(m);
+      };
+      w.onclose = (e) => { if (ws !== w) return; ws = null; rest(); if (state === 'on') dropped(); else failed(e && e.code); };
+    }
+    function dropped() {
+      const had = [...seats];
+      seats.clear();
+      for (const s of had) o.message({ type: 'leave', from: s });
+      if (!key) { set('lost'); return; }
+      set('away');
+      dial();
+    }
+    // A try that did not get the room.
+    function failed(why) {
+      if (state === 'opening') { set('never'); return; }
+      arm(dial, why === 4404 ? LINE.dial : LINE.every);
+      if (why !== 4404) return;
+      Promise.resolve(o.here(code)).catch(() => null).then((yes) => {
+        if (state !== 'away' || ws) return;
+        if (yes === false) { rest(); set('lost'); } else arm(dial, LINE.every);
+      });
+    }
+    return {
+      open: dial,
+      socket: () => ws,
+      send(to, msg) { if (state === 'on' && ws && ws.readyState === 1) ws.send(JSON.stringify({ to, msg })); },
+      // The page is in front again, or the network is back. A line can die without a word while a phone sleeps, so one that
+      // says it is open is asked for an answer: the lock a card table never uses, said as it is, which the relay says back.
+      check() {
+        if (state === 'away') { if (!ws) dial(); return; }
+        if (state !== 'on') return;
+        if (!ws || ws.readyState !== 1) { letGo(); dropped(); return; }
+        ws.send(JSON.stringify({ relay: 'lock', on: false }));
+        arm(() => { letGo(); dropped(); }, LINE.answer);
+      },
+    };
+  }
+
+  const api = { tableLine, laidScale, seatSpots, plateBox, turnLine, winnerLine, trickSeat, heldTrick, trickCards, joinHost, cutGroups, hasNotes, seatNote, seatSide, centreItems, laidGroups, laidAnchor, DONATE_URL };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VoidScreen = api;
 
@@ -161,10 +233,11 @@
 
   const CLOSED ='The phone room is closed. Reload this page to open a new one.';
   const NOT_SET_UP = 'Phone rooms are not set up on this site yet.';
+  const BACK = 'The connection dropped. Getting the table back.';
   const room = { code: null, join: null };
-  let socket = null, problem = '', note = '';
+  let line = null, problem = '', note = '';
 
-  const toPhones = (to, msg) => { if (socket && socket.readyState === 1) socket.send(JSON.stringify({ to, msg })); };
+  const toPhones = (to, msg) => { if (line) line.send(to, msg); };
   // What the dealer says goes to the phones, except what it says to a seat the table plays in a practice hand, which stays
   // on this page (src/practice.js).
   const send = (to, msg) => { if (practice && practice.deliver(to, msg)) return; toPhones(to, msg); };
@@ -434,7 +507,7 @@
     drawHostTop();
     ensureFrame();
     const inGame = !(s.phase === 'lobby' || !s.view);
-    if (hostFrame) hostFrame.classList.toggle('on', inGame);
+    if (hostFrame) hostFrame.classList.toggle('on', inGame && !!room.code);   // a lost table's words are not left behind the hand
     const page = el('main', 'host' + (inGame ? ' playing' : ''));
     if (!inGame) {
       page.append(el('p', 'host-kick', 'Phones only'), el('h1', '', room.code ? 'Your table is open' : 'Opening your table'));
@@ -559,28 +632,31 @@
   });
 
   function openRoom() {
-    let ws, opened = false;
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/open?kind=cards'); }
-    catch (e) { problem = CLOSED; render(); return; }
-    socket = ws;
-    ws.onmessage = (e) => {
-      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (!m || typeof m !== 'object') return;
-      if (m.type === 'room') { room.code = m.code; room.join = m.join; render(); return; }
-      dealer.relay(m);
-    };
-    ws.onopen = () => { opened = true; };
-    ws.onclose = () => {
-      room.code = null; room.join = null;
-      if (problem || opened) { if (!problem) problem = CLOSED; render(); return; }
-      // The room never opened. Is the room service on this site at all? A 503 means it has not been set up. (Asked only now:
-      // asking first, as the page did, left a red 404 for the made-up room in the console on every open, found by the
-      // voidverse audit's sweep, 23 Nov 2026.)
-      fetch('/api/room/2222', { cache: 'no-store' })
-        .then((r) => { problem = r.status === 503 ? NOT_SET_UP : CLOSED; render(); })
-        .catch(() => { problem = CLOSED; render(); });
-    };
+    line = tableLine({
+      socket: (path) => new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + path),
+      here: (code) => fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => (r.status === 404 ? false : r.ok ? true : null)).catch(() => null),
+      schedule: (fn, ms) => setTimeout(fn, ms), cancel: (t) => clearTimeout(t),
+      room: (m) => { room.code = m.code; room.join = m.join; },
+      message: (m) => dealer.relay(m),
+      state(now) {
+        if (now === 'lost' || now === 'never') { room.code = null; room.join = null; }
+        problem = { on: '', away: BACK, lost: CLOSED, never: problem }[now];
+        // The room never opened. Is the room service on this site at all? A 503 means it has not been set up. (Asked only now:
+        // asking first, as the page did, left a red 404 for the made-up room in the console on every open, found by the
+        // voidverse audit's sweep, 23 Nov 2026.)
+        if (now === 'never') {
+          fetch('/api/room/2222', { cache: 'no-store' })
+            .then((r) => { problem = r.status === 503 ? NOT_SET_UP : CLOSED; render(); })
+            .catch(() => { problem = CLOSED; render(); });
+        }
+        render();
+      },
+    });
+    line.open();
   }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) line.check(); });
+  addEventListener('pageshow', () => line.check());
+  addEventListener('online', () => line.check());
 
   // The game the phone's games page started (?game=hearts: a tile's Start a game; phone to phone is the default, 24 Nov 2026).
   // The dealer takes only a game it has; anything else leaves the first game picked. Here, once everything a change draws with exists.
