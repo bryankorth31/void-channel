@@ -631,8 +631,7 @@
     const playing = !!(roster && roster.phase === 'play' && meSeat() !== null);
     if (!playing && !inFrame) return;
     const words = inFrame ? 'Leave and go to voidtv.net? You are the host, so the game stops for everyone.' : 'Leave the game and go to voidtv.net?';
-    if (!confirm(words)) { e.preventDefault(); return; }
-    if (inFrame) { try { window.parent.VoidTableLeave(); } catch (x) { /* the table page is not this one's parent */ } }
+    if (!confirm(words)) e.preventDefault();
   }
   function note(h, p, link) { $('note-h').textContent = h; $('note-p').textContent = p; $('note-a').hidden = !link; only('note'); }
   function render() {

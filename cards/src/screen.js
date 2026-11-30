@@ -294,9 +294,8 @@
         state = 'held';   // before the seats are forgotten: what that says is said to nobody
         forget();
       },
-      // The table is leaving for good and says so, so its phones hear that it closed at once and do not wait out the 45 s of a
-      // table that is not coming back (W6 of the 29 Nov walk; Bryan, 29 Nov 2026: "Yes, fix it"). Nothing is shown: the page is
-      // on its way out. It is never said for a phone that may only be switching apps; the page decides that, below.
+      // The table is leaving for good and says so, so its phones hear that it closed at once (W6 of the 29 Nov walk; Bryan, 29 Nov 2026:
+      // "Yes, fix it"). Nothing is shown: the page is on its way out. When it is said is the page's to decide, below.
       end() {
         if (state === 'lost' || state === 'never' || state === 'moved' || state === 'ended' || state === 'held') return;
         if (ws && ws.readyState === 1) ws.send(JSON.stringify({ relay: 'end' }));
@@ -757,34 +756,23 @@
     line.open();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) line.check(); });
-  // The ways a table leaves (Bryan, 29 Nov 2026: "A, goodbye now" for a table that closes, and "One band" for a group that goes on).
-  // By a link to another page here (the wordmark after its question, a room in the menu, the way back on a hand page in the host's
-  // frame, src/hand.js goHome): the group goes along, when the page really goes. To another site in this tab, or when the tab cannot
-  // hold the group: the phones are told goodbye at once. A link that opens another tab, a mail or a place on this page leaves nothing.
-  // Then a TV or a computer that closes or reloads the page: goodbye. The browser's own Back is told apart from that further down.
-  // Not a touch screen, because nobody knows whether an iPhone going to Messages fires pagehide, and a goodbye there would end the
-  // game the line takes back (this is Trivia's reason too, trivia/src/host.js). Such a phone waits as before.
-  let leaving = 0;
-  let turning = false;   // on its way forward again after the first Back, below
-  document.addEventListener('click', (e) => {
-    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (a.target && a.target !== '_self' && a.target !== '_top') return;
-    if (a.getAttribute('href').startsWith('#') || a.hasAttribute('download') || !/^https?:$/.test(a.protocol)) return;
-    if (a.origin === location.origin && line.holds()) leaving = Date.now(); else line.end();
-  });
+  // However the page goes, the room waits for it (Bryan, 30 Nov 2026, from pictures: "B, hold the door", as Trivia does; before that, "A,
+  // goodbye now"). A page cannot tell a Reload from a closed tab or from a link, so each of them leaves the room waiting (the relay holds a
+  // card room 45 seconds) with its key in the tab, and the next page here takes it: this one after a Reload, with the group at the table
+  // and the hand gone, or another game's. If none does, the phones hear that the table closed. A tab that keeps nothing has nothing to
+  // come back with, so there a computer says goodbye at once. A touch screen never does: nobody knows whether an iPhone going to Messages
+  // fires pagehide, and a goodbye there would end the game the line takes back. This is the only pagehide listener.
   addEventListener('pagehide', (e) => {
-    if (e.persisted || turning || Date.now() - leaving < 10000) line.handOn();
+    if (e.persisted || line.holds()) line.handOn();
     else if (!matchMedia('(pointer: coarse)').matches) line.end();
   });
-  root.VoidTableLeave = () => { if (line && line.holds()) leaving = Date.now(); else if (line) line.end(); };
   addEventListener('pageshow', () => line.check());
   addEventListener('online', () => line.check());
-  // The browser's Back (Bryan, 29 Nov 2026: the hand ends and the group stays together; from pictures, "B, warn first"). A page cannot tell
-  // Back from a closed tab, so the first press on this one leaves a step in the tab's history (a page may, once it has been touched, and
-  // Deal is a press), and Back comes to the page first. During a hand the first Back warns and steps forward again; another within four
-  // seconds ends the hand, and the group goes on to the page behind. With no hand on there is nothing to lose and it goes at once. Not on a
-  // phones-only table: a touch screen's room waits by itself.
+  // The browser's Back (Bryan, 29 Nov 2026: the hand ends and the group stays together; from pictures, "B, warn first"). Back on a page that
+  // goes holds the room like any other way of going; what is kept from a slip here is the hand. The first press on this page leaves a step in
+  // the tab's history (a page may, once it has been touched, and Deal is a press), so Back comes to the page first. During a hand the first
+  // Back warns and steps forward again; another within four seconds ends the hand, and the group goes on to the page behind. With no hand on
+  // there is nothing to lose and it goes at once. Not on a phones-only table.
   const STEP = 'voidtv-cards-table', AGAIN = 4000, GOING = 10000;
   const onStep = () => !!(history.state && history.state.step === STEP);
   let stepped = onStep(), warned = 0, warnTimer = 0;
@@ -794,22 +782,20 @@
   addEventListener('pageshow', () => { stepped = onStep(); });   // a page the browser kept stands before its step, or on it
   const unwarn = () => { clearTimeout(warnTimer); warned = 0; if (warn) { warn = ''; render(); } };
   addEventListener('popstate', () => {
-    if (onStep()) { turning = false; return; }
-    if (!stepped) return;
+    if (onStep() || !stepped) return;
     const hand = dealer.snapshot().phase === 'play';
     if (hand && Date.now() - warned > AGAIN) {
       warned = Date.now(); warn = 'Press Back again to leave. This hand ends.'; render();
       clearTimeout(warnTimer); warnTimer = setTimeout(unwarn, AGAIN);
-      turning = true; history.forward();
+      history.forward();
       return;
     }
     unwarn();
     if (hand) stopGame();
     if (!behind) { history.forward(); return; }   // nowhere to go back to: the group is still at the table
-    if (line.holds()) leaving = Date.now();
     history.back();
     // Still here after that: there was nothing behind after all. The next press leaves a step again.
-    setTimeout(() => { leaving = 0; stepped = false; }, GOING);
+    setTimeout(() => { stepped = false; }, GOING);
   });
 
   // The game the phone's games page started (?game=hearts: a tile's Start a game; phone to phone is the default, 24 Nov 2026).

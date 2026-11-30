@@ -290,11 +290,6 @@ test('a table that has no room says goodbye to nobody', async () => {
 });
 
 // How the page leaves, by every way there is, is in band.test.js, where those lines are run.
-test('the host leaves from the hand in the frame: the table page is told, after they have said yes', () => {
-  const js = read('src', 'screen.js'), hand = read('src', 'hand.js');
-  assert.match(js, /root\.VoidTableLeave = \(\) => \{[^\n]*line\.end\(\)/);
-  assert.match(hand, /if \(!confirm\(words\)\) \{ e\.preventDefault\(\); return; \}\n    if \(inFrame\) \{ try \{ window\.parent\.VoidTableLeave\(\); \} catch \(x\)/);
-});
 
 test('over real sockets: the table\'s connection is cut from outside, it takes its room back, and both phones hold their own cards', async () => {
   const until = async (cond, what) => { for (let i = 0; i < 1500; i++) { if (cond()) return; await new Promise((r) => setTimeout(r, 5)); } assert.fail('waited too long for ' + what); };
