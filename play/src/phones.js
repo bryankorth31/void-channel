@@ -28,7 +28,7 @@
   const GATHER_MS = 1500;  // how long this page looks for its own addresses before it answers
   const AGAIN_MS = 2000, AGAIN_FOR = 60000;   // a dropped line: the room is asked for again this often, this long (the relay holds it 45 s)
   const EVERY_MS = 20000;  // a screen in view asks its line this often
-  const ANSWER_MS = 4000;  // the relay answers the screen's question within this, or the line is dead
+  const ANSWER_MS = 4000, REASON_MS = 3000;  // the relay answers the screen's question within this, or the line is dead
   const RECLAIM_MS = 400, RECLAIM_TRIES = 8;   // asking for a kept room again while it still stands (see open())
 
   // Pure (tested): a gamepad as the hub reads one, from the phone's held-button number.
@@ -209,8 +209,10 @@
     // Does the room still stand? true, false (the relay says there is none), or null (nothing can be said: no network).
     const stands = (code) => (on.lookup ? on.lookup(code) : fetch('/api/room/' + code, { cache: 'no-store' }).then((r) => (r.status === 200 ? true : r.status === 404 ? false : null))).catch(() => null);
     function open(resumeOnly) {
-      if (ws && room) return Promise.resolve(room);
+      if (ws && room && !(ws.readyState > 1)) return Promise.resolve(room);
       gone = false;
+      // The line is closed and its reason is awaited: whoever wants the room waits too, and is never given a closed line's code.
+      if (ws && room) { reason(ws); return resumeOnly ? Promise.resolve(null) : new Promise((ok, no) => waiters.push({ ok, no })); }
       // The line is down and being asked for again: whoever wants the room waits for that, and is not told it did not open
       // (the PLAY auditor, 29 Nov 2026: the button pressed during a drop showed an error and a blank code).
       if (retrying) return resumeOnly ? Promise.resolve(null) : new Promise((ok, no) => waiters.push({ ok, no }));
@@ -231,7 +233,7 @@
     }
     // The line dropped while this page stays (29 Nov 2026, "Yes, build it"): a phone that is the big screen goes to Messages, or
     // locks. The room waits for it, so it is asked for again until it is back or gone. Nothing used to ask.
-    let gone = false, again = 0, probe = 0, pongs = false, retrying = false, waiters = [];
+    let gone = false, again = 0, probe = 0, why = 0, pongs = false, retrying = false, waiters = [];
     const served = (r) => { retrying = false; const w = waiters; waiters = []; for (const x of w) x.ok(r); };
     // The room is over. Whoever waited for it gets a new one.
     function over(how) {
@@ -242,7 +244,7 @@
     }
     function lost(how) {
       const was = room;
-      ws = null; room = null; locked = false; clearTimeout(probe); probe = 0;
+      ws = null; room = null; locked = false; clearTimeout(probe); probe = 0; clearTimeout(why); why = 0;
       for (const p of phones.values()) unlink(p); phones.clear(); changed();
       if (!was || gone) return;
       if (how === 4411 || how === 4408) { over(how === 4411 ? 'taken' : 'ended'); return; }
@@ -271,11 +273,15 @@
       if (gone || opening || retrying) return;
       if (!ws || !room) { if (kept()) back(clock() + (on.againFor === undefined ? AGAIN_FOR : on.againFor)); return; }
       const mine = ws;
-      if (mine.readyState !== 1) { drop(mine); return; }
+      if (mine.readyState !== 1) { reason(mine); return; }
       if (probe) return;
       try { mine.send(JSON.stringify({ relay: 'ping' })); } catch (e) { return; }
-      probe = setTimeout(() => { probe = 0; if (pongs && ws === mine) drop(mine); }, on.answerMs === undefined ? ANSWER_MS : on.answerMs);
+      probe = setTimeout(() => { probe = 0; if (ws !== mine) return; if (mine.readyState !== 1) reason(mine); else if (pongs) drop(mine); }, on.answerMs === undefined ? ANSWER_MS : on.answerMs);
     }
+    // A page that wakes can see its line closed before it is told why, and the why may be "another page has the room" (4411): acting
+    // at once, it never heard it and let itself back in (the Trivia Night owner and the Card games chat; Bryan, 30 Nov 2026: "Yes, fix
+    // both"). A closed line is given this long to say why, however often it is asked about; with no word it is a dropped one.
+    function reason(sock) { if (!why) why = setTimeout(() => { why = 0; if (ws === sock) drop(sock); }, on.reasonMs === undefined ? REASON_MS : on.reasonMs); }
     // Asked once as the line opens: whether this relay answers at all must be known before its silence can mean anything.
     function learn(sock) { pongs = false; try { sock.send(JSON.stringify({ relay: 'ping' })); } catch (e) { /* the next question will say */ } }
     function drop(sock) { sock.onclose = sock.onmessage = null; try { sock.close(); } catch (e) { /* dead already */ } if (ws === sock) lost(0); }
@@ -359,7 +365,7 @@
       // The page is going (another page of PLAY may take the room back): the socket closes, the room waits.
       // Nothing waits to hear its own close: until it did, a page the browser kept came back believing in a room it had left.
       // A question still open is let go too: left hanging, a page the browser kept waited on it for good when it came back.
-      close() { gone = true; retrying = false; waiters = []; opening = null; clearTimeout(again); clearTimeout(probe); probe = 0; const w = ws; ws = null; room = null; locked = false; for (const p of phones.values()) unlink(p); phones.clear(); if (w) { w.onclose = w.onmessage = null; w.close(); } },
+      close() { gone = true; retrying = false; waiters = []; opening = null; clearTimeout(again); clearTimeout(probe); probe = 0; clearTimeout(why); why = 0; const w = ws; ws = null; room = null; locked = false; for (const p of phones.values()) unlink(p); phones.clear(); if (w) { w.onclose = w.onmessage = null; w.close(); } },
       // The player is done with phones here: the room ends now, nothing is kept.
       end() { keep(null); const w = ws; if (w && w.readyState === 1) { try { w.send(JSON.stringify({ relay: 'end' })); } catch (e) { /* closing */ } } this.close(); },
       sense, beat,

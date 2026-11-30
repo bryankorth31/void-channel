@@ -123,7 +123,7 @@ async function screen(opts, f) {
     send(x) { this.sent.push(JSON.parse(x)); } close() { this.readyState = 3; this.closed = true; }
     say(m) { if (this.onmessage) this.onmessage({ data: JSON.stringify(m) }); } room(kind) { this.say({ type: 'room', code: 'KX7P', kind: kind || 'pad', join: 'j', key: KEY, back: /key=/.test(this.url) }); }
     end(code) { this.readyState = 3; if (this.onclose) this.onclose({ code }); } };
-  const p = PH.create(Object.assign({ now: () => t, againMs: 2, reclaimMs: 1, answerMs: 6, lookup: async () => true, lost: (how) => lost.push(how) }, opts));
+  const p = PH.create(Object.assign({ now: () => t, againMs: 2, reclaimMs: 1, answerMs: 6, reasonMs: 12, lookup: async () => true, lost: (how) => lost.push(how) }, opts));
   try { await f({ p, socks, lost, store, last: () => socks.at(-1), answer: (g) => { answer = g; }, pass: (ms) => { t += ms; } }); } finally { p.close(); global.setTimeout = REAL.set; global.clearTimeout = REAL.clear; hand.due.clear(); global.WebSocket = was.ws; global.location = was.loc; global.sessionStorage = was.ss; }
 }
 test('a dropped line: the screen asks for the same room until it has it, and its phones are back', async () => {
@@ -166,7 +166,7 @@ test('a line that died without a word: asked on return, dropped when not answere
     w.p.sense(); await sleep(25); assert.equal(w.socks.length, 2, 'the new line has not answered yet: it may be another relay'); assert.ok(w.socks[0].closed); assert.equal(w.p.room.code, 'KX7P');
     assert.equal(w.socks[0].onclose, null); assert.equal(w.socks[0].onmessage, null);
     late({ code: 4408 }); assert.ok(w.p.room && w.store[B.KEY], 'even called, it changes nothing'); w.socks[0].end(1006); await sleep(15); assert.equal(w.socks.length, 2, 'the dead line\'s own close, late, changes nothing');
-    w.last().readyState = 2; w.p.sense(); await sleep(3); assert.equal(w.socks.length, 3, 'a line stuck closing is a dropped one, at once');
+    w.last().readyState = 2; w.p.sense(); await sleep(3); assert.equal(w.socks.length, 2, 'a line stuck closing is given its time'); await sleep(15); assert.equal(w.socks.length, 3, 'and is then a dropped one');
   });
   await screen({}, async (w) => { await w.p.open(); w.last().say({ type: 'pong' }); w.p.sense(); await sleep(40); assert.equal(w.socks.length, 2, 'the first silence ever is caught (found on the real pages, 29 Nov 2026)'); });
   await screen({ answerMs: 5000 }, async (w) => { await w.p.open(); w.last().readyState = 2; w.p.sense(); await sleep(15); assert.equal(w.socks.length, 2, 'on any relay'); });
@@ -248,4 +248,39 @@ test('both panels draw the code whenever the page gets the room, and say so whil
   const sp = read('src', 'shelf-phones.js'), pj = read('src', 'play.js');
   assert.ok(sp.includes('change: list, lost, room: shown })') && sp.includes("if (phones && phones.retrying) $('phones-err').textContent = 'Getting the room back. One moment.';"));
   assert.ok(pj.includes('phones.open().then(phonesShown).catch') && pj.includes("if (phones.retrying) toast('Getting the room back. One moment');"));
+});
+
+// A page that wakes can see its line closed before it is told why (the Trivia Night owner, 30 Nov 2026), by the question it asks on
+// waking or by the answer timer it went to sleep with (the Card games chat). Either way it let itself back into a room another page
+// had taken: 4411 is the band's one brake. Bryan, 30 Nov 2026: "Yes, fix both".
+for (const state of [2, 3]) for (const door of ['asked on waking', 'the answer timer']) test('a closed line is given time to say why (' + state + ', ' + door + ')', async () => {
+  const wake = async (w) => { await w.p.open(); w.last().say({ type: 'pong' }); const s = w.last(); if (door === 'the answer timer') { w.p.sense(); s.readyState = state; await sleep(8); } else { s.readyState = state; w.p.sense(); await sleep(2); } return s; };
+  for (const [code, how] of [[4411, 'taken'], [4408, 'ended']]) await screen({}, async (w) => {
+    const s = await wake(w); assert.equal(w.socks.length, 1, 'nothing is asked yet'); assert.ok(s.onclose, 'it is still listening');
+    s.end(code); await sleep(60); assert.deepEqual(w.lost, [how]); assert.equal(w.socks.length, 1, 'and never asks'); assert.ok(!w.store[B.KEY]); assert.equal(w.p.room, null);
+  });
+  await screen({}, async (w) => { const s = await wake(w); s.end(1006); await sleep(1); assert.equal(w.socks.length, 2, 'a plain drop is asked for at once'); await sleep(60); assert.equal(w.socks.length, 2, 'once'); assert.equal(w.p.room.code, 'KX7P'); assert.deepEqual(w.lost, []); });
+  // No reason ever comes: it is a dropped line, when the time is up, however often it is asked about meanwhile.
+  await screen({ reasonMs: 40 }, async (w) => {
+    const s = await wake(w); for (let i = 0; i < 3; i++) { await sleep(9); w.p.sense(); w.p.beat(); }
+    assert.equal(w.socks.length, 1); await sleep(14); assert.equal(w.socks.length, 2, 'asking again does not lengthen it');
+    assert.equal(s.onclose, null); s.end(4411); await sleep(20); assert.deepEqual(w.lost, []); assert.equal(w.p.room.code, 'KX7P');
+  });
+  // The button pressed meanwhile waits: it is never given the code of a closed line.
+  await screen({}, async (w) => { const s = await wake(w); let got = null; const a = w.p.open().then((r) => { got = r; return r; }); await sleep(2); assert.equal(got, null); assert.equal(await w.p.open(true), null); s.end(1006); await soon(a); assert.equal(got.code, 'KX7P'); assert.ok(w.last().url.includes('key=')); });
+  await screen({}, async (w) => { const s = await wake(w), a = w.p.open(); s.end(4411); await soon(a); assert.deepEqual(w.lost, ['taken']); assert.equal(w.socks.length, 2); assert.ok(!w.last().url.includes('key='), 'a room of its own, not the taken one'); });
+  // Leaving the page in that time: nothing is asked for afterwards.
+  await screen({}, async (w) => { await wake(w); w.p.close(); await sleep(60); assert.equal(w.socks.length, 1); assert.deepEqual(w.lost, []); assert.ok(w.store[B.KEY]); });
+});
+// Woken and pressed at once, before the page has asked anything: the button itself finds the line closed.
+test('the button pressed on a closed line nobody has asked about waits for its reason too', async () => {
+  await screen({}, async (w) => { await w.p.open(); w.last().readyState = 3; const a = w.p.open(); await sleep(1); assert.equal(w.socks.length, 1); w.last().end(4411); await soon(a); assert.deepEqual(w.lost, ['taken']); assert.ok(!w.last().url.includes('key=')); });
+  await screen({}, async (w) => { await w.p.open(); w.last().readyState = 3; const r = await soon(w.p.open()); assert.equal(r.code, 'KX7P'); assert.ok(w.last().url.includes('key='), 'no reason came: its own room again'); });
+});
+test('an open line that does not answer is still let go at once, and a new line has its own full time', async () => {
+  await screen({ reasonMs: 500 }, async (w) => { await w.p.open(); w.last().say({ type: 'pong' }); w.p.sense(); await sleep(8); assert.equal(w.socks.length, 2); });
+  await screen({ reasonMs: 30 }, async (w) => { await w.p.open(); const s = w.last(); s.readyState = 3; w.p.sense(); await sleep(5); s.end(1006); await sleep(10); const n = w.last(); n.readyState = 3; w.p.sense(); await sleep(22); assert.equal(w.socks.length, 2); await sleep(12); assert.equal(w.socks.length, 3); });
+  // Left and come straight back: the time the old line was given is not the new line's.
+  await screen({ reasonMs: 40 }, async (w) => { await w.p.open(); w.last().readyState = 3; w.p.sense(); await sleep(5); w.p.close(); await soon(w.p.open(true)); await sleep(10); w.last().readyState = 3; w.p.sense(); await sleep(32); assert.equal(w.socks.length, 2); await sleep(12); assert.equal(w.socks.length, 3); });
+  assert.match(read('src', 'phones.js'), /REASON_MS = 3000/);
 });
