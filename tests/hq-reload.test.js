@@ -20,7 +20,10 @@ const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r\n/g,
 const nodeBin = () => ({ bin: process.execPath, env: process.env });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((ok) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
-const get = (port, p) => new Promise((ok) => { const q = http.get({ host: '127.0.0.1', port, path: p, timeout: 2000 }, (r) => { let d = ''; r.on('data', (c) => { d += c; }); r.on('end', () => ok(d)); }); q.on('error', () => ok(null)); q.on('timeout', () => { q.destroy(); ok(null); }); });
+// Opening the page on old code first loads the new code in a whole fresh node, which hqreload.js allows 30 s (loads()). A caller that
+// gives up sooner calls a busy PC a fault (30 Nov 2026: it failed full runs of two chats), so the answer is waited for longer than that.
+const LOADS_S = +/timeout: (\d+)000/.exec(read('scripts/lib/hqreload.js'))[1];
+const get = (port, p) => new Promise((ok) => { const q = http.get({ host: '127.0.0.1', port, path: p, timeout: (LOADS_S + 15) * 1000 }, (r) => { let d = ''; r.on('data', (c) => { d += c; }); r.on('end', () => ok(d)); }); q.on('error', () => ok(null)); q.on('timeout', () => { q.destroy(); ok(null); }); });
 
 function tree() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hq-reload-'));
@@ -87,14 +90,14 @@ test('the hand-over itself: the code changes, the page is opened, and the same a
   const port = await freePort();
   const first = spawn(process.execPath, [path.join(root, 'scripts', 'mini.js'), '--port', String(port), '--kept'], { cwd: root, stdio: 'ignore', windowsHide: true });
   try {
-    let a = null; for (let i = 0; i < 40 && !a; i++) { await sleep(150); a = await get(port, '/'); }
+    let a = null; for (const end = Date.now() + (LOADS_S + 15) * 1000; Date.now() < end && !a;) { await sleep(150); a = await get(port, '/'); }
     assert.match(a, /^version 1 pid \d+ args --port \d+ --kept$/);
     const pid1 = +/pid (\d+)/.exec(a)[1];
     assert.equal(JSON.parse(await get(port, '/api/reload')).stale, false);
     fs.writeFileSync(path.join(root, 'scripts', 'lib', 'ver.js'), 'module.exports = 2;\n');
     await sleep(2100); // the check is asked at most every two seconds
     assert.equal(await get(port, '/'), 'WAIT', 'the page opened on old code gets the wait page');
-    let b = null; for (let i = 0; i < 60; i++) { await sleep(200); b = await get(port, '/'); if (b && /^version 2/.test(b)) break; }
+    let b = null; for (const end = Date.now() + (LOADS_S + 15) * 1000; Date.now() < end;) { await sleep(200); b = await get(port, '/'); if (b && /^version 2/.test(b)) break; }
     assert.match(b || '', /^version 2 pid \d+ args --port \d+ --kept$/, 'the same address, the new code, the same arguments');
     assert.notEqual(+/pid (\d+)/.exec(b)[1], pid1, 'a new process');
     assert.equal(JSON.parse(await get(port, '/api/reload')).stale, false, 'and it does not hand over again');
