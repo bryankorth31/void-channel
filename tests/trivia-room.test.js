@@ -172,7 +172,7 @@ function phone() {
     addEventListener() {}, removeAttribute() {}, setAttribute() {}, appendChild() {}, append() {}, focus() {}, pause() {}, load() {}, play: async () => {} });
   const ctx = { document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('x' + Math.random()), addEventListener() {}, hidden: false }, location: { search: '?r=KX7P', protocol: 'https:', host: 'x' },
     navigator: {}, sessionStorage: { getItem: () => null, setItem() {} }, crypto: require('crypto').webcrypto, URLSearchParams, addEventListener() {}, console,
-    setTimeout: (f, ms) => { timers.push({ f, ms, on: true }); return timers.length; }, clearTimeout: (n) => { if (timers[n - 1]) timers[n - 1].on = false; },
+    setInterval: () => 1, setTimeout: (f, ms) => { timers.push({ f, ms, on: true }); return timers.length; }, clearTimeout: (n) => { if (timers[n - 1]) timers[n - 1].on = false; },
     WebSocket: function () { lines.push(this); this.readyState = 1; this.send = () => {}; } };
   ctx.window = ctx; ctx.TriviaGame = G;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'trivia', 'src', 'phone.js'), 'utf8'), ctx);

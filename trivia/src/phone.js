@@ -70,16 +70,26 @@
   const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* not on this phone */ } };
 
-  // A random seat token for this tab only (sessionStorage), sent only to its room.
+  // A random seat token, sent only to its room. The tab has it (sessionStorage), and so has the browser for this one game, for
+  // a night: the same phone opening the link in a new tab is the same player, not a new one (F38; Bryan, 29 Nov 2026: "all,
+  // finish pls"). Another game gets another token, so it follows nobody from night to night.
+  const SEAT = 'voidtv-seat', SEAT_HERE = 'voidtv:trivia-seat', NIGHT = 4 * 60 * 60 * 1000;
   function token() {
+    const good = (t) => typeof t === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(t);
     let t = null;
-    try { t = sessionStorage.getItem('voidtv-seat'); } catch (e) { /* private mode */ }
-    if (!t || !/^[A-Za-z0-9_-]{16,64}$/.test(t)) {
-      t = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-      try { sessionStorage.setItem('voidtv-seat', t); } catch (e) { /* fine */ }
-    }
+    try { t = sessionStorage.getItem(SEAT); } catch (e) { /* private mode */ }
+    if (!good(t)) { try { const k = JSON.parse(localStorage.getItem(SEAT_HERE) || 'null'); t = k && k.code === code && Date.now() - k.at < NIGHT ? k.t : null; } catch (e) { t = null; } }
+    if (!good(t)) t = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    try { sessionStorage.setItem(SEAT, t); } catch (e) { /* fine */ }
+    try { localStorage.setItem(SEAT_HERE, JSON.stringify({ code, t, at: Date.now() })); } catch (e) { /* fine */ }
     return t;
   }
+  // The nickname this tab gave in this group ('' is Just play), so it is not asked for again when the group comes back here
+  // from another room. The tab only: it is not kept in the browser.
+  const NAME = 'voidtv:trivia-name';
+  const keepName = (name) => { try { if (name === null) sessionStorage.removeItem(NAME); else sessionStorage.setItem(NAME, JSON.stringify({ code, name })); } catch (e) { /* asked again */ } };
+  function keptName() { try { const k = JSON.parse(sessionStorage.getItem(NAME) || 'null'); return k && k.code === code && typeof k.name === 'string' ? k.name.slice(0, 16) : null; } catch (e) { return null; } }
+  function waitHere() { $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = waitText; only('wait'); }
 
   function drawQuestion(m) {
     current = m.n;
@@ -185,7 +195,29 @@
   // later still brings this phone back, since the line stays open.
   const AWAY_MS = 5.5 * 60 * 1000;
   let away = null, onName = false, waitText = 'The game starts soon.';
+  // Is this phone's line alive? A line can die with nobody saying so, and the phone then stood there with no word (F37). The
+  // screen answers a t-ping, and anything heard is an answer (G.lineWatch). Judged only after one answer has come on this
+  // line, so a screen with an older page is never judged, and a screen that went quiet cannot make a phone loop. Not asked
+  // while the screen is away, out of view, or after 20 minutes untouched: asking keeps a room from ending by itself.
+  const SENSE = { answer: 5000, look: 5000, every: 25000, idle: 20 * 60 * 1000 };
+  let bye = false, pongs = false, screenHere = true, askedAt = 0, used = Date.now();
+  const watch = G.lineWatch({ ms: SENSE.answer, now: () => Date.now(), later: (f, ms) => setTimeout(f, ms), cancel: (t) => clearTimeout(t),
+    state: () => (ws ? ws.readyState : 0), ask: () => { askedAt = Date.now(); send({ type: 't-ping' }); },
+    dead: () => { const w = ws; if (!w) return; ws = null; w.onclose = w.onmessage = null; try { w.close(); } catch (e) { /* dead already */ } connect(); } });
+  function sense(now) {
+    if (!ws || ended || !screenHere || document.hidden) return;
+    if (ws.readyState > 1) { watch.check(ws.readyState); return; }
+    if (pongs && (now || (Date.now() - askedAt >= SENSE.every && Date.now() - used < SENSE.idle))) watch.check(ws.readyState);
+  }
+  setInterval(() => sense(false), SENSE.look);
+  addEventListener('pointerdown', () => { used = Date.now(); });
+  addEventListener('online', () => sense(true));
+  addEventListener('pageshow', (e) => { if (e.persisted) sense(true); });
   function onMessage(m) {
+    if (m.type === 't-pong') { pongs = true; return; }
+    if (m.type === 't-bye') { bye = true; return; }
+    if (m.type === 'host-away') screenHere = false; else screenHere = true;
+    if (m.type === 't-q') used = Date.now();
     if (m.type !== 'hello' && m.type !== 'host-away') clearTimeout(away);
     if (m.type === 't-bet-ask') { drawBet(m); return; }
     if (m.type === 't-bet-got') return;
@@ -199,8 +231,15 @@
     }
     if (m.type === 't-you') {
       $('me').textContent = m.name;
-      if (m.refused) { $('name-err').textContent = 'That name cannot go on the big screen. Try another, or just play.'; if (!$('wait').hidden) only('name'); return; }
-      if (!asked && !m.named) { asked = true; only('name'); }
+      if (!pongs) { askedAt = Date.now(); send({ type: 't-ping' }); }
+      if (m.named) keepName(String(m.name).slice(0, 16));
+      if (m.refused) { keepName(null); $('name-err').textContent = 'That name cannot go on the big screen. Try another, or just play.'; if (!$('wait').hidden) only('name'); return; }
+      if (!m.named) {
+        const mine = keptName(), first = !asked;
+        asked = true;
+        if (mine) send({ type: 't-hi', name: mine });   // also when the screen reloaded and no longer knows it
+        if (first) { if (mine === null) only('name'); else waitHere(); }
+      }
       else if (!$('name').hidden && m.named) only('wait');
       return;
     }
@@ -241,21 +280,37 @@
       return;
     }
     if (m.type === 'host-back') { if (onName && !$('note').hidden) only('name'); onName = false; return; }
-    if (m.type === 'host-gone') { ended = true; note('The big screen closed', 'Scan the new code on the big screen to play again.', true); }
+    if (m.type === 'host-gone') { ended = true; closed(); }
   }
 
+  function closed() { if (bye) note('Good night', 'The big screen ended the group. Scan a new code to play again.', true); else note('The big screen closed', 'Scan the new code on the big screen to play again.', true); }
+  // Turned away by the lock: the phone knocks again by itself, so it is in as soon as the screen lets phones in (F39). Only in
+  // view, every 8 s, and not for ever.
+  const KNOCK = { every: 8000, most: 75 };
+  let knock = null, knocks = 0;
+  function locked() {
+    if (++knocks > KNOCK.most) { note('This game is locked', 'The big screen is not letting new phones in. Scan its code again when it does.', false); return; }
+    note('This game is locked', 'The big screen is not letting new phones in right now. Stay here: this phone keeps trying by itself.', false);
+    knock = setTimeout(() => { if (document.hidden) knock = 'waits'; else connect(); }, KNOCK.every);
+  }
   function connect() {
+    clearTimeout(knock);
     if (!/^[2-9A-Z]{4}$/.test(code)) { note('No room code', 'Scan the code on the big screen, or type it.', true); return; }
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/' + code + '/join?t=' + token());
-    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
+    const line = ws;
+    pongs = false; screenHere = true;
+    ws.onmessage = (e) => { if (ws !== line) return; watch.heard(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMessage(m); };
     ws.onclose = (e) => {
-      ws = null; clearTimeout(away);
+      if (ws !== line) return;
+      ws = null; watch.heard(); clearTimeout(away);
       if (ended) return;
       if (e.code === 4404) { note('No game with that code', 'The code changes each game. Check the big screen.', true); return; }
       if (e.code === 4409) { note('This game is full', 'Up to 200 phones can join one screen.', false); return; }
-      if (e.code === 4423) { note('This game is locked', 'The big screen is not letting new phones in right now.', false); return; }
+      if (e.code === 4423) { locked(); return; }
+      // The same phone took its seat in another tab. This one stops: two tabs must not trade the seat back and forth.
+      if (e.code === 4411) { ended = true; note('You are playing in another tab', 'Go on there, or reload this page to play here.', false); return; }
       if (e.code === 4403) { ended = true; note('The big screen removed this phone', 'Ask whoever runs the screen if that was a mistake.', false); return; }
-      if (e.code === 4410 || e.code === 4408) { note('The big screen closed', 'Scan the new code on the big screen to play again.', true); return; }
+      if (e.code === 4410 || e.code === 4408) { closed(); return; }
       // A dropped connection (walking out of Wi-Fi range): try again, a little slower each time; the seat is kept a minute.
       note('Reconnecting', 'The connection dropped. Trying again.', false);
       setTimeout(connect, Math.min(8000, 500 * 2 ** tries++));
@@ -268,15 +323,15 @@
     if (!v) return;
     $('name-err').textContent = '';
     send({ type: 't-hi', name: v.slice(0, 16) });
-    $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = waitText;
-    only('wait');
+    keepName(v.slice(0, 16));
+    waitHere();
   });
-  $('skip').addEventListener('click', () => { $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = waitText; only('wait'); });
+  $('skip').addEventListener('click', () => { keepName(''); waitHere(); });
 
   // Keep the phone's screen on during the game.
   let lock = null;
   async function stayAwake() { try { if (navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) { /* not allowed */ } }
   addEventListener('pointerdown', stayAwake, { once: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) stayAwake(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; stayAwake(); if (knock === 'waits') connect(); else sense(true); });
   connect();
 })();

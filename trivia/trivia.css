@@ -124,7 +124,8 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1600px;margi
 .where{color:var(--gold);font-weight:600;text-align:center}
 
 /* The lobby: a QR code big enough to scan from the back of a room */
-.no-code .qr,.no-code .code-line{display:none}
+.no-code .qr,.no-code .code-line,.no-code .who-side h2,.no-code .who-side .lede,.no-code #lock,.no-code #end-all{display:none}
+#end-all{color:#ff8f86;border-color:#ff7b72}
 .room-note{margin:10px auto 0;max-width:32ch;text-align:center;font-weight:700;color:var(--gold)}
 .lobby{flex:1;display:grid;grid-template-columns:auto 1fr;gap:clamp(16px,4vw,64px);align-items:center}
 .qr-side{text-align:center}

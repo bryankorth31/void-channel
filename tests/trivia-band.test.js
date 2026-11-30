@@ -50,7 +50,7 @@ function triviaPage(R, store, o = {}) {
     let phase = 'setup', game = null; const opts = () => ({ band: 'family' }), reveal = () => {}, questionMsg = () => ({ type: 't-q' }), endMsg = () => ({}), betAsk = () => ({}), pickerLine = () => '', showBets = () => {}, picker = () => null;
     const fromPhone = (seat, msg) => log.push(['phone', seat, msg]);
     ${code}
-    return { room, openRoom, lostRoom, arrive: typeof arrive === 'function' ? arrive : () => {}, reclaiming: () => !!reclaiming, stop: () => { gen++; room.ws = room.key = room.code = null; }, setPhase: (p, g) => { phase = p; game = g === undefined ? game : g; }, stateFor, present };`)(
+    return { room, openRoom, lostRoom, endGroup: () => endGroup(), arrive: typeof arrive === 'function' ? arrive : () => {}, reclaiming: () => !!reclaiming, stop: () => { gen++; room.ws = room.key = room.code = null; }, setPhase: (p, g) => { phase = p; game = g === undefined ? game : g; }, stateFor, present };`)(
     el, G, W, win, doc, { protocol: 'http:', host: R.host, origin: 'http://' + R.host, pathname: '/trivia/' }, add, () => ({ matches: !!o.touch }), (u) => fetch('http://' + R.host + u).catch(() => Promise.reject(new Error('no'))),
     class extends WebSocket { constructor(u) { super(u, { headers: { origin: 'http://' + R.host } }); R.all.push(this); urls.push(String(u)); } }, () => 0, () => {}, log);
   Object.assign(page, { urls }); R.pages.push(page); page.el = el; page.store = store; page.log = log;
@@ -107,16 +107,22 @@ test('leaving by a link hands the group on: PLAY takes it back, the phone is tol
   const p = await playPage(R, s); assert.equal(p.r.code, g.code); assert.equal(R.only.kind, 'pad'); await until(() => g.ph.got.some((m) => m.type === 'moved' && m.kind === 'pad'), 'moved back');
   const back = R.phone(g.code, 'a'); await until(() => back.got.length, 'back'); assert.equal(back.got[0].seat, 1);
 }));
-test('a tab closed on a computer still ends the room at once, and keeps no key (his to choose, not changed)', async () => relay(async (R) => {
-  const s = tab(), g = await arrived(R, s); g.t.leave(); await until(() => ![...R.rooms.rooms.values()].some((r) => r.open), 'ended'); await until(() => R.heard(g.ph).includes('host-gone') || g.ph.codes.includes(4410), 'the phone is told'); assert.equal(s.size, 0);
+for (const [what, touch] of [['a computer', false], ['a touch screen', true]]) test('a closed tab, Reload or the browser\'s Back on ' + what + ': the room waits, the phone is told the screen stepped away, the key stays', async () => relay(async (R) => {
+  const s = tab(), g = await arrived(R, s, { touch }); g.t.leave(); await until(() => R.only.waiting, 'waits'); await until(() => R.heard(g.ph).includes('host-away'), 'stepped away'); assert.equal(s.size, 1); assert.equal(R.heard(g.ph).includes('host-gone'), false);
 }));
-test('what is not a way to another page here does not hand the group on: another site, a new tab, a stopped click, a click long ago', async () => {
-  for (const a of [{ origin: 'https://kids.example' }, { target: '_blank' }, { event: { defaultPrevented: true } }, { event: { button: 1 } }, { event: { ctrlKey: true } }, { hasAttribute: () => true }, 'old'])
-    await relay(async (R) => { const s = tab(), g = await arrived(R, s), real = Date.now; if (a === 'old') { Date.now = () => real() - 60000; g.t.click(); Date.now = real; } else g.t.click(a); g.t.leave(); await until(() => ![...R.rooms.rooms.values()].some((r) => r.open), 'ended: ' + JSON.stringify(a)); });
+test('Reload: the page that loads again has the group back on the same code, with the phone in its seat', async () => relay(async (R) => {
+  const s = tab(), g = await arrived(R, s); g.t.leave(); await until(() => R.only.waiting, 'waits'); const t = triviaPage(R, s); t.arrive(); await until(() => t.present().length === 1, 'the phone is in'); assert.equal(t.room.code, g.code); assert.equal(g.ph.codes.length, 0, 'its line never closed');
+  await until(() => R.heard(g.ph).includes('host-back'), 'told');
+}));
+test('End for all: every phone hears good night and the room ends; nothing is kept, and the next page finds no group', async () => relay(async (R) => {
+  const s = tab(), g = await arrived(R, s); g.t.endGroup(); await until(() => g.ph.codes.length, 'closed'); const heard = g.ph.got.map((m) => (m.msg || m).type); assert.ok(heard.indexOf('t-bye') >= 0 && heard.indexOf('t-bye') < heard.indexOf('host-gone'), heard.join());
+  assert.equal(s.size, 0); assert.equal(R.only ? R.only.open : false, false); const n = triviaPage(R, s); n.arrive(); await nap(200); assert.equal(n.urls.length, 0); assert.equal(g.t.room.code, null);
+}));
+test('a browser that keeps nothing for the tab: a computer\'s closed tab ends the room at once, as before; a touch screen\'s does not', async () => {
+  const none = () => ({ has: () => false, get: () => null, set() { throw new Error('private'); }, delete() {}, size: 0 });
+  await relay(async (R) => { const t = triviaPage(R, none()); await t.openRoom(); t.leave(); await until(() => ![...R.rooms.rooms.values()].some((r) => r.open), 'ended'); });
+  await relay(async (R) => { const t = triviaPage(R, none(), { touch: true }); await t.openRoom(); t.leave(); await nap(200); assert.equal(R.only.open, true); });
 });
-test('a touch screen never ends it by leaving', async () => relay(async (R) => {
-  const s = tab(), g = await arrived(R, s, { touch: true }); g.t.leave(); assert.equal(R.heard(g.ph).includes('host-gone'), false); await nap(200); assert.equal(R.only.open, true); assert.equal(s.size, 1);
-}));
 test('a page the browser kept (Back): it takes the group again when shown, and does not take one that has ended', async () => relay(async (R) => {
   const s = tab(), g = await arrived(R, s); g.t.click(); g.t.leave({ persisted: true }); await until(() => R.only.waiting, 'waits'); const p = await playPage(R, s); assert.equal(R.only.kind, 'pad');
   assert.equal(bandOf(s).kept().code, g.code, 'the kept page did not throw the group\'s key away'); p.ws.close(); await until(() => R.only.waiting, 'PLAY gone');
@@ -133,19 +139,33 @@ test('a browser that keeps nothing for the tab: the room is still the page\'s ow
   t.leave({ persisted: true }); await until(() => R.only.waiting, 'waits'); t.fire('pageshow', { persisted: true }); await until(() => t.room.ws && !t.reclaiming(), 'back'); assert.equal(t.room.code, code);
 }));
 test('without the band script: rooms open and are taken back as before, and nothing is asked for on arrival', async () => relay(async (R) => {
-  const t = triviaPage(R, tab(), { noBand: true }); t.arrive(); assert.equal(t.room.code, null); await t.openRoom(); assert.ok(t.room.code); t.click(); t.leave(); await until(() => ![...R.rooms.rooms.values()].some((r) => r.open), 'ended: there is nobody to hand it to');
+  const t = triviaPage(R, tab(), { noBand: true }); t.arrive(); assert.equal(t.room.code, null); await t.openRoom(); assert.ok(t.room.code); t.leave(); await until(() => ![...R.rooms.rooms.values()].some((r) => r.open), 'ended: there is nobody to hand it to');
 }));
 test('what a phone is told while it waits: the game being picked, starting, or out loud', async () => relay(async (R) => {
   const t = triviaPage(R, tab()), p = { seat: 1 }, say = (ph, g) => { t.setPhase(ph, g); return t.stateFor(p).text; };
   assert.match(say('setup', null), /being picked/); assert.match(say('lobby', { opts: { phones: true } }), /starts soon/); assert.match(say('ask', { opts: { phones: false } }), /out loud/);
 }));
 
+test('a phone asks whether its line is alive: the screen answers that phone, and it is not a play', async () => relay(async (R) => {
+  const s = tab(), g = await arrived(R, s), n = g.t.log.length; g.ph.send(JSON.stringify({ type: 't-ping' })); await until(() => g.ph.got.some((m) => m.type === 't-pong' || (m.msg && m.msg.type === 't-pong')), 'answered'); assert.equal(g.t.log.length, n);
+  g.ph.send(JSON.stringify({ type: 't-a', n: 0, pick: 1 })); await until(() => g.t.log.length > n, 'a play still arrives');
+}));
+
+test('the code screen: End for all has a hover tip, asks once before it ends, and Enter on it or on Lock does not start the game', () => {
+  const h = read('trivia/index.html'); assert.match(h, /id="end-all" title="[^"]{10,}">End for all</); const at = HOST.indexOf("$('end-all').addEventListener"), body = HOST.slice(at, HOST.indexOf('\n  });', at) + 6);
+  let t = 5000, ended = 0, jobs = []; const el = { textContent: 'End for all' }, press = {}; const ctx = { $: (id) => (id === 'end-all' ? { ...el, get textContent() { return el.textContent; }, set textContent(v) { el.textContent = v; }, addEventListener: (n, f) => { press.f = f; } } : { focus() {} }), room: { ws: { readyState: 1 } }, performance: { now: () => t }, endGroup: () => { ended++; }, show() {}, showAvailable() {}, present: () => [1, 2, 3, 4], setTimeout: (f) => { jobs.push(f); } };
+  const pre = HOST.slice(HOST.indexOf('  let endArmed = 0;'), at); new Function(...Object.keys(ctx), 'let game, phase;' + pre + body)(...Object.values(ctx));
+  press.f(); assert.equal(el.textContent, 'End for 4 phones?'); assert.equal(ended, 0); t += 4001; jobs.pop()(); assert.equal(el.textContent, 'End for all'); press.f(); assert.equal(ended, 0); t += 1000; press.f(); assert.equal(ended, 1); assert.equal(el.textContent, 'End for all');
+  ctx.room.ws = null; press.f(); press.f(); assert.equal(ended, 1, 'with the line down nothing is ended by half');
+  assert.ok(HOST.includes("e.target && /^(lock|end-all)$/.test(e.target.id)) return;"));
+});
+
 // ---------- the phone ----------
 function phone(search = '?r=KX7P') {
   const els = {}, lines = [], went = [], on = {};
   const el = (id) => els[id] || (els[id] = { id, hidden: id !== 'note', textContent: '', value: '', className: '', style: {}, dataset: {}, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener: (n, f) => { on[id + ' ' + n] = f; }, removeAttribute() {}, setAttribute() {}, appendChild() {}, append() {}, focus() {}, pause() {}, load() {}, play: async () => {} });
   const ctx = { document: { getElementById: el, querySelectorAll: () => [], createElement: () => el('x' + Math.random()), addEventListener() {}, hidden: false }, location: { search, protocol: 'https:', host: 'x', replace: (u) => went.push(u) },
-    navigator: {}, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, crypto: require('crypto').webcrypto, URLSearchParams, addEventListener() {}, console, setTimeout: () => 1, clearTimeout() {},
+    navigator: {}, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, crypto: require('crypto').webcrypto, URLSearchParams, addEventListener() {}, console, setTimeout: () => 1, setInterval: () => 1, clearTimeout() {}, localStorage: { getItem: () => null, setItem() {} },
     WebSocket: function (u) { lines.push(this); this.url = u; this.readyState = 1; this.send = () => {}; } };
   ctx.window = ctx; ctx.self = ctx; ctx.TriviaGame = G; vm.createContext(ctx); vm.runInContext(BAND, ctx); vm.runInContext(PHONE, ctx);
   return { say: (m) => lines[0].onmessage({ data: JSON.stringify(m) }), drop: (code) => lines[0].onclose({ code }), el, went, lines, press: (id) => on[id + ' click'](), shown: () => ['note', 'name', 'wait', 'ask', 'res', 'end'].filter((id) => !el(id).hidden).join() };

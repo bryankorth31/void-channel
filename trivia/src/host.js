@@ -240,6 +240,8 @@
         if (m.type === 'join') { joined(m.from, m.back); return; }
         if (m.type === 'leave') { const p = room.players.get(m.from); if (p) { p.gone = true; drawPlayers(); } return; }
         if (m.type === 'locked') { if (lock.heard(m.on)) sayLock(); return; }
+        // A phone asks whether its own line is alive: answered at once, and not use of the room.
+        if (Number.isInteger(m.from) && m.msg && m.msg.type === 't-ping') { send(m.from, { type: 't-pong' }); return; }
         if (Number.isInteger(m.from)) { busyAt = Date.now(); fromPhone(m.from, m.msg || {}); }
       };
       ws.onclose = (ev) => {
@@ -356,20 +358,15 @@
     reclaiming = null; gen++; watch.heard(); room.ws = null;
     if (w) { w.onclose = w.onmessage = null; w.close(); }
   }
-  // Is this page going to another page here? A page cannot tell a closed tab from the browser's own Back or Reload; a link or
-  // the page's own Back it can. Only those hand the group on: the rest end the room, as they did (his to choose, 29 Nov 2026).
-  let leaving = 0;
-  addEventListener('click', (e) => {
-    const a = e.target && e.target.closest && e.target.closest('a[href]');
-    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (a.origin === location.origin && (!a.target || a.target === '_self') && !a.hasAttribute('download')) leaving = Date.now();
-  });
-  // A computer's tab closing or going to another page ends the room the same way. A phone or tablet screen never does it
-  // here: whether switching to Messages fires pagehide on an iPhone is not known, and a room ended there is the code dying
-  // in a friend's hand. Its room waits instead. This is the only pagehide listener.
+  // Ending the night is a press, not a slip (Bryan, 29 Nov 2026: "A, build and push"): every phone hears good night.
+  function endGroup() { send('all', { type: 't-bye' }); closeRoom(); }
+  // Leaving holds the door: a page cannot tell a closed tab from Reload or the browser's own Back, so each of them leaves the
+  // room waiting (5 minutes) with its key in the tab, and the next page here takes it. A browser that keeps nothing for the
+  // tab has nothing to take it back with, so there a computer's closed tab still ends the room at once. A phone or tablet
+  // never does: whether switching to Messages fires pagehide on an iPhone is not known, and a room ended there is the code
+  // dying in a friend's hand. This is the only pagehide listener.
   addEventListener('pagehide', (e) => {
-    const going = room.kept && Date.now() - leaving < 10000;
-    if (e.persisted || going) { if (room.ws || reclaiming) handOn(); } else if (room.ws && !matchMedia('(pointer: coarse)').matches) closeRoom();
+    if (e.persisted || room.kept) { if (room.ws || reclaiming) handOn(); } else if (room.ws && !matchMedia('(pointer: coarse)').matches) closeRoom();
   });
 
   function joined(seat, back) {
@@ -985,7 +982,7 @@
   // 4 seconds ends the game.
   let backArmed = 0;
   function back() {
-    if (phase === 'setup') { leaving = Date.now(); location.href = '/'; return; }
+    if (phase === 'setup') { location.href = '/'; return; }
     if (phase === 'done' || phase === 'lobby') return backToSetup();
     if (performance.now() - backArmed < 4000) { backArmed = 0; backToSetup(); return; }
     backArmed = performance.now();
@@ -1026,6 +1023,8 @@
     }
     const act = G.keyAction(e);
     if (!act) return;
+    // Enter or Space on a button of the code screen presses that button, not Start.
+    if (phase === 'lobby' && (e.key === 'Enter' || e.key === ' ') && e.target && /^(lock|end-all)$/.test(e.target.id)) return;
     if (phase === 'setup') { if (act === 'next' && e.key === 'Enter' && !$('start').disabled && e.target === document.body) { e.preventDefault(); start(); } return; }
     e.preventDefault();
     if (act === 'next') { if (phase === 'done') start(); else if (phase === 'lobby') { if (!$('begin').disabled) begin(); } else if (!paused) next(); }
@@ -1037,6 +1036,17 @@
   $('start').addEventListener('click', start);
   $('begin').addEventListener('click', begin);
   $('lock').addEventListener('click', () => { if (!room.ws || room.ws.readyState !== 1) return; room.ws.send(JSON.stringify({ relay: 'lock', on: lock.press() })); watch.check(1); });
+  // End for all asks once on the button itself, as Back does: a second press within 4 seconds ends it.
+  let endArmed = 0;
+  const endLabel = () => { endArmed = 0; $('end-all').textContent = 'End for all'; };
+  $('end-all').addEventListener('click', () => {
+    if (!room.ws || room.ws.readyState !== 1) return;
+    if (performance.now() - endArmed < 4000) { endLabel(); endGroup(); game = null; phase = 'setup'; show('setup'); showAvailable(); $('start').focus(); return; }
+    const n = present().length;
+    endArmed = performance.now();
+    $('end-all').textContent = n ? 'End for ' + n + (n === 1 ? ' phone?' : ' phones?') : 'End this room?';
+    setTimeout(() => { if (performance.now() - endArmed >= 3900) endLabel(); }, 4000);
+  });
   $('again').addEventListener('click', start);
   $('change').addEventListener('click', backToSetup);
   $('pause').addEventListener('click', pause);
