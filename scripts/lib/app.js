@@ -411,6 +411,8 @@ header .mine-link{cursor:pointer;color:var(--fg);font-size:14px;padding:7px 12px
 .gd-lr{box-shadow:inset 4px 0 0 var(--c,transparent)}
 .cgd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none}
 .card .t{box-shadow:inset 0 3px 0 var(--c,transparent)}.gb b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gb small{display:block;color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gb:hover{border-color:var(--acc)}.gb.gpast{opacity:.45}.gb.gnow{border-color:var(--acc);background:#13263a}.gb.ghit{border-color:var(--gold);background:#2a2412}.gd:focus .gb.gfoc{outline:3px solid #fff;outline-offset:-3px;z-index:2}
+/* A show's name may take two lines in its box, so a half hour holds most names whole (H24). */
+.gb{padding-top:2px;padding-bottom:2px}.gb b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:13px;line-height:15px;overflow-wrap:anywhere}.gb small{line-height:13px}@media(min-width:1900px){.gb b{font-size:22px;line-height:25px}.gb small{line-height:18px}}
 .gd-now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff4d4d;z-index:2;pointer-events:none}
 .gd-note{margin:0;padding:8px 12px;font-size:12px}.gd-empty{padding:18px;color:var(--dim)}
 .gd-lh{display:flex;gap:8px;padding:10px 12px}.gd-lh select{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}

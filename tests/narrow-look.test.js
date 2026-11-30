@@ -23,3 +23,17 @@ test('H23: an open card takes its whole row, the gap fills, and it is brought in
   assert.match(APP, /ctx==='grid'\)\{const d=document\.querySelector\('\.grid \.card\.open'\);if\(d\)d\.scrollIntoView/);
   assert.ok(at('.grid .card.open{grid-column') > at('.card{position:relative'), 'it comes after the card rule, so it wins');
 });
+
+test('H24: a guide name takes up to two lines, and two names and the time fit the box at each size', () => {
+  const i = at('.gb{padding-top:2px;padding-bottom:2px}');
+  const line = APP.slice(i, APP.indexOf('\n', i));
+  assert.match(line, /-webkit-line-clamp:2/);
+  assert.ok(i > at('.gb b{display:block'), 'it comes after the one-line rule, so it wins');
+  const num = (s, re) => +re.exec(s)[1];
+  const [normal, wide] = line.split('@media');
+  const z = [...APP.match(/const gdSize=.*/)[0].matchAll(/row:(\d+)/g)].map((m) => +m[1]); // widest first
+  assert.equal(z.length, 3);
+  const need = (s) => 2 * num(s, /\.gb b\{[^}]*line-height:(\d+)px/) + num(s, /\.gb small\{line-height:(\d+)px/);
+  const inside = (row) => row - 3 - 4 - 2 - 2 - 2; // the box's place in its row, its border, its padding
+  assert.ok(need(wide) <= inside(z[0]), 'wide'); assert.ok(need(normal) <= inside(z[1]), 'a window'); assert.ok(need(normal) <= inside(z[2]), 'a tablet');
+});
