@@ -16,3 +16,10 @@ test('H22: from 601 to 1100 wide the search box has its own whole line and the h
   assert.ok(i > at('header input{flex:1 1 120px'), 'it comes after the one-line rule, so it wins');
   assert.ok(i > at('.sharebtn+.donate{margin-left:8px}'), 'and after the share rule');
 });
+
+test('H23: an open card takes its whole row, the gap fills, and it is brought into view', () => {
+  assert.match(APP, /\.grid \.card\.open\{grid-column:1\/-1;display:grid/);
+  assert.match(APP, /\.grid:has\(\.card\.open\)\{grid-auto-flow:row dense\}/);
+  assert.match(APP, /ctx==='grid'\)\{const d=document\.querySelector\('\.grid \.card\.open'\);if\(d\)d\.scrollIntoView/);
+  assert.ok(at('.grid .card.open{grid-column') > at('.card{position:relative'), 'it comes after the card rule, so it wins');
+});
