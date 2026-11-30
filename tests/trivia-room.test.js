@@ -131,9 +131,15 @@ test('line: asked and answered is alive; asked and silent for 5 s is dead, once'
   const a = watched({ now: 1 }); a.w.check(1); a.pass(1000); a.w.heard(); a.pass(60000); assert.deepEqual(a.said, { asked: 1, dead: 0 });
   const b = watched({ now: 1 }); b.w.check(1); b.w.check(1); b.pass(5000); b.pass(60000); assert.deepEqual(b.said, { asked: 1, dead: 1 });
 });
-test('line: stuck closing or closed is dead at once; still opening is left alone', () => {
-  for (const [state, dead] of [[0, 0], [2, 1], [3, 1]]) { const a = watched({ now: state }); a.w.check(state); assert.deepEqual(a.said, { asked: 0, dead }); }
+test('line: stuck closing or closed is dead once its reason has had 3 s to be heard; still opening is left alone', () => {
+  for (const [state, dead] of [[0, 0], [2, 1], [3, 1]]) { const a = watched({ now: state }); a.w.check(state); a.pass(2900); a.w.check(state); assert.equal(a.said.dead, 0); a.pass(200); assert.deepEqual(a.said, { asked: 0, dead }); a.pass(60000); assert.equal(a.said.dead, dead, 'once'); }
 });
+test('line: after a reason was heard, a later closed line is waited for and called dead as the first would be', () => { const a = watched({ now: 3 }); a.w.check(3); a.pass(1000); a.w.heard(); a.w.check(3); a.pass(3100); assert.equal(a.said.dead, 1); });
+test('line: a closed line whose reason is heard is not called dead by the watch', () => { const a = watched({ now: 3 }); a.w.check(3); a.pass(1000); a.w.heard(); a.pass(60000); assert.equal(a.said.dead, 0); });
+test('line: closed while a question was out: the reason still gets its 3 s', () => { const s = { now: 1 }, a = watched(s); a.w.check(1); a.pass(4000); s.now = 3; a.w.check(3); a.pass(1500); assert.equal(a.said.dead, 0); a.pass(1600); assert.equal(a.said.dead, 1); });
+test('line: the question runs out on a line that has closed meanwhile: the reason still gets its 3 s', () => { const s = { now: 1 }, a = watched(s); a.w.check(1); s.now = 3; a.pass(5000); assert.equal(a.said.dead, 0); a.pass(3000); assert.equal(a.said.dead, 1); });
+test('line: opened again while it waited for the reason: the new line is asked, not called dead', () => { const s = { now: 3 }, a = watched(s); a.w.check(3); s.now = 1; a.pass(3000); assert.deepEqual(a.said, { asked: 1, dead: 0 }); });
+test('line: a page that slept through the reason\'s 3 s gives it another 3 s', () => { const a = watched({ now: 3 }); a.w.check(3); a.pass(300000); assert.equal(a.said.dead, 0); a.pass(3000); assert.equal(a.said.dead, 1); });
 test('line: a page that slept through the wait asks again instead of calling a live line dead', () => {
   const a = watched({ now: 1 }); a.w.check(1); a.pass(300000); assert.deepEqual(a.said, { asked: 2, dead: 0 }); a.w.heard(); a.pass(60000); assert.equal(a.said.dead, 0);
   const b = watched({ now: 1 }); b.w.check(1); b.pass(300000); b.pass(5000); assert.deepEqual(b.said, { asked: 2, dead: 1 });

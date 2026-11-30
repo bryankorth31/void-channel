@@ -980,11 +980,11 @@
 
   // Back during a game asks once on the screen itself (TV browsers often block pop-up boxes): a second Back within
   // 4 seconds ends the game.
-  let backArmed = 0;
+  let backArmed = null;   // not pressed yet; not 0, for the reason End for all gives below
   function back() {
     if (phase === 'setup') { location.href = '/'; return; }
     if (phase === 'done' || phase === 'lobby') return backToSetup();
-    if (performance.now() - backArmed < 4000) { backArmed = 0; backToSetup(); return; }
+    if (backArmed !== null && performance.now() - backArmed < 4000) { backArmed = null; backToSetup(); return; }
     backArmed = performance.now();
     const h = phase === 'board' ? $('board-hint') : phase === 'shelf' ? $('shelf-hint') : phase === 'wager' ? $('wager-hint') : $('hint'), was = h.textContent;
     h.textContent = 'Press Back (or Esc) again to end this game.';
@@ -1036,16 +1036,18 @@
   $('start').addEventListener('click', start);
   $('begin').addEventListener('click', begin);
   $('lock').addEventListener('click', () => { if (!room.ws || room.ws.readyState !== 1) return; room.ws.send(JSON.stringify({ relay: 'lock', on: lock.press() })); watch.check(1); });
-  // End for all asks once on the button itself, as Back does: a second press within 4 seconds ends it.
-  let endArmed = 0;
-  const endLabel = () => { endArmed = 0; $('end-all').textContent = 'End for all'; };
+  // End for all asks once on the button itself, as Back does: a second press within 4 seconds ends it. Not pressed yet is null
+  // and not 0: the page's clock starts at 0, so for its first 4 seconds a first press counted as the second (found by the PLAY
+  // auditor, 30 Nov 2026).
+  let endArmed = null;
+  const endLabel = () => { endArmed = null; $('end-all').textContent = 'End for all'; };
   $('end-all').addEventListener('click', () => {
     if (!room.ws || room.ws.readyState !== 1) return;
-    if (performance.now() - endArmed < 4000) { endLabel(); endGroup(); game = null; phase = 'setup'; show('setup'); showAvailable(); $('start').focus(); return; }
+    if (endArmed !== null && performance.now() - endArmed < 4000) { endLabel(); endGroup(); game = null; phase = 'setup'; show('setup'); showAvailable(); $('start').focus(); return; }
     const n = present().length;
     endArmed = performance.now();
     $('end-all').textContent = n ? 'End for ' + n + (n === 1 ? ' phone?' : ' phones?') : 'End this room?';
-    setTimeout(() => { if (performance.now() - endArmed >= 3900) endLabel(); }, 4000);
+    setTimeout(() => { if (endArmed !== null && performance.now() - endArmed >= 3900) endLabel(); }, 4000);
   });
   $('again').addEventListener('click', start);
   $('change').addEventListener('click', backToSetup);

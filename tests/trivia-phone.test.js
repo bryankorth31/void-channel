@@ -61,7 +61,17 @@ test('F37: out of view nothing is asked, and a phone nobody has touched for 20 m
   const answer = (ms) => { for (let i = 0; i < ms; i += 1000) { p.go(1000); p.pong(); } }; answer(21 * 60 * 1000); const m = p.pings(); answer(5 * 60 * 1000); assert.equal(p.pings(), m); for (const f of p.on.pointerdown || []) f(); answer(60000); assert.ok(p.pings() > m);
 });
 test('F37: a page that slept through the wait asks again instead of calling a live line dead', () => { const p = open(browser()); p.join(); p.pong(); p.go(3000); p.look(); p.sleep(120000); p.go(500); assert.equal(p.lines.length, 1); p.pong(); p.go(10000); assert.equal(p.lines.length, 1); });
-test('F37: a line the browser already knows is closed, with the page not told, is opened again', () => { const p = open(browser()); p.join(); p.pong(); p.line.readyState = 3; p.look(); p.go(1000); assert.equal(p.lines.length, 2); p.line.readyState = 3; p.look(); p.go(1000); assert.equal(p.lines.length, 3, 'before any answer too'); });
+test('F37: a line the browser already knows is closed, with the page not told, is opened again', () => { const p = open(browser()); p.join(); p.pong(); p.line.readyState = 3; p.look(); p.go(1000); assert.equal(p.lines.length, 1, 'the reason may still be on its way'); p.go(3000); assert.equal(p.lines.length, 2); p.line.readyState = 3; p.look(); p.go(4000); assert.equal(p.lines.length, 3, 'before any answer too'); });
+// A page that wakes up can see its line closed before the browser hands it the reason. Seen on real pages on this PC, 30 Nov
+// 2026: the phone opened a new line at once, never heard that it was removed, and was back in.
+for (const [what, code, says] of [['removed', 4403, /removed this phone/], ['another tab took the seat', 4411, /another tab/], ['the screen closed', 4410, /closed/], ['the game is gone', 4404, /No game/]])
+  test('F37: waking up with the line closed and the reason still on its way (' + what + '): it waits for the reason and goes by it', () => {
+    for (const wake of ['look', 'beat', 'slept through the wait']) {
+      const p = open(browser()); p.join(); p.pong(); if (wake === 'slept through the wait') { p.go(3000); p.look(); p.sleep(120000); p.line.readyState = 3; p.go(250); } else { p.line.readyState = 3; if (wake === 'look') p.look(); else p.go(5250); }
+      assert.equal(p.lines.length, 1, wake); p.drop(code); p.go(60000); p.look(); p.go(60000); assert.equal(p.lines.length, 1, wake); assert.match(p.el('note-h').textContent, says);
+    }
+  });
+test('F37: many looks while it waits for the reason open one line, not many', () => { const p = open(browser()); p.join(); p.pong(); p.line.readyState = 3; for (let i = 0; i < 5; i++) { p.look(); p.go(200); } p.go(4000); assert.equal(p.lines.length, 2); });
 test('F37: an ended page stays ended', () => { for (const code of [4403, 4410, 4408]) { const p = open(browser()); p.join(); p.pong(); p.drop(code); p.look(); p.go(120000); assert.equal(p.lines.length, 1, String(code)); } });
 
 test('F37: a game going on is use of the phone: a question that comes keeps it asking', () => {
@@ -82,6 +92,25 @@ test('F38: the tab\'s own seat comes first (a seat that came along from PLAY), a
 test('F38: a seat that does not look like one is not used', () => { for (const v of ['{', '{}', 'null', JSON.stringify({ code: CODE, t: 'x', at: 1e12 }), JSON.stringify({ code: CODE, t: '<b>' + 'a'.repeat(20), at: 1e12 })]) { const b = browser(); b.local.setItem('voidtv:trivia-seat', v); assert.match(open(b).token(), /^[0-9a-f]{32}$/, v); } });
 test('F38: a browser that keeps nothing still plays', () => { const b = browser({ deny: true }), a = open(b); assert.match(a.token(), /^[0-9a-f]{32}$/); a.join(); assert.equal(a.shown(), 'name'); a.name('Sam'); assert.deepEqual(a.his(), ['Sam']); });
 
+// ---------- what is kept is taken away again (Bryan, 30 Nov 2026: "Yes, fix both") ----------
+const seatKept = (b) => b.local.m.has('voidtv:trivia-seat'), nameKept = (p) => p.tab.m.has('voidtv:trivia-name');
+test('kept: the game ends for this phone, in every way it can: the browser keeps no seat and the tab no nickname', () => {
+  for (const how of [(p) => p.say({ type: 'host-gone' }), (p) => { p.say({ type: 't-bye' }); p.say({ type: 'host-gone' }); }, (p) => p.drop(4410), (p) => p.drop(4408), (p) => p.drop(4404), (p) => p.drop(4403)]) {
+    const b = browser(), p = open(b); p.join(); p.name('Sam'); assert.ok(seatKept(b) && nameKept(p)); how(p); assert.equal(seatKept(b), false, String(how)); assert.equal(nameKept(p), false, String(how)); p.go(60000); p.look(); p.go(60000); assert.equal(seatKept(b), false, 'and it stays away'); assert.equal(p.lines.length, 1);
+  }
+});
+test('kept: a line that only drops, a lock, a full room, a screen that stepped away or another tab takes nothing away', () => {
+  for (const how of [(p) => p.drop(1006), (p) => p.drop(4423), (p) => p.drop(4409), (p) => p.drop(4411), (p) => { p.say({ type: 'host-away' }); p.go(6 * 60 * 1000); }]) { const b = browser(), p = open(b); p.join(); p.name('Sam'); how(p); assert.ok(seatKept(b), String(how)); assert.ok(nameKept(p), String(how)); }
+});
+test('kept: a page of an ended game does not take away the seat of the next game, which another tab is playing', () => {
+  const b = browser(), p = open(b); p.join(); const n = open(b, { code: 'ABCD' }); p.drop(4410); assert.ok(seatKept(b)); assert.equal(JSON.parse(b.local.getItem('voidtv:trivia-seat')).code, 'ABCD'); n.drop(4410); assert.equal(seatKept(b), false);
+});
+test('kept: one left from an earlier night is gone as soon as the page opens, even where no code was given or the code is wrong', () => {
+  for (const code of ['', 'x', 'ABCD']) { const b = browser(); b.local.setItem('voidtv:trivia-seat', JSON.stringify({ code: CODE, t: 'q'.repeat(32), at: b.clock.now - 5 * 3600 * 1000 })); open(b, { code }); const v = b.local.getItem('voidtv:trivia-seat'); assert.ok(!v || !v.includes('q'.repeat(32)), code + ' ' + v); }
+  const b = browser(); b.local.setItem('voidtv:trivia-seat', 'rubbish'); open(b, { code: 'x' }); assert.equal(seatKept(b), false);
+});
+test('kept: one of tonight\'s other game is left alone by a page with no code', () => { const b = browser(), p = open(b); p.join(); open(b, { code: 'x' }); assert.ok(seatKept(b)); });
+
 // ---------- F39: turned away by the lock ----------
 test('F39: turned away by the lock, the phone keeps asking and comes in by itself when the room is opened', () => {
   const p = open(browser()); p.drop(4423); assert.match(p.el('note-h').textContent, /locked/i); assert.match(p.el('note-p').textContent, /keeps trying|by itself/i); p.go(9000); assert.equal(p.lines.length, 2); p.drop(4423); p.go(9000); assert.equal(p.lines.length, 3); p.join(); assert.equal(p.shown(), 'name');
@@ -92,6 +121,13 @@ test('F39: not asked out of view, at once on coming back, and it gives up after 
   for (let i = 0; i < 200; i++) { p.go(9000); if (p.line.readyState === 1) p.drop(4423); } const n = p.lines.length; assert.ok(n < 120, 'asked ' + n + ' times'); p.go(600000); assert.equal(p.lines.length, n); assert.match(p.el('note-p').textContent, /scan|open/i);
 });
 test('F39: the room has ended meanwhile: the phone says so and asks no more', () => { const p = open(browser()); p.drop(4423); p.go(9000); p.drop(4404); p.go(60000); assert.equal(p.lines.length, 2); assert.match(p.el('note-h').textContent, /No game/); });
+
+// The PLAY auditor, 30 Nov 2026, on the live page: after a lock and a hidden page, every look opened another line.
+for (const [what, code] of [['in a game', 0], ['in another tab', 4411], ['told good night', 4410], ['removed', 4403], ['told the game is gone', 4404], ['timed out', 4408]]) test('F39: let in after knocking with its page hidden, then ' + what + ': looking at it again opens no other line', () => {
+  const p = open(browser()); p.drop(4423); p.hide(); p.go(9000); p.look(); p.go(200); assert.equal(p.lines.length, 2); p.join(); p.name('Sam'); if (code) p.drop(code); const said = p.el('note-h').textContent;
+  for (let i = 0; i < 3; i++) { p.hide(); p.go(1000); p.look(); p.go(1000); } assert.equal(p.lines.length, 2); assert.equal(p.el('note-h').textContent, said);
+});
+test('F39: turned away again on the look itself, it goes on knocking', () => { const p = open(browser()); p.drop(4423); p.hide(); p.go(9000); p.look(); p.go(200); p.drop(4423); p.go(9000); assert.equal(p.lines.length, 3); });
 
 // ---------- the nickname comes along ----------
 test('nickname: asked once, then said by itself on the next page of the same group', () => {
@@ -115,6 +151,8 @@ test('End for all: the phone says good night; a screen that only closed does not
 
 // ---------- the screen's side ----------
 test('TW9: a lobby with no code does not say "Scan to play", and offers no lock', () => {
-  const css = read('trivia/trivia.css'), html = read('trivia/index.html'); const rule = css.split('\n').find((l) => l.startsWith('.no-code') && l.includes('display:none') && l.includes('#lock')); assert.ok(rule, 'a rule');
-  for (const s of ['.no-code .who-side h2', '.no-code .who-side .lede', '.no-code #lock', '.no-code #end-all', '.no-code .qr', '.no-code .code-line']) assert.ok(css.includes(s), s); assert.ok(/class="who-side">\s*<h2>Scan to play<\/h2>\s*<p class="lede">/.test(html));
+  const css = read('trivia/trivia.css'), html = read('trivia/index.html'); const rule = css.split('\n').find((l) => l.startsWith('.no-code') && l.endsWith('{display:none}')); assert.ok(rule, 'a rule');
+  for (const s of ['.no-code .qr', '.no-code .code-line', '.no-code .who-side']) assert.ok(rule.slice(0, -14).split(',').includes(s), s);
+  const i = html.indexOf('<div class="who-side">'), side = html.slice(i, html.indexOf('</section>', i)); for (const s of ['Scan to play', 'id="joined"', 'id="begin"', 'id="lock"', 'id="end-all"', 'Click a name']) assert.ok(side.includes(s), s + ' is on the side that goes');
+  assert.ok(html.slice(html.indexOf('<div class="qr-side">'), i).includes('id="room-note"'), 'the words about the room stay');
 });

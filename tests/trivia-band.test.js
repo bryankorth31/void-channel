@@ -100,6 +100,16 @@ test('the same room taken by another page (a copied tab): this one stops, keeps 
   const n = t.urls.length; assert.equal(s.size, 0); await nap(1500); assert.equal(t.urls.length, n); t.fire('document visibilitychange'); await nap(100); assert.equal(t.urls.length, n); assert.equal(other.codes.length, 0);
 }));
 
+for (const [what, code, gone] of [['another screen took the room', 4411, true], ['the room timed out', 4408, true], ['the line only dropped', 1006, false]])
+  test('the screen wakes up with its line closed and the reason still on its way (' + what + '): it goes by the reason', async () => relay(async (R) => {
+    const s = tab(), g = await inGroup(R, s, ['a']); g.play.ws.close(); const t = triviaPage(R, s); t.arrive(); await until(() => t.room.ws && !t.reclaiming(), 'has it'); const ws = t.room.ws, n = t.urls.length;
+    Object.defineProperty(ws, 'readyState', { get: () => 3, configurable: true }); t.fire('document visibilitychange'); t.fire('online'); await nap(300); assert.equal(t.urls.length, n, 'nothing asked yet');
+    if (ws.onclose) ws.onclose({ code }); await nap(300); if (gone) { assert.equal(t.urls.length, n); assert.equal(t.room.ws, null); await nap(4000); assert.equal(t.urls.length, n, 'and not later'); } else await until(() => t.urls.length > n, 'asks for the room back');
+  }));
+test('the screen wakes up with its line closed and no reason ever comes: it asks for the room back', async () => relay(async (R) => {
+  const s = tab(), g = await inGroup(R, s, ['a']); g.play.ws.close(); const t = triviaPage(R, s); t.arrive(); await until(() => t.room.ws && !t.reclaiming(), 'has it'); const ws = t.room.ws; Object.defineProperty(ws, 'readyState', { get: () => 3, configurable: true }); t.fire('document visibilitychange'); await nap(4000); await until(() => t.room.ws && t.room.ws !== ws && !t.reclaiming(), 'back'); assert.equal(t.room.code, g.code);
+}));
+
 // ---------- leaving ----------
 const arrived = async (R, s, o) => { const g = await inGroup(R, s, ['a']); g.play.ws.close(); const t = triviaPage(R, s, o); t.arrive(); await until(() => t.room.ws && !t.reclaiming(), 'has it'); g.ph = R.phone(g.code, 'a'); await until(() => t.present().length === 1, 'phone in'); g.t = t; return g; };
 test('leaving by a link hands the group on: PLAY takes it back, the phone is told, its seat kept', async () => relay(async (R) => {
@@ -154,10 +164,20 @@ test('a phone asks whether its line is alive: the screen answers that phone, and
 test('the code screen: End for all has a hover tip, asks once before it ends, and Enter on it or on Lock does not start the game', () => {
   const h = read('trivia/index.html'); assert.match(h, /id="end-all" title="[^"]{10,}">End for all</); const at = HOST.indexOf("$('end-all').addEventListener"), body = HOST.slice(at, HOST.indexOf('\n  });', at) + 6);
   let t = 5000, ended = 0, jobs = []; const el = { textContent: 'End for all' }, press = {}; const ctx = { $: (id) => (id === 'end-all' ? { ...el, get textContent() { return el.textContent; }, set textContent(v) { el.textContent = v; }, addEventListener: (n, f) => { press.f = f; } } : { focus() {} }), room: { ws: { readyState: 1 } }, performance: { now: () => t }, endGroup: () => { ended++; }, show() {}, showAvailable() {}, present: () => [1, 2, 3, 4], setTimeout: (f) => { jobs.push(f); } };
-  const pre = HOST.slice(HOST.indexOf('  let endArmed = 0;'), at); new Function(...Object.keys(ctx), 'let game, phase;' + pre + body)(...Object.values(ctx));
+  const pre = HOST.slice(HOST.indexOf('  let endArmed = '), at); new Function(...Object.keys(ctx), 'let game, phase;' + pre + body)(...Object.values(ctx));
   press.f(); assert.equal(el.textContent, 'End for 4 phones?'); assert.equal(ended, 0); t += 4001; jobs.pop()(); assert.equal(el.textContent, 'End for all'); press.f(); assert.equal(ended, 0); t += 1000; press.f(); assert.equal(ended, 1); assert.equal(el.textContent, 'End for all');
-  ctx.room.ws = null; press.f(); press.f(); assert.equal(ended, 1, 'with the line down nothing is ended by half');
+  // Straight after the page opens, when its clock has hardly begun (the PLAY auditor, 30 Nov 2026: one press ended the night).
+  for (const t0 of [0, 1, 900, 3088, 3999]) { t = t0; ended = 0; jobs = []; new Function(...Object.keys(ctx), 'let game, phase;' + pre + body)(...Object.values(ctx)); press.f(); assert.equal(ended, 0, 'one press at ' + t0 + ' ms'); t += 500; press.f(); assert.equal(ended, 1); t += 100; press.f(); assert.equal(ended, 1, 'and it asks again after'); }
+  ended = 1; ctx.room.ws = null; press.f(); press.f(); assert.equal(ended, 1, 'with the line down nothing is ended by half');
   assert.ok(HOST.includes("e.target && /^(lock|end-all)$/.test(e.target.id)) return;"));
+});
+
+test('Back in a game asks once, whenever it is pressed: also straight after the page opens', () => {
+  const i = HOST.indexOf('  let backArmed ='), code = HOST.slice(i, HOST.indexOf('\n  function full()', i));
+  for (const t0 of [0, 1, 2000, 3999, 9000]) {
+    let t = t0, stopped = 0; const el = { textContent: 'x', classList: { add() {}, remove() {} } }, ctx = { $: () => el, performance: { now: () => t }, backToSetup: () => { stopped++; }, setTimeout() {}, location: {} };
+    const back = new Function(...Object.keys(ctx), "let phase = 'ask';" + code + '\nreturn back;')(...Object.values(ctx)); back(); assert.equal(stopped, 0, 'one press at ' + t0 + ' ms'); assert.match(el.textContent, /again/); t += 3000; back(); assert.equal(stopped, 1); t += 100; back(); assert.equal(stopped, 1, 'the next game asks again'); t += 4100; back(); assert.equal(stopped, 1, 'too late is a first press');
+  }
 });
 
 // ---------- the phone ----------

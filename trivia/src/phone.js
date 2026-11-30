@@ -72,13 +72,18 @@
 
   // A random seat token, sent only to its room. The tab has it (sessionStorage), and so has the browser for this one game, for
   // a night: the same phone opening the link in a new tab is the same player, not a new one (F38; Bryan, 29 Nov 2026: "all,
-  // finish pls"). Another game gets another token, so it follows nobody from night to night.
+  // finish pls"). The browser's copy is taken away when the game ends for this phone, and one left from an earlier night as
+  // soon as this page opens (Bryan, 30 Nov 2026: "Yes, fix both").
   const SEAT = 'voidtv-seat', SEAT_HERE = 'voidtv:trivia-seat', NIGHT = 4 * 60 * 60 * 1000;
+  const seatHere = () => { try { return JSON.parse(localStorage.getItem(SEAT_HERE)); } catch (e) { return null; } };
+  const dropSeat = () => { try { localStorage.removeItem(SEAT_HERE); } catch (e) { /* nothing is kept then */ } };
+  { const k = seatHere(); if (!k || !(Date.now() - k.at < NIGHT)) dropSeat(); }
+  function over() { ended = true; const k = seatHere(); if (!k || k.code === code) dropSeat(); keepName(null); }
   function token() {
     const good = (t) => typeof t === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(t);
     let t = null;
     try { t = sessionStorage.getItem(SEAT); } catch (e) { /* private mode */ }
-    if (!good(t)) { try { const k = JSON.parse(localStorage.getItem(SEAT_HERE) || 'null'); t = k && k.code === code && Date.now() - k.at < NIGHT ? k.t : null; } catch (e) { t = null; } }
+    if (!good(t)) { const k = seatHere(); t = k && k.code === code && Date.now() - k.at < NIGHT ? k.t : null; }
     if (!good(t)) t = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
     try { sessionStorage.setItem(SEAT, t); } catch (e) { /* fine */ }
     try { localStorage.setItem(SEAT_HERE, JSON.stringify({ code, t, at: Date.now() })); } catch (e) { /* fine */ }
@@ -283,7 +288,7 @@
     if (m.type === 'host-gone') { ended = true; closed(); }
   }
 
-  function closed() { if (bye) note('Good night', 'The big screen ended the group. Scan a new code to play again.', true); else note('The big screen closed', 'Scan the new code on the big screen to play again.', true); }
+  function closed() { over(); if (bye) note('Good night', 'The big screen ended the group. Scan a new code to play again.', true); else note('The big screen closed', 'Scan the new code on the big screen to play again.', true); }
   // Turned away by the lock: the phone knocks again by itself, so it is in as soon as the screen lets phones in (F39). Only in
   // view, every 8 s, and not for ever.
   const KNOCK = { every: 8000, most: 75 };
@@ -294,7 +299,8 @@
     knock = setTimeout(() => { if (document.hidden) knock = 'waits'; else connect(); }, KNOCK.every);
   }
   function connect() {
-    clearTimeout(knock);
+    if (ended) return;   // over for this phone: nothing opens a line again but the person reloading
+    clearTimeout(knock); knock = null;   // a knock that waits for the page to be looked at is answered by this one
     if (!/^[2-9A-Z]{4}$/.test(code)) { note('No room code', 'Scan the code on the big screen, or type it.', true); return; }
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/room/' + code + '/join?t=' + token());
     const line = ws;
@@ -304,12 +310,12 @@
       if (ws !== line) return;
       ws = null; watch.heard(); clearTimeout(away);
       if (ended) return;
-      if (e.code === 4404) { note('No game with that code', 'The code changes each game. Check the big screen.', true); return; }
+      if (e.code === 4404) { note('No game with that code', 'The code changes each game. Check the big screen.', true); over(); return; }
       if (e.code === 4409) { note('This game is full', 'Up to 200 phones can join one screen.', false); return; }
       if (e.code === 4423) { locked(); return; }
       // The same phone took its seat in another tab. This one stops: two tabs must not trade the seat back and forth.
       if (e.code === 4411) { ended = true; note('You are playing in another tab', 'Go on there, or reload this page to play here.', false); return; }
-      if (e.code === 4403) { ended = true; note('The big screen removed this phone', 'Ask whoever runs the screen if that was a mistake.', false); return; }
+      if (e.code === 4403) { ended = true; over(); note('The big screen removed this phone', 'Ask whoever runs the screen if that was a mistake.', false); return; }
       if (e.code === 4410 || e.code === 4408) { closed(); return; }
       // A dropped connection (walking out of Wi-Fi range): try again, a little slower each time; the seat is kept a minute.
       note('Reconnecting', 'The connection dropped. Trying again.', false);

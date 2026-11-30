@@ -38,17 +38,26 @@
   // Is this line still alive? A line can die with nobody saying so: the live relay does not answer a close, and a phone that
   // slept may be told nothing (Bryan, 29 Nov 2026: "Build and finish"). So the line itself is asked, and anything heard on
   // it is an answer. No answer in time is a dead line, unless this page slept meanwhile: then it asks once more.
-  // check(state) takes the WebSocket's readyState: 0 opening, 1 open, 2 closing, 3 closed.
+  // check(state) takes the WebSocket's readyState: 0 opening, 1 open, 2 closing, 3 closed. A page that wakes up can see its line
+  // closed before the browser hands it the reason, so a closed line gets 3 s to hear it: acting at once, a phone that was
+  // removed came straight back, and a screen took its room back from a newer one (30 Nov 2026). Whoever hears the reason
+  // calls heard().
   function lineWatch(d) {
-    let timer = null, at = 0;
-    const heard = () => { if (timer !== null) { d.cancel(timer); timer = null; } };
+    const REASON = 3000;
+    let timer = null, at = 0, closing = false;
+    const heard = () => { if (timer !== null) { d.cancel(timer); timer = null; } closing = false; };
     function check(state) {
       if (state === 0) return;
-      if (state !== 1) { heard(); d.dead(); return; }
+      if (state !== 1) {
+        if (closing) return;
+        heard(); closing = true; at = d.now();
+        timer = d.later(() => { timer = null; closing = false; const s = d.state(); if (s < 2 || d.now() - at > REASON + 3000) check(s); else d.dead(); }, REASON);
+        return;
+      }
       if (timer !== null) return;
       at = d.now();
       d.ask();
-      timer = d.later(() => { timer = null; if (d.now() - at > d.ms + 3000) check(d.state()); else d.dead(); }, d.ms);
+      timer = d.later(() => { timer = null; const s = d.state(); if (s !== 1 || d.now() - at > d.ms + 3000) check(s); else d.dead(); }, d.ms);
     }
     return { heard, check };
   }
