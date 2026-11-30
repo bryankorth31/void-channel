@@ -105,6 +105,14 @@ async function group(R, store, kind, names) {
   return { scr, phones, code: scr.room.code };
 }
 
+// May a card room be taken from a line that still looks open (play/rooms/room.js REPLACES)? The table holds with either answer, so a test that
+// turns on it says which one it means, and puts the relay's own back after.
+const relayThat = (takes) => async (fn) => {
+  const was = RELAY.REPLACES.slice(), set = (l) => RELAY.REPLACES.splice(0, RELAY.REPLACES.length, ...l);
+  set(was.filter((k) => k !== 'cards').concat(takes ? ['cards'] : [])); try { await fn(); } finally { set(was); }
+};
+const takesOver = relayThat(true), refuses = relayThat(false);
+
 // ---------- arriving ----------
 for (const kind of ['pad', 'trivia']) {
   test('a group comes from ' + kind + ': the table takes its room, the phones follow to their hands and sit at it, one scan for the night', () => relay(async (R) => {
@@ -127,12 +135,16 @@ test('the screen says what it is doing while it brings the group, and shows no o
   await t.on(); assert.deepEqual(t.states, ['coming', 'on']);
 }));
 
-test('the old page\'s line is not noticed going yet: the table keeps asking until the group is its own', () => relay(async (R) => {
-  const s = tab(), g = await group(R, s, 'cards', ['Ann']);   // a card room: the relay does not take it from a live line (play/rooms/room.js REPLACES)
+test('the old page\'s line is not noticed going yet, and the relay waits for that: the table keeps asking until the group is its own', () => refuses(() => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'cards', ['Ann']);
   const t = table(R, s); t.line.open(); await nap(150);
   assert.equal(t.room, null); assert.equal(R.rooms.rooms.size, 1, 'no second room while the group\'s stands');
   g.scr.ws.close(); await t.on(); assert.equal(t.room.code, g.code);
-}));
+})));
+test('the old page\'s line is not noticed going yet, and the relay gives the room to a numbered try: the group comes at once, and the old line is closed with 4411', () => takesOver(() => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'cards', ['Ann']); const t = table(R, s); t.line.open(); await t.on();
+  assert.equal(t.room.code, g.code); assert.deepEqual(t.states, ['coming', 'on']); await until(() => g.scr.ws.codes.length, 'the old line'); assert.equal(g.scr.ws.codes[0], 4411); assert.ok(!g.phones[0].heard('host-gone'));
+})));
 
 test('no group in the tab: a room opens as it always did, and from then on it is the group\'s', () => relay(async (R) => {
   const s = tab(), t = table(R, s); t.line.open(); await t.on();
@@ -147,11 +159,11 @@ test('the group ended while the screen was away: forgotten, and a new room opens
   assert.equal(t.urls.length, 2, 'asked for once, told it is gone, and its own opened: nobody waits a minute for a code');
 }));
 
-test('the group\'s room stands but is never given: after a minute the table opens its own, and leaves the other alone', () => relay(async (R) => {
+test('the group\'s room stands but is never given: after a minute the table opens its own, and leaves the other alone', () => refuses(() => relay(async (R) => {
   const s = tab(), g = await group(R, s, 'cards', ['Ann']), t = table(R, s, { fast: 400 }); t.line.open();
   await t.on(); assert.notEqual(t.room.code, g.code); assert.equal(g.scr.ws.codes.length, 0); assert.equal(R.open.length, 2);
   assert.equal(bandOf(s).kept().code, t.room.code);
-}));
+})));
 
 test('a relay that gives the room back as it was: it is left as it is, not ended, and the table opens its own', () => relay(async (R) => {
   const s = tab(), g = await group(R, s, 'pad', ['Ann']); g.scr.ws.close(); await until(() => R.only.waiting, 'waits');
@@ -243,14 +255,13 @@ test("an answer about the group's room that comes late is not taken for one abou
   says[0](false); await nap(5); assert.deepEqual(seen, ['coming', 'opening', 'on', 'away'], 'its own room is still asked for');
 });
 
-test('handing on while it is still asking for the room stops the asking', () => relay(async (R) => {
+test('handing on while it is still asking for the room stops the asking', () => refuses(() => relay(async (R) => {
   const s = tab(), g = await group(R, s, 'cards', ['Ann']), t = table(R, s); t.line.open(); await nap(60); t.line.handOn();
   const n = t.urls.length; await nap(200); assert.equal(t.urls.length, n); g.scr.ws.close(); await nap(60); assert.equal(R.only.waiting, true, 'the group waits for the page that took it');
   assert.equal(bandOf(s).kept().code, g.code, 'and the tab still holds it');
-}));
+})));
 
 // ---------- taken by another page ----------
-async function takesOver(fn) { RELAY.REPLACES.push('cards'); try { await fn(); } finally { RELAY.REPLACES.splice(RELAY.REPLACES.indexOf('cards'), 1); } }
 
 test('a copied tab takes the room: this table stops, says so once, forgets the seats and the key, and asks no more', () => takesOver(() => relay(async (R) => {
   const s = tab(), t = table(R, s); t.line.open(); await t.on(); const ann = phone(R, t.room.code, 1, 'Ann'); ann.page = 'cards'; await until(() => t.names().length === 1, 'in');
