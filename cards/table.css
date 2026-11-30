@@ -139,6 +139,7 @@ body.room .felt{background:none;border:0;box-shadow:0 0 0 calc(var(--u)*.4) #4fd
 
 /* Words that say something is wrong with the phone room. */
 .problem{position:absolute;left:0;right:0;top:0;padding:calc(var(--u)*.8) calc(var(--u)*2);text-align:center;font-size:calc(var(--u)*1.8);background:var(--pink);color:var(--ink);font-weight:700}
+.problem.warn{background:var(--gold);padding:calc(var(--u)*1.45) calc(var(--u)*2);font-size:calc(var(--u)*2)}
 
 /* The rules card under the game being picked (src/rules.js) and the practice hand (Bryan, 23 Nov 2026: "Rules B, practice C"). */
 .lobby-rules{width:100%;box-sizing:border-box;background:var(--panel);border:calc(var(--u)*.2) solid var(--line);border-radius:calc(var(--u)*1);padding:calc(var(--u)*.8) calc(var(--u)*1.4)}

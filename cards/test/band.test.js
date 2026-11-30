@@ -311,7 +311,7 @@ test('by the menu, the wordmark or any link to a page here: the group goes on, a
   for (const touch of [false, true]) { const p = leaving({ touch }); p.click(); assert.deepEqual(p.did, [], 'nothing until the page really goes'); p.hide(); assert.deepEqual(p.did, ['hand']); }
   const f = leaving({ touch: true }); f.frame(); f.hide(); assert.deepEqual(f.did, ['hand'], 'the host leaves from the hand in the frame');
 });
-test('a closed tab, a reload and the browser\'s own Back on a computer end it; a phone that may only be switching apps ends nothing', () => {
+test('a closed tab and a reload on a computer end it, and Back on a page nobody has touched; a phone that may only be switching apps ends nothing', () => {
   const p = leaving(); p.hide(); assert.deepEqual(p.did, ['end']);
   const q = leaving({ touch: true }); q.hide(); assert.deepEqual(q.did, []);
   const k = leaving(); k.hide(true); assert.deepEqual(k.did, ['hand'], 'a page the browser keeps holds no line behind its back');
@@ -327,6 +327,75 @@ test('what leaves nothing: another tab, a stopped click, a key held, the middle 
     const p = leaving({ touch: true }); p.click(a, e); p.hide(); assert.deepEqual(p.did, [], JSON.stringify([a, e]));
   }
 });
+// The browser's Back (Bryan, 29 Nov 2026: the hand ends and the group stays together; from pictures "B, warn first"). The page's own lines run
+// with a stand-in tab: its history (a page before this one or none), the table's phase, and a clock moved by hand.
+function tabWith({ slow = false, before = 1, at = null, holds = true, phones = false, phase = 'lobby', lengthSays } = {}) {
+  const i = page.indexOf('  let leaving = 0;'), j = page.indexOf("  // The game the phone's games page started", i); assert.ok(i >= 0 && j > i);
+  const on = {}, did = [], jobs = [], T = { t: 1e6, phase, gone: false, warn: '', did, hold: holds };
+  const add = (n, f) => { (on[n] = on[n] || []).push(f); };
+  const fire = (n, e) => { for (const f of on[n] || []) f(e); };
+  const steps = [null], H = { at: 0 }; if (at) { steps.push(at); H.at = 1; }
+  const go = (d) => {   // a step within the page is told to it; a step off it is the page going
+    if (T.gone) return;
+    const to = H.at + d;
+    if (to < 0) { if (!before) return; T.gone = true; fire('pagehide', { persisted: false }); return; }
+    if (to >= steps.length) return;
+    H.at = to; fire('popstate', { state: steps[to] });
+  };
+  const history = { get state() { return steps[H.at]; }, get length() { return lengthSays || before + steps.length; }, pushState(st) { steps.length = H.at + 1; steps.push(st); H.at++; }, back: () => go(-1), forward: () => { if (!slow) go(1); } };
+  const line = { end: () => did.push('end'), handOn: () => did.push('hand'), holds: () => T.hold, check: () => {} };
+  const dealer = { snapshot: () => ({ phase: T.phase, view: T.phase === 'lobby' ? null : {} }) };
+  new Function('line', 'root', 'document', 'addEventListener', 'matchMedia', 'location', 'Date', 'history', 'dealer', 'render', 'stopGame', 'setTimeout', 'clearTimeout', 'PHONES', 'T',
+    'let warn = ""; Object.defineProperty(T, "warn", { get: () => warn });' + page.slice(i, j))(line, {}, { addEventListener: (n, f) => add('doc ' + n, f), hidden: false }, add, () => ({ matches: false }), { origin: 'https://voidtv.net', host: 'voidtv.net' }, { now: () => T.t }, history, dealer, () => did.push('draw'), () => { T.phase = 'lobby'; did.push('stop'); }, (f, ms) => jobs.push({ f, at: T.t + ms }) && jobs.length, (n) => { if (jobs[n - 1]) jobs[n - 1].at = Infinity; }, phones, T);
+  return Object.assign(T, { steps, close: () => fire('pagehide', { persisted: false }), back: () => history.back(), press: (n = 'click') => fire(n, { target: { closest: () => null } }), key: () => fire('keydown', {}), show: () => fire('pageshow', { persisted: true }), pass: (ms) => { T.t += ms; for (const x of jobs) if (x.at <= T.t) { x.at = Infinity; x.f(); } }, where: () => H.at, seen: (w) => did.filter((x) => x === w).length });
+}
+const inHand = (o) => { const t = tabWith(o); t.press(); t.phase = 'play'; return t; };
+
+test('Back during a hand: the first press warns and nothing else happens; the second takes the group along, the hand ended', () => {
+  const t = inHand(); t.back();
+  assert.equal(t.gone, false); assert.match(t.warn, /^Press Back again to leave\. This hand ends\.$/); assert.equal(t.seen('stop'), 0); assert.ok(t.seen('draw') > 0, 'and the warning is drawn'); assert.equal(t.phase, 'play');
+  t.pass(2000); t.back();
+  assert.equal(t.gone, true); assert.deepEqual(t.did.filter((x) => x !== 'draw'), ['stop', 'hand'], 'the hand first, then the group goes on: never the goodbye');
+});
+test('the warning goes by itself, the hand goes on, and Back warns again', () => {
+  const t = inHand(); t.back(); t.pass(4100); assert.equal(t.warn, ''); assert.equal(t.phase, 'play'); assert.equal(t.gone, false);
+  t.back(); assert.match(t.warn, /Press Back again/); assert.equal(t.gone, false); assert.equal(t.seen('stop'), 0);
+  t.pass(3900); t.back(); assert.equal(t.gone, true); assert.deepEqual(t.did.filter((x) => x !== 'draw'), ['stop', 'hand']);
+});
+test('a hundred single presses, each a while apart, never end a hand', () => { const t = inHand(); for (let i = 0; i < 100; i++) { t.back(); t.pass(5000); } assert.equal(t.gone, false); assert.equal(t.seen('stop'), 0); assert.equal(t.steps.length, 2, 'and the tab\'s history does not grow'); });
+test('with no hand on there is nothing to lose: Back goes at once, and the group goes along', () => {
+  for (const phase of ['lobby', 'over']) { const t = tabWith({ phase }); t.press(); t.back(); assert.equal(t.gone, true); assert.equal(t.warn, ''); assert.deepEqual(t.did.filter((x) => x !== 'draw'), ['hand']); }
+});
+test('the step in the tab\'s history is left once, by the first press on the page or the first key, and never by a page nobody touched', () => {
+  const t = tabWith(); assert.equal(t.steps.length, 1); t.press(); t.press(); t.key(); assert.equal(t.steps.length, 2);
+  const k = tabWith(); k.key(); assert.equal(k.steps.length, 2);
+  const u = tabWith(); u.back(); assert.equal(u.gone, true); assert.deepEqual(u.did, ['end'], 'a page nobody touched cannot tell Back from a closed tab: goodbye, as before');
+});
+test('a phones-only table leaves no step and warns of nothing: a touch screen\'s room waits by itself', () => { const t = tabWith({ phones: true }); t.press(); t.phase = 'play'; assert.equal(t.steps.length, 1); });
+test('a tab that cannot hold the group: the second Back is a goodbye, told at once', () => { const t = inHand({ holds: false }); t.back(); t.back(); assert.equal(t.gone, true); assert.deepEqual(t.did.filter((x) => x !== 'draw'), ['stop', 'end']); });
+test('nothing behind this page: the hand ends, the group is still at the table, and Back warns again in the next hand', () => {
+  const t = inHand({ before: 0 }); t.back(); t.back(); assert.equal(t.gone, false); assert.deepEqual(t.did.filter((x) => x !== 'draw'), ['stop']); assert.equal(t.phase, 'lobby'); assert.equal(t.where(), 1, 'back on its step'); assert.equal(t.warn, '');
+  t.pass(6000); t.phase = 'play'; t.back(); assert.match(t.warn, /Press Back again/); t.pass(11000); t.back(); assert.equal(t.seen('hand') + t.seen('end'), 0);
+});
+test('the tab says there is something behind and there is not: after a while a press leaves the step again', () => {
+  const t = inHand({ before: 0, lengthSays: 5 }); t.back(); t.back(); assert.equal(t.gone, false); assert.equal(t.where(), 0); t.pass(10500); t.press(); assert.equal(t.where(), 1); t.phase = 'play'; t.back(); assert.match(t.warn, /Press Back again/); assert.equal(t.gone, false);
+});
+test('a closed tab while the warning is up is still a closed tab', () => { const t = inHand(); t.back(); t.close(); assert.deepEqual(t.did.filter((x) => x !== 'draw'), ['end']); });
+test('two presses so quick that the page is still on its way forward: the group is held, never ended', () => {
+  const t = inHand({ slow: true }); t.back(); assert.equal(t.where(), 0); t.back(); assert.equal(t.gone, true); assert.deepEqual(t.did.filter((x) => x !== 'draw'), ['hand']);
+});
+test('come back to by the tab\'s history: standing on its step it needs no press; standing before it, it leaves a new one', () => {
+  const t = tabWith({ at: { step: 'voidtv-cards-table' }, phase: 'play' }); t.back(); assert.match(t.warn, /Press Back again/); assert.equal(t.gone, false);
+  const u = inHand(); u.back(); u.back(); assert.equal(u.gone, true); u.gone = false; u.show(); u.press(); assert.equal(u.where(), 1, 'a page the browser kept');
+});
+test('the warning is drawn over the table, in gold, and only there', () => {
+  assert.match(page, /if \(problem\) stage\.append\(el\('div', 'problem', problem\)\);\n    else if \(warn\) stage\.append\(el\('div', 'problem warn', warn\)\);/);
+  const css = read('cards', 'table.css'), band = /\.problem\.warn\{background:var\(--gold\);padding:calc\(var\(--u\)\*([\d.]+)\) calc\(var\(--u\)\*2\);font-size:calc\(var\(--u\)\*([\d.]+)\)\}/.exec(css);
+  assert.ok(band, 'gold, and its own height');
+  const tall = 2 * Number(band[1]) + 1.15 * Number(band[2]), turn = Number(/\.turnline\{[^}]*font-size:calc\(var\(--u\)\*([\d.]+)\)/.exec(css)[1]) * 1.15;
+  for (const stage of [56.25, 103.2]) assert.ok(tall > 0.012 * stage + turn, 'it covers the turn line under it: nothing peeks out (seen on the real page, 29 Nov 2026)');
+});
+
 test('there is one listener for leaving, and the words for what happens are there', () => {
   assert.equal(page.split("addEventListener('pagehide'").length, 2); assert.equal(Object.keys(leaving().listeners).sort().join(), 'doc click,pagehide');
   assert.match(page, /coming: COMING/); assert.match(page, /const COMING = 'Bringing the phones over\.'/); assert.match(page, /moved: MOVED/); assert.match(page, /This table is open on another page\. Reload this page to open a new one\./);
