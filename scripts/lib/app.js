@@ -356,6 +356,9 @@ header .sharebtn{margin-left:auto;display:inline-flex;align-items:center;gap:5px
 .support b{color:var(--acc)}.support .sp{flex:1;min-width:240px}.support .acts{display:flex;gap:8px;flex-wrap:wrap}.support a.btn{border:1px solid var(--acc);color:var(--acc);font-weight:600}.support a.btn:last-child{background:var(--gold);border-color:var(--gold);color:#07080c}
 footer a{color:var(--acc)}
 @media(max-width:760px){header .logo .name{font-size:15px}header .mine-link .long{display:none}}
+/* Between a phone and a full window the buttons alone fill one line, so the search box takes its own line under them (H22). */
+@media(min-width:601px) and (max-width:1100px){header{flex-wrap:wrap;gap:8px}header input{order:9;flex:1 0 100%;max-width:none}header .sharebtn+.donate{margin-left:0}}
+@media(min-width:601px) and (max-width:900px){header .donate .long,header .inst .long{display:none}}@media(min-width:601px) and (max-width:820px){header .mine-link .long{display:none}}
 @media(max-width:600px){header{gap:10px;column-gap:6px;row-gap:8px;padding:8px 12px;flex-wrap:wrap}header input{order:9;flex:1 0 100%;max-width:none;padding:7px 12px}header .logo{font-size:19px}header .logo img.mark{width:24px;height:24px;margin-right:6px}header .logo .name{font-size:14px}header .donate{padding:7px 11px;font-size:13px}.sharebtn{padding:6px 10px;font-size:13px}header .donate .long{display:none}header .inst{display:none}header .mine-link{padding:6px 8px;font-size:13px}header .mine-link .long{display:none}}
 header .mine-link{cursor:pointer;color:var(--fg);font-size:14px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}header .mine-link:hover{border-color:var(--acc);color:var(--acc)}
 .btn.on{border-color:var(--acc);color:var(--acc)}.mine{display:contents}.acts.mine-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acts.mine{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
