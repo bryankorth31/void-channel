@@ -216,6 +216,7 @@ reworded). The private sources (chat archive, audit ledgers) stay on B's PC; thi
 | H22 | From 601 to 1100 wide the header has two lines: the buttons, then the search box across the whole second line. No button is cut. Under 901 Install is its arrow and Donate drops "to CASH"; under 821 TV and Mine are their icons; under about 700 the buttons wrap, as on a phone. | "Build A, A, A" (30 Nov), from the pictures | MAIN-05 | tests/narrow-look.test.js | HOLDS | |
 | H23 | Details on a card in a list opens the card across its whole row: the picture on the left, the write-up beside it (under it on a phone). The other cards keep their size and fill the gap. | "Build A, A, A" (30 Nov), from the pictures | MAIN-06 | tests/narrow-look.test.js | HOLDS | |
 | H24 | In the Live TV guide a show name may take two lines in its box, in letters one size smaller. The boxes, and how many fit, are unchanged. | "Build A, A, A" (30 Nov), from the pictures | TV-02 | tests/narrow-look.test.js | HOLDS | |
+| H25 | A Live TV channel that is new next week joins the dial at 6:00 am on each viewer's own Monday, in its place, with no new build. | "All three fixes" (30 Nov) | Void Radio, Christmas and One Night Only were missing on the morning of 30 Nov | tests/tvweek.test.js | HOLDS | |
 
 ## 10. Spots, promos and motion
 

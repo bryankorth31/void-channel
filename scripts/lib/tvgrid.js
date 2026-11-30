@@ -62,7 +62,8 @@ function tvgridFactory() {
   const keyOf = (lib, s) => (lib.key ? lib.key[s] >>> 0 : Math.imul(s + 1, 2654435761) >>> 0);
   // Two weeks in one plan: from week lib.nw on, a channel plays its next-week plan (ch.nx with lib.nx), so every viewer turns to the
   // new lineup at 6:00 am on their own Monday. A channel with no next-week plan keeps this one.
-  function forWeek(ch, lib, w) { return lib.nx && lib.nw != null && w >= lib.nw && ch.nx ? [ch.nx, lib.nx] : [ch, lib]; }
+  // A channel that is new next week (adopt's soon) has only the next-week plan, in whatever week it is asked about.
+  function forWeek(ch, lib, w) { if (ch.nf && lib.nx) return [ch.nx, lib.nx]; return lib.nx && lib.nw != null && w >= lib.nw && ch.nx ? [ch.nx, lib.nx] : [ch, lib]; }
 
   function windows(dow) {
     if (dow !== 6) return DP;
@@ -444,8 +445,22 @@ function tvgridFactory() {
       A.nx = { rt: B.rt, lib: B.lib, ln: B.ln, sp: B.sp, key: B.key, gh: B.gh };
       A.nw = tv.nx.w;
       A.nxn = B.channels.length;
+      // The channels that are new next week, each after the channel it follows there. They wait beside the list (soon) and join it at
+      // each viewer's own Monday 6:00 am (lineupAt), with no build needed (30 Nov 2026: three new channels were missing that morning).
+      const now = {};
+      for (const c of A.channels) now[c.id] = 1;
+      A.soon = [];
+      let prev = null;
+      for (const c of B.channels) { if (!now[c.id]) A.soon.push({ after: prev, ch: Object.assign({}, c, { nx: c, nf: 1 }) }); prev = c.id; }
     }
     return A;
+  }
+  // The channels on the dial at an instant: this week's, and from 6:00 am on the next week's Monday the new ones in their places.
+  function lineupAt(A, at) {
+    if (!A.soon || !A.soon.length || A.nw == null || weekOfDay(dayOf(at)) < A.nw) return A.channels;
+    const out = A.channels.slice();
+    for (const s of A.soon) out.splice(s.after == null ? 0 : out.findIndex((c) => c.id === s.after) + 1, 0, s.ch);
+    return out;
   }
 
   // The airing on the air at an instant (the airings of a day tile it, so there is always one).
@@ -558,7 +573,7 @@ function tvgridFactory() {
     return { ci: ci, t: Math.max(lo, Math.min(hi, t)) };
   }
 
-  return { MIN, DAYMS, DPNAME, SLOT, setOff, dayOf, toAbs, dowOf, weekOfDay, planDay, weekOf, dayAirings, airingAt, chanNow, nextAiring, airingsBetween, daypartOf, epTotal, epCode, epPick, epLen, breakOf, adopt,
+  return { MIN, DAYMS, DPNAME, SLOT, setOff, dayOf, toAbs, dowOf, weekOfDay, planDay, weekOf, dayAirings, airingAt, chanNow, nextAiring, airingsBetween, daypartOf, epTotal, epCode, epPick, epLen, breakOf, adopt, lineupAt,
     localAt, xOf, tOf, blockBox, rowSpan, halfHours, chanGroup, filterChannels, blockHit, focusMove };
 }
 

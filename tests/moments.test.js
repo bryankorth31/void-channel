@@ -279,7 +279,7 @@ test('a moment with a live rule gets its own Live TV channel, last, clean, with 
   assert.deepEqual(channelLists(SHOWS, ['Sitcoms'], new Set(['movie-5']), null, null, [], []).lists, without, 'with no moment channel the lists are the same as today');
   const APP = fs.readFileSync(path.join(REPO, 'scripts', 'lib', 'app.js'), 'utf8');
   assert.ok(APP.includes("function momentChan(id){const c=TV&&TV.find(x=>x.id==='moment-'+id);return c?"), 'no channel in the plan, no button');
-  assert.ok(APP.includes('TV=A.channels.filter(c=>!c.when||(c.when[0]<=day&&day<=c.when[1]))'), 'the page leaves the channel out before its start and after its end, by the viewer\'s own date');
+  assert.ok(APP.includes('TV=L.filter(c=>!c.when||(c.when[0]<=day&&day<=c.when[1]))'), 'the page leaves the channel out before its start and after its end, by the viewer\'s own date');
   assert.ok(APP.includes('<span class="mch" data-m="\'+esc(r.id)+\'">\'+momentChan(r.id)+\'</span>'),'the gold card offers the channel only when it is in the plan');
   assert.ok(APP.includes("onNowHtml();momentChans();"), 'and once Live TV has loaded');
 });

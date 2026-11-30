@@ -106,6 +106,41 @@ test('a frozen channel whose shows have all left the site drops out', () => {
 });
 
 // ---- part 4: two weeks in one plan ----------------------------------------------------------------------------------------------
+test('a channel that is new next week joins at each viewer\'s own Monday 6:00 am, in its place, with no new build', () => {
+  const G = fresh(), w = G.weekOfDay(G.dayOf(MON19));
+  const a = [mk({ slug: 'old-show', eps: 60 })], b = [mk({ slug: 'old-show', eps: 60 }), mk({ slug: 'new-show', eps: 60 })];
+  const slugs = ['old-show', 'new-show'], one = plan(a, true), two = plan([b[1]], false);
+  const chan = (p, id) => Object.assign({}, p.channels[0], { id, name: id });
+  const tv = Object.assign(one, { w, channels: [chan(one, 'a'), chan(one, 'z')] });
+  // next week, laid on the show list [new-show]: first, between and last are new
+  tv.nx = Object.assign(two, { w: w + 1, channels: ['first', 'a', 'between', 'z', 'last'].map((id) => chan(two, id)) });
+  const A = G.adopt(tv, slugs), ids = (ms) => G.lineupAt(A, ms).map((c) => c.id).join();
+  assert.equal(A.channels.length, 2, 'the checks that read this week still read this week');
+  assert.equal(ids(at(2026, 10, 25, 21, 0)), 'a,z', 'Sunday 9 pm');
+  assert.equal(ids(at(2026, 10, 26, 5, 59)), 'a,z', 'Monday 5:59 am');
+  assert.equal(ids(at(2026, 10, 26, 6, 0)), 'first,a,between,z,last', 'Monday 6:00 am');
+  for (const c of G.lineupAt(A, at(2026, 10, 26, 6, 0))) {
+    const air = G.airingsBetween(c, A, at(2026, 10, 26, 6, 0), at(2026, 10, 28, 6, 0));
+    assert.ok(air.length > 10 && air.every((x) => slugs[x.s] === 'new-show'), c.id + ' plays next week\'s plan');
+    for (let i = 1; i < air.length; i++) assert.equal(air[i].st, air[i - 1].en);
+    assert.ok(G.airingAt(c, A, at(2026, 10, 26, 5, 0)), 'asked about the hour before its start, it answers');
+  }
+  const gone = G.adopt(Object.assign({}, tv, { nx: undefined }), slugs);
+  assert.equal(G.lineupAt(gone, at(2026, 10, 26, 6, 0)).length, 2, 'a plan with no next week is used as it is');
+});
+test('the page takes its channels from lineupAt, when the TV is asked for and at every tick of the guide', () => {
+  const APP = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'lib', 'app.js'), 'utf8');
+  const line = APP.match(/^function tvDial\(\).*$/m)[0];
+  const vm = require('node:vm'), ctx = { list: [{ id: 'a' }], TV: null, TVDIAL: -1, TVLIB: {} };
+  ctx.TVG = { lineupAt: () => ctx.list }; vm.createContext(ctx);
+  vm.runInContext(line + ';this.tvDial=tvDial', ctx);
+  assert.equal(ctx.tvDial(), true); assert.equal(ctx.TV.length, 1);
+  assert.equal(ctx.tvDial(), false, 'nothing new, nothing redrawn');
+  ctx.list = [{ id: 'a' }, { id: 'b' }, { id: 'old', when: ['2001-01-01', '2001-01-02'] }];
+  assert.equal(ctx.tvDial(), true); assert.deepEqual(Array.from(ctx.TV, (c) => c.id), ['a', 'b'], 'a channel out of its dates stays off');
+  assert.match(APP, /if\(TV&&TVLIB\)\{tvDial\(\);return TV\}/);
+  assert.match(APP, /if\(tvDial\(\)\)\{gdBuild\(false\);return\}/);
+});
 test('two weeks in one plan: this week until 6:00 am Monday, next week from then, for each viewer on their own clock', () => {
   const G = fresh(), w = G.weekOfDay(G.dayOf(MON19));
   const a = [mk({ slug: 'this-week-show', eps: 60 })], b = [mk({ slug: 'next-week-show', eps: 60 })];

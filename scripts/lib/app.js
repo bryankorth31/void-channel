@@ -1024,7 +1024,8 @@ let TV_TOKEN=0;
 // episodes that failed in the last hour, per channel: the airing gives its place to another episode of the same show, and a dead episode cannot loop (Bryan, 20 Oct 2026)
 const TV_DEAD={};const tvKey=(c,a)=>c.id+':'+a.s+':'+a.se+'x'+a.n;const tvDead=(c,a)=>TV_DEAD[tvKey(c,a)]>Date.now()-36e5;
 // The plan is laid onto this page's own show list by name (TVG.adopt), so a show removed since either file was built drops out instead of breaking the TV (B, 21 Oct 2026).
-async function ensureTV(){if(TV&&TVLIB)return TV;const j=typeof TVJ!=='undefined'?TVJ:await (await fetch(BASE+'data/tv.json')).json();const A=TVG.adopt(j,SHOWS.map(s=>s.slug));TVLIB=A;const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');TV=A.channels.filter(c=>!c.when||(c.when[0]<=day&&day<=c.when[1]));return TV}
+function tvDial(){const L=TVG.lineupAt(TVLIB,Date.now());if(TVDIAL===L.length)return false;TVDIAL=L.length;const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');TV=L.filter(c=>!c.when||(c.when[0]<=day&&day<=c.when[1]));return true}
+let TVDIAL=-1;async function ensureTV(){if(TV&&TVLIB){tvDial();return TV}const j=typeof TVJ!=='undefined'?TVJ:await (await fetch(BASE+'data/tv.json')).json();const A=TVG.adopt(j,SHOWS.map(s=>s.slug));TVLIB=A;TVDIAL=-1;tvDial();return TV}
 const chanNow=(c,at)=>TVG.chanNow(c,TVLIB,at);
 const mmss=(sec)=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?h+'h '+String(m).padStart(2,'0')+'m':m+' min'};
 const kindName={all:'every show',row:'row',collection:'collection',network:'network'};
@@ -1256,7 +1257,7 @@ function gdListHtml(){const L=GD.list,now=Date.now();GD.ci=Math.max(0,Math.min(G
 function gdPick(i){GD.ci=i;GD.card=null;const el=$('gdCard');if(el){el.hidden=true;el.innerHTML=''}const b=$('gdBody');if(b)b.innerHTML=gdListHtml()}
 function gdWatchList(){const c=GD.list[GD.ci];if(c)tune(c.id)}
 function gdTune(id){GD.cur=id;const i=GD.list.findIndex(c=>c.id===id);if(i<0)return;GD.ci=i;if(GD.mode==='list'){const b=$('gdBody');if(b)b.innerHTML=gdListHtml();return}GD.fo={ci:i,t:Date.now()};const S=GD.s,z=GD.z;if(S){const top=i*z.row,Ht=Math.max(z.row,(S.clientHeight||500)-z.head);if(top<S.scrollTop||top+z.row>S.scrollTop+Ht)S.scrollTop=Math.max(0,top-z.row)}gdDraw()}
-function gdTick(){if(!$('gdBody')||state.view!=='tv'){clearInterval(GD.timer);GD.timer=0;return}if(GD.mode==='grid')gdDraw();else if(!GD.card)gdBuild(false)}
+function gdTick(){if(!$('gdBody')||state.view!=='tv'){clearInterval(GD.timer);GD.timer=0;return}if(tvDial()){gdBuild(false);return}if(GD.mode==='grid')gdDraw();else if(!GD.card)gdBuild(false)}
 // LIVE TV ON THE HOME PAGE (B, 25 Oct 2026: the home page opens on a channel already playing). The same player and schedule as /tv,
 // started muted (browsers allow sound only after a tap) on the channel this browser watched last, else The Void; never an 18+ channel.
 // Data saver or reduced motion shows the still swirl and Turn on instead. browse() keeps the section across redraws (it swaps it back).
