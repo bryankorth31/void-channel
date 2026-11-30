@@ -1,6 +1,6 @@
 # Scout — media we are not looking for yet
 
-2026-11-29T08:41 · 0 Archive calls · 2112 leads from 4 sweeps + 25 trusted uploaders · 59 opened
+2026-11-30T08:41 · 60 Archive calls · 2112 leads from 4 sweeps + 25 trusted uploaders · 59 opened
 
 A lead is a group of Archive uploads whose titles read like a series we do not list. "Ep-shaped" counts files of 18–70 minutes in the best upload. Confirmed = TVmaze knows the show. Add a name to scripts/show-list.json (row suggested) and the hunt takes it from there.
 
@@ -58,7 +58,7 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | nba live 97 | 9 | 1/1 | NBA-Live-97-Season-1-Episode-9-Trail-Blazers-vs-SuperSonics | NBA Live 97 - Season 1 Episode 9: Portland Trail Blazers vs  |
 | alvin loves books with microsoft anna | 80 | 0/1 | alvin-loves-books-with-microsoft-anna-season-1-episode-15-the-little-red-fish | Alvin Loves Books! With Microsoft Anna - Season 1, Episode 1 |
 | cmntv symphonic series | 71 | 0/2 | CMNtv_Symphonic_Series_-_The_Royal_Oak_Concert_Band_-_March_3_2019 | CMNtv Symphonic Series - The Royal Oak Concert Band - March  |
-| cmntv summer concert series | 16 | 0/1 | CMNtv_Summer_Concert_Series_Rochester_Symphony_Orchestra_Excerpt_7_-_God_Bless_America | CMNtv Summer Concert Series - Rochester Symphony Orchestra - |
+| cmntv summer concert series | 16 | 0/0 | CMNtv_Summer_Concert_Series_Rochester_Symphony_Orchestra_Excerpt_7_-_God_Bless_America | CMNtv Summer Concert Series - Rochester Symphony Orchestra - |
 | auburn hills downtown music series | 15 | 0/2 | Auburn_Hills_Downtown_Music_Series_-_Jovi_A_Bon_Jovi_Tribute_Band_-_Wanted_Dead_or_Alive | Auburn Hills Downtown Music Series - Jovi, A Bon Jovi Tribut |
 | cmntv concert series | 13 | 0/2 | CMNtv_Concert_Series_-_Rochester_Concert_-_The_Smokin_45s | CMNtv Concert Series - Rochester Concert - The Smokin 45s |
 | las aventuras del mario bros 3 | 13 | 0/4 | LADMB3-112 | Las Aventuras del Mario Bros. 3 Season 1 Episode 12 |
