@@ -33,6 +33,14 @@ test('H16: one prefix and one list; every line says where, which room and why, a
   assert.equal(Array.from(M.kept).filter((e) => /play|pad|cheat/.test(e.key)).length, 0);
 });
 
+test('H16: Trivia\'s seat and nickname are on the list, and the words about what leaves the browser are true of them', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'assets', 'brand', 'memory', 'memory.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(src, /key: 'voidtv:trivia-seat', where: 'local', room: 'trivia', fixed: true/);
+  assert.match(src, /key: 'voidtv:trivia-name', where: 'session', room: 'trivia', fixed: true/);
+  assert.match(src.replace(/\s+/g, ' '), /Nothing here leaves the browser, except a game seat and a nickname, which go only to the room of the game you joined/);
+  const app = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'lib', 'app.js'), 'utf8');
+  assert.match(app, /keeps a random seat number so you can come back to your place\. It goes only to that game\\\\'s room, works for four hours/);
+});
 test('H16: an old name is carried over on the first read and left where it is; a key that is not on the list is not read or written', () => {
   const a = load({ void_nocount: '1', 'va-turn': '41', stray: 'x' });
   assert.equal(a.M.get('voidtv:nocount'), '1');

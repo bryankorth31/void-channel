@@ -2,7 +2,8 @@
    and "Yes, voidtv:" in the Void TV owner chat).
 
    What a room keeps in the visitor's browser goes through here: one prefix (voidtv:), and one list, KEPT below, of what is kept,
-   where, by which room and why. A key that is not on the list is not read and not written. Nothing here leaves the browser, and
+   where, by which room and why. A key that is not on the list is not read and not written. Nothing here leaves the browser,
+   except a game seat and a nickname, which go only to the room of the game you joined, and
    nothing here identifies a person (DECISIONS V1: no accounts, no identifier).
 
    A browser keeps a separate store for each address, so this block shares memory between the rooms on one address only
@@ -31,6 +32,9 @@
     { key: 'voidtv:install-x', where: 'local', room: 'ondemand', was: 'void_inst_x', why: 'That you closed the "Install" bar, so it stays closed.' },
     { key: 'voidtv-remote-room', where: 'session', room: 'remote', fixed: true, why: 'The phone remote room this screen is in, kept until the tab closes. The phone remote reads it by this name.' },
     { key: 'voidtv-party', where: 'session', room: 'remote', fixed: true, why: 'That this screen is in a watch party, kept until the tab closes.' },
+    // Trivia Night's phone page
+    { key: 'voidtv:trivia-seat', where: 'local', room: 'trivia', fixed: true, why: 'A random seat number for the game you joined, so you can come back to your place. It goes only to that game\'s room and works for four hours.' },
+    { key: 'voidtv:trivia-name', where: 'session', room: 'trivia', fixed: true, why: 'The nickname you gave in this game, kept until the tab closes. It goes only to that game\'s room.' },
     // the menu every room shares
     { key: 'voidtv:menu-turn', where: 'local', room: 'menu', was: 'va-turn', why: 'A count of pages opened, so the small card for another room is not the same one every time.' }
   ];
