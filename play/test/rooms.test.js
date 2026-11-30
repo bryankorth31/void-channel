@@ -408,7 +408,7 @@ test('the Worker tells the phones when a screen never comes back, in every kind 
 });
 
 test('a screen back before its dead line is noticed takes the room (pad, trivia); the late close of the old line harms nothing', async () => {
-  assert.deepEqual(R.REPLACES, ['pad', 'trivia'], 'only kinds where two screens cannot trade the room');
+  assert.deepEqual(R.REPLACES, ['pad', 'trivia', 'cards'], 'only kinds where two screens cannot trade the room');
   // What makes trivia safe: its screen asks again on 4411, but a copied tab has no key to ask with.
   const trivia = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'trivia', 'src', 'host.js'), 'utf8');
   for (const line of trivia.split('\n')) if (/(session|local)Storage/.test(line)) assert.doesNotMatch(line, /room\.key/, 'the trivia screen stores its room key: it must stop on 4411 first');

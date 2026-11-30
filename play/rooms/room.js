@@ -40,7 +40,8 @@
   // screen that keeps its key there must not ask again when closed with 4411: PLAY's shelf and game page do not (run, 28 Nov
   // 2026). Trivia's screen DOES ask again, and is safe only while it keeps its key in the page's memory: it must stop on 4411
   // before it ever stores the key. The remote's screen stores its key and asks again, so it is not here.
-  const REPLACES = ['pad', 'trivia'];
+  // Cards' table stops and forgets its key when closed with 4411, so it is here (Bryan, 29 Nov 2026: "Yes, both").
+  const REPLACES = ['pad', 'trivia', 'cards'];
   // One band (Bryan, 29 Nov 2026: "One band", "Yes, build it"; play/src/band.js): a screen that takes its room back as another
   // of these kinds moves the room there, and every phone is told. No other kind can become one of these, or one of these
   // another kind: Kids' talk rooms, lessons and the remote never move.
