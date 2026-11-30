@@ -98,10 +98,25 @@ test('PLAY\'s pages load the band before what uses it, and the pad goes with the
 
 // ---- PLAY's screen and its line ----
 const PH = require('../src/phones.js');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// The screen's timers run on a clock the test moves by hand. They used to race real waits of a few milliseconds, and lost whenever the
+// PC was busy (the Trivia Night owner, 29 Nov 2026): a slow machine is no answer about the code. After each millisecond everything
+// that is ready to run is run, however long that really takes.
+const REAL = { set: global.setTimeout, clear: global.clearTimeout };
+const hand = { t: 0, n: 0, due: new Map() };
+const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
+async function sleep(ms) {
+  await settle();
+  for (const end = hand.t + ms; hand.t < end;) {
+    hand.t++;
+    for (;;) { const next = [...hand.due].filter(([, d]) => d.at <= hand.t).sort((a, b) => a[1].at - b[1].at || a[0] - b[0])[0]; if (!next) break; hand.due.delete(next[0]); next[1].f(); await settle(); }
+  }
+}
+// A promise that needs the clock to move before it is kept.
+async function soon(p) { let done = false; const mark = () => { done = true; }; p.then(mark, mark); for (let i = 0; i < 2000 && !done; i++) await sleep(1); assert.ok(done, 'nothing came of it in two seconds of the hand clock'); return p; }
 async function screen(opts, f) {
   const was = { ws: global.WebSocket, loc: global.location, ss: global.sessionStorage }, store = {}, socks = [], lost = [];
   let t = 0, answer = (s) => s.room();
+  hand.due.clear(); global.setTimeout = (f, ms) => { hand.due.set(++hand.n, { f, at: hand.t + Math.max(1, ms || 0) }); return hand.n; }; global.clearTimeout = (n) => { hand.due.delete(n); };
   global.sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } };
   global.location = { protocol: 'https:', host: 'voidtv.net' };
   global.WebSocket = class { constructor(u) { this.url = u; this.readyState = 1; this.sent = []; socks.push(this); setImmediate(() => answer(this)); }
@@ -109,7 +124,7 @@ async function screen(opts, f) {
     say(m) { if (this.onmessage) this.onmessage({ data: JSON.stringify(m) }); } room(kind) { this.say({ type: 'room', code: 'KX7P', kind: kind || 'pad', join: 'j', key: KEY, back: /key=/.test(this.url) }); }
     end(code) { this.readyState = 3; if (this.onclose) this.onclose({ code }); } };
   const p = PH.create(Object.assign({ now: () => t, againMs: 2, reclaimMs: 1, answerMs: 6, lookup: async () => true, lost: (how) => lost.push(how) }, opts));
-  try { await f({ p, socks, lost, store, last: () => socks.at(-1), answer: (g) => { answer = g; }, pass: (ms) => { t += ms; } }); } finally { p.close(); global.WebSocket = was.ws; global.location = was.loc; global.sessionStorage = was.ss; }
+  try { await f({ p, socks, lost, store, last: () => socks.at(-1), answer: (g) => { answer = g; }, pass: (ms) => { t += ms; } }); } finally { p.close(); global.setTimeout = REAL.set; global.clearTimeout = REAL.clear; hand.due.clear(); global.WebSocket = was.ws; global.location = was.loc; global.sessionStorage = was.ss; }
 }
 test('a dropped line: the screen asks for the same room until it has it, and its phones are back', async () => {
   await screen({}, async (w) => {
@@ -140,7 +155,7 @@ test('a relay that does not know the band gives another kind\'s room back unchan
   await screen({}, async (w) => {
     w.store[B.KEY] = JSON.stringify({ code: 'KX7P', key: KEY }); let n = 0; w.answer((s) => s.room(++n === 1 ? 'trivia' : 'pad'));
     const first = w.p.open(true); await sleep(30); assert.deepEqual(w.socks[0].sent, [], 'left waiting, not ended'); assert.ok(w.socks[0].closed);
-    await first; assert.ok(!w.socks[0].onmessage);
+    await soon(first); assert.ok(!w.socks[0].onmessage);
   });
 });
 test('a line that died without a word: asked on return, dropped when not answered, and the room taken back; an older relay is never judged', async () => {
@@ -206,7 +221,7 @@ test('the button pressed while the line is down waits for the room being got bac
     w.last().end(1006); await sleep(8); assert.ok(w.p.retrying);
     let got = null, err = null; const a = w.p.open().then((r) => { got = r; }, (e) => { err = e; }), b = w.p.open(); await sleep(15);
     assert.deepEqual([got, err], [null, null], 'no error, it waits'); assert.equal(await w.p.open(true), null, 'a page that only resumes is not held up');
-    up = true; await a; assert.equal(got.code, 'KX7P'); assert.equal((await b).code, 'KX7P'); assert.ok(!w.p.retrying); assert.deepEqual(shown, ['KX7P', 'KX7P']);
+    up = true; await soon(a); assert.equal(got.code, 'KX7P'); assert.equal((await soon(b)).code, 'KX7P'); assert.ok(!w.p.retrying); assert.deepEqual(shown, ['KX7P', 'KX7P']);
     const before = w.socks.length; await w.p.open(); assert.equal(w.socks.length, before, 'and there is one line, not two');
     assert.ok(w.socks.slice(1).every((s) => s.url.includes('&key=')), 'nothing opened another room meanwhile');
   });
@@ -214,10 +229,10 @@ test('the button pressed while the line is down waits for the room being got bac
   let is = null;
   await screen({ lookup: async () => { if (is === null) throw new Error('offline'); return is; } }, async (w) => {
     await w.p.open(); w.answer((s) => (/key=/.test(s.url) ? s.end(1006) : s.room())); w.last().end(1006); await sleep(8);
-    const a = w.p.open(); is = false; assert.equal((await a).code, 'KX7P'); assert.deepEqual(w.lost, ['ended']); assert.ok(!w.last().url.includes('key=')); assert.ok(!w.p.retrying);
+    const a = w.p.open(); is = false; assert.equal((await soon(a)).code, 'KX7P'); assert.deepEqual(w.lost, ['ended']); assert.ok(!w.last().url.includes('key=')); assert.ok(!w.p.retrying);
   });
   // Leaving the page while it waits: nothing is asked for again, and coming back asks afresh.
-  await screen({}, async (w) => { await w.p.open(); w.answer((s) => s.end(1006)); w.last().end(1006); await sleep(8); w.p.close(); const n = w.socks.length; await sleep(20); assert.equal(w.socks.length, n); assert.ok(!w.p.retrying); w.answer((s) => s.room()); assert.equal((await w.p.open(true)).code, 'KX7P'); });
+  await screen({}, async (w) => { await w.p.open(); w.answer((s) => s.end(1006)); w.last().end(1006); await sleep(8); w.p.close(); const n = w.socks.length; await sleep(20); assert.equal(w.socks.length, n); assert.ok(!w.p.retrying); w.answer((s) => s.room()); assert.equal((await soon(w.p.open(true))).code, 'KX7P'); });
   // Asked while it is being asked for: no second asking beside the first.
   await screen({ againMs: 40 }, async (w) => { await w.p.open(); w.answer((s) => s.end(1006)); w.last().end(1006); await sleep(8); const n = w.socks.length; for (let i = 0; i < 5; i++) w.p.sense(); await sleep(8); assert.equal(w.socks.length, n); });
 });
