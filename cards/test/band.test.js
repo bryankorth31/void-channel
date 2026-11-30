@@ -309,6 +309,33 @@ test('a copied tab brings the same group over at the same moment: one of them ge
   const n = t.urls.length + u.urls.length; for (let i = 0; i < 5; i++) { t.line.check(); u.line.check(); await nap(40); } assert.equal(t.urls.length + u.urls.length, n); assert.equal(R.only.code, g.code);
 })));
 
+// A page that wakes can see that its line is closed before it is told why (found by the Trivia Night owner, 30 Nov 2026; the PLAY lead passed it
+// on). Asking for the room again at once would lose the reason, and 4411 with it, and take the room back from the page that has it.
+function woken() {
+  const W = { socks: [], jobs: [], states: [], keeps: [], t: 0, k: { code: 'KX7P', key: 'k'.repeat(32) } };
+  const line = W.line = S.tableLine({ socket: (u) => { const s = { u, readyState: 1, sent: [], send: (x) => s.sent.push(x), close() { s.closed = true; } }; W.socks.push(s); return s; }, here: async () => true,
+    schedule: (fn, ms) => W.jobs.push({ fn, at: W.t + ms }), cancel: (n) => { if (W.jobs[n - 1]) W.jobs[n - 1].at = Infinity; }, now: () => W.t,
+    band: { kept: () => (W.keeps.length && W.keeps[W.keeps.length - 1]) || null, keep: (k) => W.keeps.push(k), ask: () => '&code=KX7P&key=k&n=2' }, room() {}, message() {}, state: (s) => W.states.push(s) });
+  W.pass = (ms) => { W.t += ms; for (const j of W.jobs) if (j.at <= W.t) { const f = j.fn; j.at = Infinity; f(); } };
+  line.open(); W.socks[0].onmessage({ data: JSON.stringify(Object.assign({ type: 'room', kind: 'cards' }, W.k)) });
+  W.wake = (state = 3) => { W.socks[0].readyState = state; line.check(); };
+  W.told = (code) => { if (W.socks[0].onclose) W.socks[0].onclose({ code }); };
+  return W;
+}
+test('a page that wakes and sees its line closed waits for the reason: told 4411, it stops, forgets the key and asks for nothing', () => {
+  for (const state of [2, 3]) { const w = woken(); w.wake(state); w.told(4411); w.pass(60000); assert.deepEqual(w.states, ['on', 'moved']); assert.equal(w.socks.length, 1, 'no new line'); assert.equal(w.keeps[w.keeps.length - 1], null); }
+});
+test('asked three ways at once, as a page shown again asks, it still hears the reason', () => { const w = woken(); w.wake(); w.line.check(); w.line.check(); w.told(4411); w.pass(60000); assert.deepEqual(w.states, ['on', 'moved']); assert.equal(w.socks.length, 1); });
+test('asked while a question is still out, it still hears the reason', () => { const w = woken(); w.line.check(); assert.equal(w.socks[0].sent.length, 1); w.wake(); w.pass(2000); w.told(4411); assert.deepEqual(w.states, ['on', 'moved']); assert.equal(w.socks.length, 1); });
+test("it slept with a question out, and its time is up before it is told why: the reason is still heard", () => { const w = woken(); w.line.check(); w.socks[0].readyState = 3; w.pass(4100); assert.deepEqual(w.states, ['on']); w.told(4411); w.pass(60000); assert.deepEqual(w.states, ['on', 'moved']); assert.equal(w.socks.length, 1); });
+test('a line that is open and does not answer is let go at once, as before', () => { const w = woken(); w.line.check(); w.pass(4100); assert.deepEqual(w.states, ['on', 'away']); assert.equal(w.socks.length, 2); assert.ok(w.socks[0].closed); });
+test('told any other reason, it asks for the room back as before', () => { const w = woken(); w.wake(); w.told(1006); assert.deepEqual(w.states, ['on', 'away']); assert.equal(w.socks.length, 2); });
+test('never told, it does not wait for ever: three seconds, and asking again does not make them longer', () => {
+  const w = woken(); w.wake(); w.pass(1500); w.line.check(); assert.deepEqual(w.states, ['on']); w.pass(1400); w.line.check(); assert.equal(w.socks.length, 1); w.pass(200); assert.deepEqual(w.states, ['on', 'away']); assert.equal(w.socks.length, 2);
+});
+test('while it waits for the reason nothing is sent', () => { const w = woken(); w.wake(); const n = w.socks[0].sent.length; w.line.send('all', { type: 'c-table' }); w.line.check(); assert.equal(w.socks[0].sent.length, n); });
+test('a page that goes while it waits hands on quietly and asks for nothing after', () => { const w = woken(); w.wake(); w.line.handOn(); w.pass(60000); assert.equal(w.socks.length, 1); assert.deepEqual(w.states, ['on']); });
+
 // ---------- the question whether the line is alive ----------
 test('a room that was locked in another game stays locked: the table asks its line with a ping, never with the lock', () => relay(async (R) => {
   const s = tab(), g = await group(R, s, 'trivia', ['Ann']); g.scr.ws.send(JSON.stringify({ relay: 'lock', on: true })); await until(() => g.scr.ws.got.some((m) => m.type === 'locked'), 'locked'); g.scr.ws.close(); await until(() => R.only.waiting, 'waits');

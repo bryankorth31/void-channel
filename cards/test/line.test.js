@@ -188,11 +188,11 @@ test('the answer to the table\'s question goes no further: it is nothing to the 
   assert.deepEqual(heard, []);
 });
 
-test('a closing line whose close is never heard is not waited for', async () => {
+test('a closing line whose close is never heard is waited for three seconds and no more', async () => {
   const { w } = await dealt();
   w.host().close(); await w.pass(10);
   assert.deepEqual(w.log.states, ['on'], 'the page has not been told');
-  w.line.check(); await w.pass(50);
+  w.line.check(); await w.pass(2900); assert.deepEqual(w.log.states, ['on']); await w.pass(200);
   assert.deepEqual(w.log.states, ['on', 'away', 'on']);
 });
 

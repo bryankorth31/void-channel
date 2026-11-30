@@ -176,7 +176,7 @@
   //    may have given a player's seat to a stranger, so a hand goes out again only to a phone that says who it is (c-hi).
   // 2. A refusal (4404) is not yet the end: the relay gives the same one for a room that is gone and for a room whose old line
   //    it still thinks is alive. The table asks whether the room is there, and stops only on a plain no.
-  // 3. Nothing waits to hear its own close: the live relay was seen to leave one unanswered.
+  // 3. Nothing waits long to hear its own close: the live relay was seen to leave one unanswered.
   // 4. Replaced (4411) means another page has the room, so this table stops, says so and forgets the key, or the two would take it
   //    from each other for ever (Bryan, 29 Nov 2026: "Yes, build it", then "Hold for one band"). A try of its own that was given up
   //    and lands late is not that: every try has a number, and the relay turns away one that is behind (play/src/band.js).
@@ -186,9 +186,9 @@
   // o: { socket(path), here(code) -> true, false or null for no answer, schedule, cancel, now, band, room(m), message(m), state(s), lock() }.
   // The states: 'coming' (bringing the tab's group over), 'on', 'away' (asking for the room back), 'lost' (the room is gone), 'moved'
   // (another page has it), 'never' (it did not open); 'held' (handed on) and 'ended' (goodbye said) are the page's going, not shown.
-  const LINE = { every: 2000, dial: 8000, answer: 4000, coming: 60 * 1000, replaced: 4411 };
+  const LINE = { every: 2000, dial: 8000, answer: 4000, coming: 60 * 1000, reason: 3000, replaced: 4411 };
   function tableLine(o) {
-    let ws = null, code = null, key = null, state = 'opening', timer = 0, asked = 0, until = 0, locked = false;   // asked: answers still owed to check()
+    let ws = null, code = null, key = null, state = 'opening', timer = 0, asked = 0, until = 0, locked = false, closing = null;   // closing: the line whose reason is waited for; asked: answers still owed to check()
     const seats = new Set(), band = o.band || null, now = o.now || (() => Date.now());
     // Is the room this table's line is for the one the tab keeps? Only then can another page here take it on, and only then is it ours to forget.
     const holds = () => { const k = band ? band.kept() : null; return !!(k && key && k.code === code && k.key === key); };
@@ -245,6 +245,14 @@
       set('away');
       dial();
     }
+    // The line says nothing. A page that wakes can see it closed before it is told why, so a closed one is given three seconds for its
+    // reason and no more: without it 4411 is lost, and this table takes the room back from the page that has it (found by the Trivia
+    // Night owner, 30 Nov 2026). An open one is let go.
+    function silent() {
+      if (ws && ws.readyState !== 1 && closing !== ws) { closing = ws; arm(silent, LINE.reason); return; }
+      letGo();
+      dropped();
+    }
     // A try that did not get the room.
     function failed(why) {
       if (state === 'opening') { set('never'); return; }
@@ -280,10 +288,11 @@
         if (state === 'ended' || state === 'held') { set('lost'); return; }
         if (state === 'away' || state === 'coming') { if (!ws) dial(); return; }
         if (state !== 'on') return;
-        if (!ws || ws.readyState !== 1) { letGo(); dropped(); return; }
+        if (!ws) { dropped(); return; }
+        if (ws.readyState !== 1) { if (closing !== ws) silent(); return; }
         asked++;
         ws.send(JSON.stringify({ relay: 'ping' }));
-        arm(() => { letGo(); dropped(); }, LINE.answer);
+        arm(silent, LINE.answer);
       },
       // The group goes on with the screen: the line is closed without a goodbye, the relay holds the room for the tab's next page, and
       // the key stays in the tab. This page keeps no line open behind its back, and knows nobody's seat from here on.
