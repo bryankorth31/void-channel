@@ -178,8 +178,8 @@ test('index.html loads the scripts in the order the page needs', () => {
   // The engine first, then every game there is a rule file for (a new game is one more line), then the rules card, the
   // practice hand, the motion, the phone page and the page's own script.
   const games = require('fs').readdirSync(require('path').join(__dirname, '..', 'games')).filter((f) => f.endsWith('.js')).map((f) => '/cards/games/' + f);
-  assert.deepEqual(src.slice(0, 6), ['/play/src/qr.js', '/trivia/src/words.js', '/cards/src/cards.js', '/cards/src/table.js', '/cards/src/dealer.js', '/cards/src/face.js']);
-  assert.deepEqual(src.slice(6, -5).slice().sort(), games.slice().sort(), 'every game in cards/games is loaded by the table page, and nothing else');
+  assert.deepEqual(src.slice(0, 7), ['/play/src/qr.js', '/trivia/src/words.js', '/play/src/band.js', '/cards/src/cards.js', '/cards/src/table.js', '/cards/src/dealer.js', '/cards/src/face.js']);
+  assert.deepEqual(src.slice(7, -5).slice().sort(), games.slice().sort(), 'every game in cards/games is loaded by the table page, and nothing else');
   assert.deepEqual(src.slice(-5), ['/cards/src/rules.js', '/cards/src/practice.js', '/cards/src/motion.js', '/cards/src/phone.js', '/cards/src/screen.js']);
   const css = [...html.matchAll(/<link[^>]*\shref="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(css, ['/cards/cards.css', '/cards/table.css', '/cards/phone.css']);
@@ -228,8 +228,8 @@ test('hand.html loads the card blocks, the rules card and every game before the 
   const html = read('cards', 'hand.html');
   const src = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
   const games = require('fs').readdirSync(require('path').join(__dirname, '..', 'games')).filter((f) => f.endsWith('.js')).map((f) => '/cards/games/' + f);
-  assert.deepEqual(src.slice(0, 3), ['/cards/src/cards.js', '/cards/src/face.js', '/cards/src/rules.js']);
-  assert.deepEqual(src.slice(3, -2).slice().sort(), games.slice().sort(), 'every game in cards/games is loaded by the phone page too, for its rules card and tips');
+  assert.deepEqual(src.slice(0, 4), ['/play/src/band.js', '/cards/src/cards.js', '/cards/src/face.js', '/cards/src/rules.js']);
+  assert.deepEqual(src.slice(4, -2).slice().sort(), games.slice().sort(), 'every game in cards/games is loaded by the phone page too, for its rules card and tips');
   // The table page's script, for its pure part only (the Table button of a phones-only table draws with it), then the phone's own.
   assert.deepEqual(src.slice(-2), ['/cards/src/screen.js', '/cards/src/hand.js']);
   assert.ok(!/\son[a-z]+\s*=/i.test(html), 'no inline event handlers');

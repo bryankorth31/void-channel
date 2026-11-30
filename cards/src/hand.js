@@ -43,8 +43,8 @@
     let r = null;
     try { r = JSON.parse(storageText); } catch (e) { r = null; }
     const ok = r && typeof r === 'object' && r.room === room && typeof r.key === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(r.key);
-    if (ok) return { room, key: r.key, order: Array.isArray(r.order) ? r.order.filter((c) => typeof c === 'string') : [] };
-    return { room, key: makeKey(), order: [] };
+    if (ok) return { room, key: r.key, order: Array.isArray(r.order) ? r.order.filter((c) => typeof c === 'string') : [], name: typeof r.name === 'string' && r.name.length <= 16 ? r.name : '' };
+    return { room, key: makeKey(), order: [], name: '' };
   }
   // A tap on a card: unselect it if it is picked; else pick it. With room for one the pick moves; with more, up to max.
   function nextSelection(selected, card, max) {
@@ -248,8 +248,11 @@
 
   function onMessage(m) {
     if (!m || typeof m.type !== 'string') return;
-    if (greets(m.type)) { if (m.type === 'hello') tries = 0; blocker = null; const hi = { type: 'c-hi', key: rec.key }; if (myName) hi.name = myName; send(hi); render(); return; }
-    if (m.type === 'host-away') { blocker = { h: 'One moment', p: "The table's connection dropped. One moment.", link: false }; render(); return; }
+    // The screen went on to another room and the group goes with it (Bryan, 29 Nov 2026: "One band"; play/src/band.js). A phone that
+    // slept through the move hears the room's kind as it comes back. Not the host's own hand in the table's frame: that goes with its page.
+    if (!inFrame && (m.type === 'moved' || m.type === 'hello')) { const go = root.VoidBand && root.VoidBand.next(m.kind, 'cards', code); if (go) { ended = true; location.replace(go); return; } }
+    if (greets(m.type)) { if (m.type === 'hello') tries = 0; blocker = null; const hi = { type: 'c-hi', key: rec.key }; const say = myName || rec.name; if (say) hi.name = say; send(hi); render(); return; }
+    if (m.type === 'host-away') { blocker = { h: 'One moment', p: 'The table stepped away. Stay here a moment.', link: false }; render(); return; }
     if (m.type === 'host-gone') { ended = true; blocker = { h: 'The table closed', p: 'The table closed. Scan the new code to play again.', link: true }; render(); return; }
     if (m.type === 'c-moved') {
       ended = true;
@@ -259,6 +262,8 @@
     }
     if (m.type === 'c-you') {
       you = m;
+      // The name the table took is kept with this phone's key, so a group that goes to another game and comes back is not nameless.
+      if (m.named && typeof m.name === 'string') { rec.name = m.name.slice(0, 16); saveRecord(); }
       if (m.refused) { $('name-err').textContent = 'That name cannot go on the table. Try another, or just play.'; askName = true; }
       // Asked until it is answered (a reload before that asks again), and only in the lobby: a phone coming back in the middle of a game goes straight to its
       // hand, and the question does not come up again between games (found in the browser, 22 Nov 2026).
@@ -620,12 +625,12 @@
   // A way back to voidtv.net from every screen (Bryan's rule: a visible way back on every page; 24 Nov 2026: "on mobile umm Caitlin
   // was unable to back out of the card game and go back to void TV"). The game screen's wordmark is the link; the other screens get a
   // small one at the top. While a game is on it asks first, and the host of a phones-only table (this page in the table's frame) is
-  // told the table closes for everyone.
+  // told the game stops for everyone.
   const inFrame = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
   function goHome(e) {
     const playing = !!(roster && roster.phase === 'play' && meSeat() !== null);
     if (!playing && !inFrame) return;
-    const words = inFrame ? 'Leave and go to voidtv.net? You are the host, so the table closes for everyone.' : 'Leave the game and go to voidtv.net?';
+    const words = inFrame ? 'Leave and go to voidtv.net? You are the host, so the game stops for everyone.' : 'Leave the game and go to voidtv.net?';
     if (!confirm(words)) { e.preventDefault(); return; }
     if (inFrame) { try { window.parent.VoidTableLeave(); } catch (x) { /* the table page is not this one's parent */ } }
   }

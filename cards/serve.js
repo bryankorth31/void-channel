@@ -14,7 +14,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 // Pages by their address, as voidtv.net will serve them, and the few files of other areas the card pages load as they
 // are: PLAY's join page and QR maker, Trivia's name filter, the brand's pictures.
 const PAGES = { '/cards/': 'cards/index.html', '/cards': 'cards/index.html', '/cards/hand': 'cards/hand.html', '/join': 'play/join.html',
-  '/play/src/qr.js': 'play/src/qr.js', '/trivia/src/words.js': 'trivia/src/words.js' };
+  '/play/src/qr.js': 'play/src/qr.js', '/play/src/band.js': 'play/src/band.js', '/trivia/src/words.js': 'trivia/src/words.js' };
 const OPEN = ['/cards/src/', '/cards/games/', '/cards/art/', '/assets/brand/'];
 
 function start(ports, host) {

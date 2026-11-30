@@ -48,10 +48,10 @@ test('indexAt: the card under a point, kept inside the hand', () => {
 test('keyRecord: the same room keeps its key and order; a new room or rubbish starts again', () => {
   const made = () => 'k'.repeat(32);
   const text = JSON.stringify({ room: 'ABCD', key: 'a'.repeat(32), order: ['QS', 'TH'] });
-  assert.deepEqual(H.keyRecord(text, 'ABCD', made), { room: 'ABCD', key: 'a'.repeat(32), order: ['QS', 'TH'] });
-  assert.deepEqual(H.keyRecord(text, 'WXYZ', made), { room: 'WXYZ', key: made(), order: [] });
-  assert.deepEqual(H.keyRecord('not json', 'ABCD', made), { room: 'ABCD', key: made(), order: [] });
-  assert.deepEqual(H.keyRecord(null, 'ABCD', made), { room: 'ABCD', key: made(), order: [] });
+  assert.deepEqual(H.keyRecord(text, 'ABCD', made), { room: 'ABCD', key: 'a'.repeat(32), order: ['QS', 'TH'], name: '' });
+  assert.deepEqual(H.keyRecord(text, 'WXYZ', made), { room: 'WXYZ', key: made(), order: [], name: '' });
+  assert.deepEqual(H.keyRecord('not json', 'ABCD', made), { room: 'ABCD', key: made(), order: [], name: '' });
+  assert.deepEqual(H.keyRecord(null, 'ABCD', made), { room: 'ABCD', key: made(), order: [], name: '' });
   assert.deepEqual(H.keyRecord('{"room":"ABCD","key":"x"}', 'ABCD', made).order, [], 'a short key is not ours');
   const odd = JSON.stringify({ room: 'ABCD', key: 'b'.repeat(32), order: 'QS' });
   assert.deepEqual(H.keyRecord(odd, 'ABCD', made).order, []);
@@ -237,11 +237,11 @@ test('the page builds every bar button from barItems and sends every move throug
 
 // W3 of the walk of 29 Nov 2026 (Bryan: "fix the three small faults"): a phone that reloaded before it answered was never asked again and
 // stayed "Player 2". The question counts as asked only once it is answered: a name the table took, or Just play.
-// W6 of the 29 Nov walk: "reloading" was said of a table that had left, and it is said of a line that dropped, so the words are ones that are
-// true of both.
-test('a table whose line dropped is told of as that, never as a page that is reloading', () => {
+// W6 of the 29 Nov walk: "reloading" was said of a table that had left. The words are true of a line that dropped, of a host who went to
+// Messages, and of a screen that is on its way to another game.
+test('a table that stepped away is told of as that, never as a page that is reloading', () => {
   const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'hand.js'), 'utf8');
-  assert.match(js, /m\.type === 'host-away'[^\n]*The table's connection dropped\. One moment\./);
+  assert.match(js, /m\.type === 'host-away'[^\n]*The table stepped away\. Stay here a moment\./);
   assert.ok(!/reloading/.test(js));
 });
 

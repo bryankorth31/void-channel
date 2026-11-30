@@ -170,7 +170,7 @@ test('a message that was waiting since before the phone slept is not taken for a
   // Asked three times at once (a page shown again says so three ways), an old answer to one of them is not enough.
   const s2 = w.host(), old2 = w.silence(), was = moved();
   w.line.check(); w.line.check(); w.line.check();
-  s2.onmessage({ data: JSON.stringify({ type: 'locked', on: false }) });
+  s2.onmessage({ data: JSON.stringify({ type: 'pong' }) });
   assert.equal(moved(), was);
   await w.pass(4500);
   assert.equal(w.log.states.slice(-1)[0], 'away');
@@ -184,7 +184,7 @@ test('the answer to the table\'s question goes no further: it is nothing to the 
   let s = null;
   const line = S.tableLine({ socket: () => (s = { readyState: 1, send() {}, close() {} }), here: async () => true, schedule: () => 1, cancel() {}, room() {}, message: (m) => heard.push(m), state() {} });
   line.open(); s.onmessage({ data: JSON.stringify({ type: 'room', code: 'KX7P', key: 'k'.repeat(32) }) });
-  line.check(); s.onmessage({ data: JSON.stringify({ type: 'locked', on: false }) });
+  line.check(); s.onmessage({ data: JSON.stringify({ type: 'pong' }) }); s.onmessage({ data: JSON.stringify({ type: 'locked', on: true }) });
   assert.deepEqual(heard, []);
 });
 
@@ -289,17 +289,11 @@ test('a table that has no room says goodbye to nobody', async () => {
   line.open(); await new Promise((r) => setTimeout(r, 5)); line.end(); line.end(); assert.deepEqual(s, []);
 });
 
-test('the page says goodbye when it leaves by a link, and when a TV or a computer closes it; a phone that may only be switching apps does not', () => {
+// How the page leaves, by every way there is, is in band.test.js, where those lines are run.
+test('the host leaves from the hand in the frame: the table page is told, after they have said yes', () => {
   const js = read('src', 'screen.js'), hand = read('src', 'hand.js');
-  const hide = /addEventListener\('pagehide', \(e\) => \{([^\n]*)\}\);/.exec(js);
-  assert.ok(hide, 'one pagehide listener');
-  assert.match(hide[1], /!e\.persisted/); assert.match(hide[1], /pointer: coarse/); assert.match(hide[1], /line\.end\(\)/);
-  assert.equal(js.split("addEventListener('pagehide'").length, 2);
-  const click = /document\.addEventListener\('click', \(e\) => \{([\s\S]*?)\n  \}\);/.exec(js);
-  assert.ok(click && /e\.defaultPrevented/.test(click[1]) && /closest\('a\[href\]'\)/.test(click[1]) && /line\.end\(\)/.test(click[1]), 'a link that leaves, after its own question is answered');
-  assert.match(click[1], /'_self' && a\.target !== '_top'/, 'not one that opens another tab, as Donate does'); assert.match(click[1], /startsWith\('#'\)/);
   assert.match(js, /root\.VoidTableLeave = \(\) => \{[^\n]*line\.end\(\)/);
-  assert.match(hand, /if \(!confirm\(words\)\) \{ e\.preventDefault\(\); return; \}\n    if \(inFrame\) \{ try \{ window\.parent\.VoidTableLeave\(\); \} catch \(x\)/, 'the host leaves from the hand in the frame: the table page is told, after they have said yes');
+  assert.match(hand, /if \(!confirm\(words\)\) \{ e\.preventDefault\(\); return; \}\n    if \(inFrame\) \{ try \{ window\.parent\.VoidTableLeave\(\); \} catch \(x\)/);
 });
 
 test('over real sockets: the table\'s connection is cut from outside, it takes its room back, and both phones hold their own cards', async () => {

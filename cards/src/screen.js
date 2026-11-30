@@ -177,12 +177,22 @@
   // 2. A refusal (4404) is not yet the end: the relay gives the same one for a room that is gone and for a room whose old line
   //    it still thinks is alive. The table asks whether the room is there, and stops only on a plain no.
   // 3. Nothing waits to hear its own close: the live relay was seen to leave one unanswered.
-  // o: { socket(path), here(code) -> true, false or null for no answer, schedule, cancel, room(m), message(m), state(s) }.
-  // The states: 'on', 'away' (asking for the room back), 'lost' (the room is gone), 'never' (it did not open).
-  const LINE = { every: 2000, dial: 8000, answer: 4000 };
+  // 4. Replaced (4411) means another page has the room, so this table stops, says so and forgets the key, or the two would take it
+  //    from each other for ever (Bryan, 29 Nov 2026: "Yes, build it", then "Hold for one band"). A try of its own that was given up
+  //    and lands late is not that: every try has a number, and the relay turns away one that is behind (play/src/band.js).
+  // One band (Bryan, 29 Nov 2026: "One band", and for this half "Yes, build it"): the room's code and key are kept for the tab, so a
+  // group that comes from PLAY or Trivia is taken over with its phones in their seats, and the next page here takes it on. The
+  // table's game does not travel: nothing is sent to anyone until the relay gives the room, and then only to a phone that says who it is.
+  // o: { socket(path), here(code) -> true, false or null for no answer, schedule, cancel, now, band, room(m), message(m), state(s), lock() }.
+  // The states: 'coming' (bringing the tab's group over), 'on', 'away' (asking for the room back), 'lost' (the room is gone), 'moved'
+  // (another page has it), 'never' (it did not open); 'held' (handed on) and 'ended' (goodbye said) are the page's going, not shown.
+  const LINE = { every: 2000, dial: 8000, answer: 4000, coming: 60 * 1000, replaced: 4411 };
   function tableLine(o) {
-    let ws = null, code = null, key = null, state = 'opening', timer = 0, asked = 0;   // asked: answers still owed to check()
-    const seats = new Set();
+    let ws = null, code = null, key = null, state = 'opening', timer = 0, asked = 0, until = 0, locked = false;   // asked: answers still owed to check()
+    const seats = new Set(), band = o.band || null, now = o.now || (() => Date.now());
+    // Is the room this table's line is for the one the tab keeps? Only then can another page here take it on, and only then is it ours to forget.
+    const holds = () => { const k = band ? band.kept() : null; return !!(k && key && k.code === code && k.key === key); };
+    const unkeep = () => { if (holds()) band.keep(null); };
     const set = (s) => { if (s !== state) { state = s; o.state(s); } };
     const rest = () => { if (timer) o.cancel(timer); timer = 0; };
     const arm = (fn, ms) => { rest(); timer = o.schedule(() => { timer = 0; fn(); }, ms); };
@@ -191,7 +201,7 @@
     function dial() {
       let w;
       rest();
-      try { w = o.socket('/api/room/open?kind=cards' + (key ? '&code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key) : '')); }
+      try { w = o.socket('/api/room/open?kind=cards' + (!key ? '' : (band && band.ask({ code, key })) || '&code=' + encodeURIComponent(code) + '&key=' + encodeURIComponent(key))); }
       catch (e) { failed(0); return; }
       ws = w; asked = 0;
       if (key) arm(() => { letGo(); failed(0); }, LINE.dial);
@@ -199,17 +209,38 @@
         if (ws !== w) return;
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (!m || typeof m !== 'object') return;
-        if (m.type === 'locked') { if (asked && !--asked) rest(); return; }
-        if (m.type === 'room') { rest(); code = m.code; key = typeof m.key === 'string' ? m.key : null; o.room(m); set('on'); return; }
+        if (m.type === 'pong') { if (asked && !--asked) rest(); return; }
+        if (m.type === 'locked') { locked = !!m.on; if (o.lock) o.lock(); return; }
+        if (m.type === 'room') {
+          rest();
+          // A relay that did not move the room here: it is another game's, and is left as it is.
+          if (m.kind && m.kind !== 'cards') { letGo(); if (state === 'coming') fresh(); else { unkeep(); set('lost'); } return; }
+          code = m.code; key = typeof m.key === 'string' ? m.key : null; locked = false;
+          if (band && key) band.keep({ code, key });
+          o.room(m); set('on'); return;
+        }
         if (Number.isInteger(m.from)) { if (m.type === 'leave') seats.delete(m.from); else seats.add(m.from); }
         o.message(m);
       };
-      w.onclose = (e) => { if (ws !== w) return; ws = null; rest(); if (state === 'on') dropped(); else failed(e && e.code); };
+      w.onclose = (e) => {
+        if (ws !== w) return;
+        const why = e && e.code;
+        ws = null; rest();
+        if (why === LINE.replaced && state === 'coming') { fresh(); return; }
+        if (why === LINE.replaced && key) { forget(); unkeep(); set('moved'); return; }
+        if (state === 'on') dropped(); else failed(why);
+      };
     }
-    function dropped() {
+    // Nobody is in any seat until a phone says who it is.
+    function forget() {
       const had = [...seats];
       seats.clear();
       for (const s of had) o.message({ type: 'leave', from: s });
+    }
+    // The tab's group could not be brought over: it is forgotten, never ended, and this table opens a room of its own.
+    function fresh() { rest(); unkeep(); code = key = null; set('opening'); dial(); }
+    function dropped() {
+      forget();
       if (!key) { set('lost'); return; }
       set('away');
       dial();
@@ -217,36 +248,59 @@
     // A try that did not get the room.
     function failed(why) {
       if (state === 'opening') { set('never'); return; }
+      if (state === 'coming' && now() >= until) { fresh(); return; }
       arm(dial, why === 4404 ? LINE.dial : LINE.every);
       if (why !== 4404) return;
+      const of = code;
       Promise.resolve(o.here(code)).catch(() => null).then((yes) => {
-        if (state !== 'away' || ws) return;
-        if (yes === false) { rest(); set('lost'); } else arm(dial, LINE.every);
+        if ((state !== 'away' && state !== 'coming') || ws || of !== code) return;
+        if (yes !== false) { arm(dial, LINE.every); return; }
+        rest();
+        if (state === 'coming') fresh(); else { unkeep(); set('lost'); }
       });
     }
     return {
-      open: dial,
+      // A group the tab holds is taken over as this table opens; with none a room is opened, and is the group's from then on.
+      open() {
+        const k = band ? band.kept() : null;
+        if (k) { code = k.code; key = k.key; until = now() + LINE.coming; set('coming'); }
+        dial();
+      },
+      holds,
+      locked: () => locked,
       socket: () => ws,
       send(to, msg) { if (state === 'on' && ws && ws.readyState === 1) ws.send(JSON.stringify({ to, msg })); },
       // The page is in front again, or the network is back. A line can die without a word while a phone sleeps, so one that
-      // says it is open is asked for an answer: the lock a card table never uses, said as it is, which the relay says back. Only
-      // that answer counts: a message held since before the phone slept says nothing of the line now. Asked on coming back
-      // only, never on a timer, since the relay takes it for somebody at the table (the PLAY lead, 28 Nov 2026).
+      // says it is open is asked for an answer: the relay's ping, which it answers and does not take for use of the room, and which
+      // leaves a room that was locked in another game locked. Only that answer counts: a message held since before the phone slept
+      // says nothing of the line now. Asked on coming back only.
       check() {
-        if (state === 'ended') { set('lost'); return; }   // a page the browser had kept and shows again
-        if (state === 'away') { if (!ws) dial(); return; }
+        // A page the browser had kept and shows again. It goes by what the tab holds now: its own group, or nothing.
+        if (state === 'held' && holds()) { set('away'); dial(); return; }
+        if (state === 'ended' || state === 'held') { set('lost'); return; }
+        if (state === 'away' || state === 'coming') { if (!ws) dial(); return; }
         if (state !== 'on') return;
         if (!ws || ws.readyState !== 1) { letGo(); dropped(); return; }
         asked++;
-        ws.send(JSON.stringify({ relay: 'lock', on: false }));
+        ws.send(JSON.stringify({ relay: 'ping' }));
         arm(() => { letGo(); dropped(); }, LINE.answer);
+      },
+      // The group goes on with the screen: the line is closed without a goodbye, the relay holds the room for the tab's next page, and
+      // the key stays in the tab. This page keeps no line open behind its back, and knows nobody's seat from here on.
+      handOn() {
+        if (state !== 'on' && state !== 'away' && state !== 'coming') return;
+        rest();
+        letGo();
+        state = 'held';   // before the seats are forgotten: what that says is said to nobody
+        forget();
       },
       // The table is leaving for good and says so, so its phones hear that it closed at once and do not wait out the 45 s of a
       // table that is not coming back (W6 of the 29 Nov walk; Bryan, 29 Nov 2026: "Yes, fix it"). Nothing is shown: the page is
       // on its way out. It is never said for a phone that may only be switching apps; the page decides that, below.
       end() {
-        if (state === 'lost' || state === 'never' || state === 'ended') return;
+        if (state === 'lost' || state === 'never' || state === 'moved' || state === 'ended' || state === 'held') return;
         if (ws && ws.readyState === 1) ws.send(JSON.stringify({ relay: 'end' }));
+        unkeep();
         rest();
         letGo();
         state = 'ended';
@@ -269,6 +323,9 @@
   const CLOSED ='The phone room is closed. Reload this page to open a new one.';
   const NOT_SET_UP = 'Phone rooms are not set up on this site yet.';
   const BACK = 'The connection dropped. Getting the table back.';
+  const COMING = 'Bringing the phones over.';
+  const MOVED = 'This table is open on another page. Reload this page to open a new one.';
+  const LEAVE = 'Leave this table and go to voidtv.net? The game stops here.';
   const room = { code: null, join: null };
   let line = null, problem = '', note = '';
 
@@ -355,7 +412,7 @@
   function drawLobby(stage, s) {
     stage.append(el('div', 'lobby-title', 'Card games'));
     const left = el('div', 'lobby-join');
-    left.append(qr('qr qr-big'), el('div', 'join-say', 'Scan to join'), el('div', 'join-host', room.join ? joinHost(room.join) : ''), el('div', 'join-code', room.code || ''));
+    left.append(qr('qr qr-big'), el('div', 'join-say', line && line.locked() ? 'Locked: no new phones' : 'Scan to join'), el('div', 'join-host', room.join ? joinHost(room.join) : ''), el('div', 'join-code', room.code || ''));
     const right = el('div', 'lobby-info');
     const names = el('div', 'lobby-players');
     if (s.players.length) for (const p of s.players) names.append(el('div', 'lobby-name' + (p.here ? '' : ' away'), p.name));
@@ -528,7 +585,7 @@
   document.addEventListener('visibilitychange', () => { if (PHONES && !document.hidden && dealer.snapshot().phase !== 'lobby') stayAwake(); });
   // The way back (Bryan's rule: a visible way back on every page; 24 Nov 2026, a player could not get out on a phone): the same header
   // as the games page, with the voidtv.net areas menu. Drawn once, outside #app, so the menu survives every redraw. Leaving with
-  // players at the table asks first, since the table closes for everyone.
+  // players at the table asks first, since the game stops there.
   let hostTop = null;
   function drawHostTop() {
     if (hostTop) return;
@@ -537,7 +594,7 @@
     menu.setAttribute('data-void-areas-menu', '');
     mark.href = '/'; mark.setAttribute('aria-label', 'voidtv.net home');
     mark.append(el('span', 'v', 'voidtv'), el('span', 'n', '.net'));
-    mark.addEventListener('click', (e) => { if (dealer.snapshot().players.length && !confirm('Leave and go to voidtv.net? The table closes for everyone.')) e.preventDefault(); });
+    mark.addEventListener('click', (e) => { if (dealer.snapshot().players.length && !confirm(LEAVE)) e.preventDefault(); });
     hostTop.append(menu, mark, el('span', 'ph-here', 'Card games'));
     document.body.insertBefore(hostTop, app);
   }
@@ -551,7 +608,7 @@
     if (!inGame) {
       page.append(el('p', 'host-kick', 'Phones only'), el('h1', '', room.code ? 'Your table is open' : 'Opening your table'));
       const code = el('div', 'host-code');
-      code.append(el('small', '', 'Everyone types this code at voidtv.net/cards'), el('b', '', room.code || '....'));
+      code.append(el('small', '', line && line.locked() ? 'Locked: no new phones' : 'Everyone types this code at voidtv.net/cards'), el('b', '', room.code || '....'));
       page.append(code);
       if (!hostName) {
         const f = el('form', 'host-name'), i = el('input');
@@ -608,7 +665,7 @@
       menu.setAttribute('data-void-areas-menu', '');
       mark.href = '/'; mark.setAttribute('aria-label', 'voidtv.net home');
       mark.append(el('span', 'v', 'voidtv'), el('span', 'n', '.net'));
-      mark.addEventListener('click', (e) => { if (dealer.snapshot().players.length && !confirm('Leave and go to voidtv.net? The table closes for everyone.')) e.preventDefault(); });
+      mark.addEventListener('click', (e) => { if (dealer.snapshot().players.length && !confirm(LEAVE)) e.preventDefault(); });
       tvTop.append(menu, mark);
       document.body.insertBefore(tvTop, app);
     }
@@ -680,9 +737,11 @@
       schedule: (fn, ms) => setTimeout(fn, ms), cancel: (t) => clearTimeout(t),
       room: (m) => { room.code = m.code; room.join = m.join; },
       message: (m) => dealer.relay(m),
+      band: root.VoidBand || null,
+      lock: () => render(),
       state(now) {
-        if (now === 'lost' || now === 'never') { room.code = null; room.join = null; }
-        problem = { on: '', away: BACK, lost: CLOSED, never: problem }[now];
+        if (now === 'lost' || now === 'never' || now === 'moved') { room.code = null; room.join = null; }
+        problem = { opening: '', coming: COMING, on: '', away: BACK, lost: CLOSED, moved: MOVED, never: problem }[now];
         // The room never opened. Is the room service on this site at all? A 503 means it has not been set up. (Asked only now:
         // asking first, as the page did, left a red 404 for the made-up room in the console on every open, found by the
         // voidverse audit's sweep, 23 Nov 2026.)
@@ -697,19 +756,26 @@
     line.open();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) line.check(); });
-  // The ways a table leaves. By a link: the wordmark after its question, a room in the menu, the way back on a hand page in the
-  // host's frame (src/hand.js goHome). A link that opens another tab leaves nothing. Then a TV or a computer that closes or
-  // reloads the page: not a touch screen, because nobody knows whether an iPhone going to Messages fires pagehide, and a goodbye
-  // there would end the game the line takes back (this is Trivia's reason too, trivia/src/host.js). Such a phone waits as before.
+  // The ways a table leaves (Bryan, 29 Nov 2026: "A, goodbye now" for a table that closes, and "One band" for a group that goes on).
+  // By a link to another page here (the wordmark after its question, a room in the menu, the way back on a hand page in the host's
+  // frame, src/hand.js goHome): the group goes along, when the page really goes. To another site in this tab, or when the tab cannot
+  // hold the group: the phones are told goodbye at once. A link that opens another tab, a mail or a place on this page leaves nothing.
+  // Then a TV or a computer that closes or reloads the page, or goes by the browser's own Back, which a page cannot tell apart: goodbye.
+  // Not a touch screen, because nobody knows whether an iPhone going to Messages fires pagehide, and a goodbye there would end the
+  // game the line takes back (this is Trivia's reason too, trivia/src/host.js). Such a phone waits as before.
+  let leaving = 0;
   document.addEventListener('click', (e) => {
     const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (a.target && a.target !== '_self' && a.target !== '_top') return;
-    if (a.getAttribute('href').startsWith('#')) return;
-    line.end();
+    if (a.getAttribute('href').startsWith('#') || a.hasAttribute('download') || !/^https?:$/.test(a.protocol)) return;
+    if (a.origin === location.origin && line.holds()) leaving = Date.now(); else line.end();
   });
-  addEventListener('pagehide', (e) => { if (!e.persisted && !matchMedia('(pointer: coarse)').matches) line.end(); });
-  root.VoidTableLeave = () => { if (line) line.end(); };
+  addEventListener('pagehide', (e) => {
+    if (e.persisted || Date.now() - leaving < 10000) line.handOn();
+    else if (!matchMedia('(pointer: coarse)').matches) line.end();
+  });
+  root.VoidTableLeave = () => { if (line && line.holds()) leaving = Date.now(); else if (line) line.end(); };
   addEventListener('pageshow', () => line.check());
   addEventListener('online', () => line.check());
 

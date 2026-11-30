@@ -19,6 +19,10 @@ Also built: the phone's hand page (`hand.html`, `src/hand.js`), the big-screen t
 the dealer that carries a table over the phone relay (`src/dealer.js`, `play/rooms/`). Their looks are Bryan's picks from
 pictures: hand B (the rows) and table A (the round table). `games/` also holds Go Fish, Spades, Rummy and Conquian.
 
+One band (`play/src/band.js`): the table keeps its room's code and key for the tab. A group that comes from PLAY or Trivia is taken over
+with its phones in their seats; leaving by a link to another page here holds the room for that page, and a closed tab ends it. The game
+does not travel, only the group: a hand goes to a phone that says who it is, and to no seat before that. Tests: `test/band.test.js`.
+
 The room round the table is three pictures in `art/`, made in Blender by `art/void.py` and `art/finish.py` (the steps are at the top of
 void.py). They are put on by `table.css` under `body.room`, on the big screen only, and the table is drawn without them too.
 

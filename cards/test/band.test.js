@@ -1,0 +1,362 @@
+// One band, Card games' half (Bryan, 29 Nov 2026: "once a group is connected. They need to be able to switch games and stay connected", "One
+// band"; his go for this half in the Card games chat: "Yes, build it"). The table's own line (cards/src/screen.js tableLine), its
+// dealer, and phones that follow the hand page's own rules run here against the real relay (play/rooms) over real sockets on this PC, with
+// one tab's storage and PLAY's and Trivia's way of asking (play/src/band.js). Not covered here: a browser, the Cloudflare Worker, a
+// real phone. Run: node --test cards/test/band.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const vm = require('node:vm');
+const { createRooms } = require('../../play/rooms/local.js');
+const RELAY = require('../../play/rooms/room.js');
+const C = require('../src/cards.js');
+const D = require('../src/dealer.js');
+const H = require('../src/hand.js');
+const S = require('../src/screen.js');
+const CE = require('../games/crazy-eights.js');
+const ROOT = path.join(__dirname, '..', '..');
+const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
+const BAND = read('play', 'src', 'band.js'), SCREEN = read('cards', 'src', 'screen.js'), HAND = read('cards', 'src', 'hand.js');
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await nap(10); } assert.fail('never: ' + what); };
+
+const tab = () => new Map();
+function bandOf(store) {
+  const win = { sessionStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } };
+  vm.runInNewContext(BAND, { self: win });
+  return win.VoidBand;
+}
+async function relay(run) {
+  const rooms = createRooms(), all = [], stops = [];
+  const srv = http.createServer((q, r) => rooms.lookup(q, r, q.url.split('/').pop()));
+  srv.on('upgrade', (q, s) => rooms.upgrade(q, s));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const host = '127.0.0.1:' + srv.address().port, origin = 'http://' + host;
+  const line = (p) => { const w = new WebSocket('ws://' + host + p, { headers: { origin } }); all.push(w); w.got = []; w.codes = []; w.addEventListener('message', (e) => w.got.push(JSON.parse(e.data))); w.addEventListener('close', (e) => w.codes.push(e.code)); return w; };
+  const R = { rooms, line, origin, stops, get open() { return [...rooms.rooms.values()].filter((r) => r.open); }, get only() { assert.equal(rooms.rooms.size, 1, 'one room'); return [...rooms.rooms.values()][0]; } };
+  try { await run(R); } finally { for (const s of stops) s(); for (const w of all) try { w.close(); } catch (e) { /* fine */ } srv.closeAllConnections(); srv.close(); }
+}
+// A screen's page in PLAY or Trivia: asks for the tab's room as its own kind, or opens one, and keeps the key in the tab.
+async function other(R, store, kind) {
+  const band = bandOf(store), k = band.kept();
+  for (let i = 0; i < 40; i++) {
+    const ws = R.line('/api/room/open?kind=' + kind + (k ? band.ask(k) : ''));
+    await until(() => ws.got.length || ws.codes.length, kind + ' hears');
+    if (!ws.got.length) { await nap(50); continue; }
+    band.keep({ code: ws.got[0].code, key: ws.got[0].key });
+    return { ws, band, room: ws.got[0] };
+  }
+  return assert.fail(kind + ' never got the room');
+}
+// The card table's page: the real line and the real dealer, with this tab's band.
+function table(R, store, o = {}) {
+  const T = { states: [], urls: [], room: null, sent: [], band: o.noBand ? null : bandOf(store) };
+  const timers = new Set(); let over = false;
+  T.d = D.create({ games: { 'crazy-eights': CE }, rand: C.seeded(5), send: (to, msg) => { T.sent.push([to, msg.type]); T.line.send(to, msg); } });
+  T.line = S.tableLine({
+    socket: (p) => { if (over) throw new Error('over'); T.urls.push(p); return R.line(p); },
+    here: (code) => fetch(R.origin + '/api/room/' + code).then((r) => (r.status === 404 ? false : r.ok ? true : null)).catch(() => null),
+    schedule: (fn, ms) => { if (over) return 0; const t = setTimeout(() => { timers.delete(t); fn(); }, Math.max(1, ms / (o.fast || 20))); timers.add(t); return t; }, cancel: (t) => { clearTimeout(t); timers.delete(t); },
+    now: () => Date.now() * (o.fast || 20), band: T.band,
+    room: (m) => { T.room = m; }, message: (m) => T.d.relay(m), state: (s) => T.states.push(s),
+  });
+  R.stops.push(() => { over = true; for (const t of timers) clearTimeout(t); T.line.handOn(); });
+  T.on = () => until(() => T.states[T.states.length - 1] === 'on', 'the table has its room');
+  T.names = () => T.d.snapshot().players.filter((p) => p.here).map((p) => p.name).sort();
+  return T;
+}
+// A phone, kept through every page it goes to: one seat token, one player key a room, the hand page's own greeting and its own way on.
+function phone(R, code, i, name) {
+  const P = { page: 'pad', went: [], frames: [], you: null, hand: null, codes: [] };
+  const band = bandOf(tab());
+  let ws = null;
+  const open = () => {
+    P.codes = [];
+    ws = R.line('/api/room/' + code + '/join?t=' + ('t' + i).repeat(8));
+    const mine = ws;
+    ws.addEventListener('message', (e) => {
+      if (ws !== mine) return;
+      const m = JSON.parse(e.data); P.frames.push(m);
+      if (m.type === 'moved' || m.type === 'hello') {
+        const go = band.next(m.kind, P.page, code);
+        if (go) { P.went.push(go); P.page = m.kind; P.you = P.hand = null; ws = null; mine.close(); setTimeout(open, 20); return; }
+      }
+      if (P.page === 'cards' && H.greets(m.type)) mine.send(JSON.stringify({ type: 'c-hi', key: ('k' + i).repeat(10), name }));
+      if (m.type === 'c-you') P.you = m;
+      if (m.type === 'c-hand') P.hand = m.m;
+    });
+    ws.addEventListener('close', (e) => { if (ws === mine) P.codes.push(e.code); });
+  };
+  P.cards = () => (P.hand && P.you && typeof P.you.me === 'number' ? P.hand.zones['hand:' + P.you.me].cards.slice() : []);
+  P.heard = (type) => P.frames.some((m) => m.type === type);
+  P.seat = () => { const h = P.frames.filter((m) => m.type === 'hello').pop(); return h && h.seat; };
+  P.drop = () => { const w = ws; ws = null; w.close(); };
+  P.back = open;
+  open();
+  return P;
+}
+// A group: a room opened in PLAY or Trivia, with phones in it.
+async function group(R, store, kind, names) {
+  const scr = await other(R, store, kind), phones = [];
+  for (let i = 0; i < names.length; i++) { const p = phone(R, scr.room.code, i + 1, names[i]); p.page = kind; await until(() => p.heard('hello'), 'phone in'); phones.push(p); }
+  return { scr, phones, code: scr.room.code };
+}
+
+// ---------- arriving ----------
+for (const kind of ['pad', 'trivia']) {
+  test('a group comes from ' + kind + ': the table takes its room, the phones follow to their hands and sit at it, one scan for the night', () => relay(async (R) => {
+    const s = tab(), g = await group(R, s, kind, ['Ann', 'Ben']);
+    g.scr.ws.close(); await until(() => R.only.waiting, 'let go');
+    const t = table(R, s); t.line.open(); await t.on();
+    assert.equal(t.room.code, g.code); assert.equal(R.only.kind, 'cards');
+    await until(() => t.names().length === 2, 'both at the table');
+    assert.deepEqual(t.names(), ['Ann', 'Ben']); for (const p of g.phones) assert.deepEqual(p.went, ['/cards/hand?r=' + g.code]);
+    assert.deepEqual(g.phones.map((p) => p.seat()), [1, 2], 'in their own seats');
+    assert.equal(t.d.start(), null); await until(() => g.phones.every((p) => p.cards().length), 'dealt');
+    assert.equal(new Set(g.phones.flatMap((p) => p.cards())).size, 14, 'seven each, no card twice');
+  }));
+}
+
+test('the screen says what it is doing while it brings the group, and shows no other code meanwhile', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'pad', ['Ann']); g.scr.ws.close(); await until(() => R.only.waiting, 'let go');
+  const t = table(R, s); t.line.open();
+  assert.deepEqual(t.states, ['coming']); assert.equal(t.urls.length, 1); assert.match(t.urls[0], /^\/api\/room\/open\?kind=cards&code=[2-9A-Z]{4}&key=[^&]+&n=\d+$/);
+  await t.on(); assert.deepEqual(t.states, ['coming', 'on']);
+}));
+
+test('the old page\'s line is not noticed going yet: the table keeps asking until the group is its own', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'cards', ['Ann']);   // a card room: the relay does not take it from a live line (play/rooms/room.js REPLACES)
+  const t = table(R, s); t.line.open(); await nap(150);
+  assert.equal(t.room, null); assert.equal(R.rooms.rooms.size, 1, 'no second room while the group\'s stands');
+  g.scr.ws.close(); await t.on(); assert.equal(t.room.code, g.code);
+}));
+
+test('no group in the tab: a room opens as it always did, and from then on it is the group\'s', () => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on();
+  assert.deepEqual(t.urls, ['/api/room/open?kind=cards']); assert.deepEqual(t.states, ['on']);
+  assert.equal(bandOf(s).kept().code, t.room.code); assert.equal(t.line.holds(), true);
+}));
+
+test('the group ended while the screen was away: forgotten, and a new room opens by itself', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'trivia', ['Ann']); g.scr.ws.send(JSON.stringify({ relay: 'end' })); await until(() => !R.open.length, 'ended');
+  const t = table(R, s); t.line.open(); await t.on();
+  assert.notEqual(t.room.code, g.code); assert.equal(bandOf(s).kept().code, t.room.code); assert.ok(!t.states.includes('lost'));
+  assert.equal(t.urls.length, 2, 'asked for once, told it is gone, and its own opened: nobody waits a minute for a code');
+}));
+
+test('the group\'s room stands but is never given: after a minute the table opens its own, and leaves the other alone', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'cards', ['Ann']), t = table(R, s, { fast: 400 }); t.line.open();
+  await t.on(); assert.notEqual(t.room.code, g.code); assert.equal(g.scr.ws.codes.length, 0); assert.equal(R.open.length, 2);
+  assert.equal(bandOf(s).kept().code, t.room.code);
+}));
+
+test('a relay that gives the room back as it was: it is left as it is, not ended, and the table opens its own', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'pad', ['Ann']); g.scr.ws.close(); await until(() => R.only.waiting, 'waits');
+  const real = R.only.reclaim; R.only.reclaim = function (sock, k, as, n) { return real.call(this, sock, k, undefined, n); };
+  const t = table(R, s); t.line.open(); await t.on();
+  assert.notEqual(t.room.code, g.code); await until(() => R.rooms.rooms.get(g.code).waiting, 'it waits again'); assert.equal(R.rooms.rooms.get(g.code).kind, 'pad');
+  assert.ok(!g.phones[0].heard('host-gone'));
+}));
+
+test('a browser that keeps nothing for the tab, or a page without the band: a table as before', () => relay(async (R) => {
+  const broken = { has: () => false, get: () => null, set() { throw new Error('private'); }, delete() {}, size: 0 };
+  for (const t of [table(R, broken), table(R, tab(), { noBand: true })]) {
+    t.line.open(); await t.on(); assert.equal(t.line.holds(), false);
+    t.line.socket().close(); await until(() => t.states.slice(-1)[0] === 'away' || t.states.length > 2, 'noticed'); await t.on();
+    assert.equal(t.urls.length, 2); assert.match(t.urls[1], /&code=[2-9A-Z]{4}&key=/);
+  }
+}));
+
+// ---------- a hand is never dealt to a wrong phone ----------
+test('PRIVACY: while the group comes over nothing is sent, and a phone in a player\'s old seat hears no hand until it says who it is', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'trivia', ['Ann', 'Ben']); g.scr.ws.close(); await until(() => R.only.waiting, 'waits');
+  const t = table(R, s); t.line.open(); assert.equal(t.d.snapshot().players.length, 0); assert.deepEqual(t.sent, []);
+  await t.on(); await until(() => t.names().length === 2, 'both'); t.d.start(); await until(() => g.phones.every((p) => p.cards().length), 'dealt');
+  const [ann, ben] = g.phones, annHad = ann.cards().join(), seat = ann.seat();
+  ann.drop(); await until(() => t.names().length === 1, 'gone');
+  const real = RELAY.LIMITS.holdMs; RELAY.LIMITS.holdMs = 0;
+  try {
+    ben.drop(); await until(() => !t.names().length, 'both gone'); await nap(5);
+    const w = R.line('/api/room/' + g.code + '/join?t=' + 'stranger'.repeat(3)); await until(() => w.got.length, 'a stranger'); await nap(120);
+    assert.ok([1, 2].includes(w.got[0].seat), 'it was given a player\'s old seat'); void seat;
+    assert.deepEqual(w.got.filter((m) => m.type === 'c-hand'), [], 'and no hand with it');
+  } finally { RELAY.LIMITS.holdMs = real; }
+  ann.back(); await until(() => t.names().includes('Ann'), 'Ann is back'); await until(() => ann.cards().join() === annHad, 'her own hand, and hers alone');
+}));
+
+test('PRIVACY: a table that handed the group on forgets every seat at once, so a late move of its own reaches nobody', () => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on();
+  const ann = phone(R, t.room.code, 1, 'Ann'), ben = phone(R, t.room.code, 2, 'Ben'); ann.page = ben.page = 'cards';
+  await until(() => t.names().length === 2, 'both'); t.d.start(); await until(() => ann.cards().length && ben.cards().length, 'dealt');
+  t.line.handOn(); assert.deepEqual(t.names(), [], 'nobody is in any seat');
+  const n = ann.frames.length; t.line.send('all', { type: 'c-table' }); t.line.send(1, { type: 'c-hand', m: {} }); await nap(60);
+  assert.deepEqual(ann.frames.slice(n).map((m) => m.type).filter((x) => x[0] === 'c'), []);
+}));
+
+// ---------- leaving ----------
+for (const kind of ['pad', 'trivia']) {
+  test('the group goes on from Card games to ' + kind + ': one room, the phones told and in their seats, and back again to new hands', () => relay(async (R) => {
+    const s = tab(), t = table(R, s); t.line.open(); await t.on();
+    const ann = phone(R, t.room.code, 1, 'Ann'), ben = phone(R, t.room.code, 2, 'Ben'); ann.page = ben.page = 'cards';
+    await until(() => t.names().length === 2, 'both'); t.d.start(); await until(() => ann.cards().length, 'dealt'); const was = ann.cards().join();
+    t.line.handOn(); await until(() => R.only.waiting, 'it waits'); await until(() => ann.heard('host-away'), 'told'); assert.ok(!ann.heard('host-gone'));
+    const p = await other(R, s, kind); assert.equal(p.room.code, t.room.code); assert.equal(R.only.kind, kind);
+    const at = kind === 'pad' ? '/play/pad.html?r=' : '/trivia/phone?r=';
+    await until(() => ann.went.length && ben.went.length, 'they follow'); assert.deepEqual([ann.went, ben.went], [[at + t.room.code], [at + t.room.code]]);
+    await until(() => p.ws.got.filter((m) => m.type === 'join').length === 2, 'both there'); assert.deepEqual(p.ws.got.filter((m) => m.type === 'join').map((m) => m.from).sort(), [1, 2]);
+    p.ws.close(); await until(() => R.only.waiting, 'waits again');
+    const t2 = table(R, s); t2.line.open(); await t2.on(); await until(() => t2.names().length === 2, 'both at the new table');
+    assert.deepEqual(t2.names(), ['Ann', 'Ben']); assert.equal(t2.d.snapshot().phase, 'lobby'); assert.notEqual(t2.d.start(), undefined);
+    await until(() => ann.cards().length === 7 && ben.cards().length === 7, 'new hands'); assert.ok(was.length > 0);
+  }));
+}
+
+test('a closed tab still says goodbye: every phone hears that the table closed, and the tab keeps no key to it', () => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on(); const ann = phone(R, t.room.code, 1, 'Ann'); ann.page = 'cards'; await until(() => t.names().length === 1, 'in');
+  t.line.end(); await until(() => ann.heard('host-gone'), 'told'); assert.equal(R.open.length, 0); assert.equal(s.size, 0); assert.ok(!ann.heard('host-away'));
+}));
+
+test('the tab now holds another group\'s key: this table\'s goodbye leaves that one alone', () => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on(); bandOf(s).keep({ code: 'ZZ99', key: 'q'.repeat(32) });
+  assert.equal(t.line.holds(), false, 'what it would hand on is not its own'); t.line.end(); assert.equal(bandOf(s).kept().code, 'ZZ99');
+}));
+
+test('the browser kept the page and shows it again: it takes the group back if it still holds it, and says it is closed if it does not', () => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on(); const ann = phone(R, t.room.code, 1, 'Ann'); ann.page = 'cards'; await until(() => t.names().length === 1, 'in');
+  t.line.handOn(); await until(() => R.only.waiting, 'waits'); const p = await other(R, s, 'pad'); await until(() => ann.page === 'pad', 'she went'); p.ws.close(); await until(() => R.only.waiting, 'waits');
+  t.line.check(); await t.on(); assert.equal(R.only.kind, 'cards'); await until(() => t.names().length === 1, 'she is back');
+  t.line.handOn(); const q = await other(R, s, 'pad'); q.ws.send(JSON.stringify({ relay: 'end' })); q.band.keep(null); await until(() => !R.open.length, 'ended there');
+  const n = t.urls.length; t.line.check(); await nap(60); assert.equal(t.states.slice(-1)[0], 'lost'); assert.equal(t.urls.length, n, 'nothing asked for');
+}));
+
+test("an answer about the group's room that comes late is not taken for one about the table's own", async () => {
+  const says = [], socks = [], jobs = [], keeps = []; let t = 0;
+  const line = S.tableLine({ socket: () => { const s = { readyState: 1, send() {}, close() {} }; socks.push(s); return s; }, here: () => new Promise((r) => says.push(r)), schedule: (fn) => { jobs.push(fn); return jobs.length; }, cancel() {}, now: () => t,
+    band: { kept: () => ({ code: 'KX7P', key: 'k'.repeat(32) }), keep: (k) => keeps.push(k), ask: () => '&code=KX7P&key=k&n=1' }, room() {}, message() {}, state: (s) => seen.push(s) });
+  const seen = []; line.open(); socks[0].onclose({ code: 4404 }); t = 61000; socks.length = 1; jobs[jobs.length - 1]();   // asked again, a minute on
+  socks[1].onclose({ code: 4404 });   // given up: a room of its own
+  assert.deepEqual(keeps, [null], 'and the group it gave up on is forgotten there and then, whether or not its own room opens');
+  socks[2].onmessage({ data: JSON.stringify({ type: 'room', code: 'ZZ99', kind: 'cards', key: 'z'.repeat(32) }) }); socks[2].onclose({ code: 1006 }); socks[3].onclose({ code: 1006 });
+  says[0](false); await nap(5); assert.deepEqual(seen, ['coming', 'opening', 'on', 'away'], 'its own room is still asked for');
+});
+
+test('handing on while it is still asking for the room stops the asking', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'cards', ['Ann']), t = table(R, s); t.line.open(); await nap(60); t.line.handOn();
+  const n = t.urls.length; await nap(200); assert.equal(t.urls.length, n); g.scr.ws.close(); await nap(60); assert.equal(R.only.waiting, true, 'the group waits for the page that took it');
+  assert.equal(bandOf(s).kept().code, g.code, 'and the tab still holds it');
+}));
+
+// ---------- taken by another page ----------
+async function takesOver(fn) { RELAY.REPLACES.push('cards'); try { await fn(); } finally { RELAY.REPLACES.splice(RELAY.REPLACES.indexOf('cards'), 1); } }
+
+test('a copied tab takes the room: this table stops, says so once, forgets the seats and the key, and asks no more', () => takesOver(() => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on(); const ann = phone(R, t.room.code, 1, 'Ann'); ann.page = 'cards'; await until(() => t.names().length === 1, 'in');
+  const copy = new Map(s), o = await other(R, copy, 'cards'); await until(() => t.states.slice(-1)[0] === 'moved', 'stopped');
+  assert.equal(s.size, 0); assert.deepEqual(t.names(), []); const n = t.urls.length;
+  for (let i = 0; i < 5; i++) { t.line.check(); await nap(40); } assert.equal(t.urls.length, n); assert.equal(o.ws.codes.length, 0, 'the room is the other page\'s and goes on');
+  assert.deepEqual(t.states, ['on', 'moved']);
+})));
+
+test('its own try that was given up and lands late moves nothing: every try has a number, and a late one is behind', () => takesOver(() => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on(); const b = bandOf(s), k = b.kept(), late = b.ask(k);   // asked, and stuck somewhere
+  t.line.socket().close(); await until(() => t.states.length >= 2, 'noticed'); await t.on(); assert.ok(Number(/n=(\d+)/.exec(t.urls.slice(-1)[0])[1]) > Number(/n=(\d+)/.exec(late)[1]));
+  const w = R.line('/api/room/open?kind=pad' + late); await until(() => w.codes.length, 'refused'); assert.equal(w.codes[0], 4404); assert.equal(R.only.kind, 'cards');
+  await nap(50); assert.equal(t.states.slice(-1)[0], 'on');
+})));
+
+test('two pages with one room\'s key never trade it: one 4411 and it is over', () => takesOver(() => relay(async (R) => {
+  const s = tab(), t = table(R, s); t.line.open(); await t.on(); const copy = new Map(s), u = table(R, copy); u.line.open(); await u.on(); await until(() => t.states.slice(-1)[0] === 'moved', 'the first stopped');
+  for (let i = 0; i < 10; i++) { t.line.check(); u.line.check(); await nap(30); } assert.equal(u.states.slice(-1)[0], 'on'); assert.equal(t.urls.length + u.urls.length, 2);
+})));
+
+test('a copied tab brings the same group over at the same moment: one of them gets it, the other stops, and nobody asks again', () => takesOver(() => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'pad', ['Ann']); g.scr.ws.close(); await until(() => R.only.waiting, 'waits');
+  const copy = new Map(s); bandOf(copy).ask(bandOf(copy).kept()); bandOf(copy).ask(bandOf(copy).kept());   // the copy is ahead
+  const u = table(R, copy); u.line.open(); await u.on();
+  const t = table(R, s); t.line.open(); await until(() => [t, u].filter((x) => x.states.slice(-1)[0] === 'on').length === 1 && [t, u].some((x) => x.states.slice(-1)[0] === 'moved'), 'one has it, one stopped');
+  const n = t.urls.length + u.urls.length; for (let i = 0; i < 5; i++) { t.line.check(); u.line.check(); await nap(40); } assert.equal(t.urls.length + u.urls.length, n); assert.equal(R.only.code, g.code);
+})));
+
+// ---------- the question whether the line is alive ----------
+test('a room that was locked in another game stays locked: the table asks its line with a ping, never with the lock', () => relay(async (R) => {
+  const s = tab(), g = await group(R, s, 'trivia', ['Ann']); g.scr.ws.send(JSON.stringify({ relay: 'lock', on: true })); await until(() => g.scr.ws.got.some((m) => m.type === 'locked'), 'locked'); g.scr.ws.close(); await until(() => R.only.waiting, 'waits');
+  const t = table(R, s, { fast: 4 }); t.line.open(); await t.on(); t.line.check(); t.line.check(); await nap(120);
+  assert.deepEqual(t.states, ['coming', 'on'], 'the line answered'); const w = R.line('/api/room/' + g.code + '/join?t=' + 'newcomer'.repeat(3)); await until(() => w.codes.length, 'turned away'); assert.equal(w.codes[0], 4423);
+  assert.equal(t.line.locked(), true);
+}));
+
+// ---------- the page ----------
+const page = SCREEN.slice(SCREEN.indexOf('// ---------- the page part ----------'));
+test('both pages load the band script before their own, and the table\'s line is given it', () => {
+  for (const [f, own] of [['index.html', '/cards/src/screen.js'], ['hand.html', '/cards/src/hand.js']]) { const h = read('cards', f), a = h.indexOf('<script src="/play/src/band.js"></script>'); assert.ok(a > 0 && a < h.indexOf('<script src="' + own + '">'), f); }
+  assert.match(read('cards', 'serve.js'), /'\/play\/src\/band\.js'/, 'and the local server sends it');
+  assert.match(page, /band: root\.VoidBand \|\| null/); assert.ok(!/sessionStorage/.test(SCREEN), 'the key is kept by the band and nowhere else');
+});
+
+// The page's own leaving lines, run with a stand-in page. what: 'hand' (the group goes on), 'end' (the goodbye) or nothing.
+function leaving({ holds = true, touch = false } = {}) {
+  const cut = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, 'screen.js still has: ' + a); return page.slice(i, j); };
+  const on = {}, did = [], clock = { t: 1e6 };
+  const add = (n, f) => { (on[n] = on[n] || []).push(f); };
+  const line = { end: () => did.push('end'), handOn: () => did.push('hand'), holds: () => holds, check: () => {} }, root = {};
+  new Function('line', 'root', 'document', 'addEventListener', 'matchMedia', 'location', 'Date', cut('  let leaving = 0;', "  addEventListener('pageshow'"))(line, root, { addEventListener: (n, f) => add('doc ' + n, f) }, add, () => ({ matches: touch }), { origin: 'https://voidtv.net', host: 'voidtv.net' }, { now: () => clock.t });
+  const click = (a = {}, e = {}) => { const el = { target: '', origin: 'https://voidtv.net', protocol: 'https:', getAttribute: () => '/play/', hasAttribute: () => false, ...a }; for (const f of on['doc click'] || []) f({ button: 0, defaultPrevented: false, target: { closest: (s) => (s === 'a[href]' ? el : null) }, ...e }); };
+  const hide = (persisted = false) => { for (const f of on.pagehide || []) f({ persisted }); };
+  return { click, hide, did, clock, frame: () => root.VoidTableLeave(), listeners: on };
+}
+test('by the menu, the wordmark or any link to a page here: the group goes on, and the page going after it does not end it', () => {
+  for (const touch of [false, true]) { const p = leaving({ touch }); p.click(); assert.deepEqual(p.did, [], 'nothing until the page really goes'); p.hide(); assert.deepEqual(p.did, ['hand']); }
+  const f = leaving({ touch: true }); f.frame(); f.hide(); assert.deepEqual(f.did, ['hand'], 'the host leaves from the hand in the frame');
+});
+test('a closed tab, a reload and the browser\'s own Back on a computer end it; a phone that may only be switching apps ends nothing', () => {
+  const p = leaving(); p.hide(); assert.deepEqual(p.did, ['end']);
+  const q = leaving({ touch: true }); q.hide(); assert.deepEqual(q.did, []);
+  const k = leaving(); k.hide(true); assert.deepEqual(k.did, ['hand'], 'a page the browser keeps holds no line behind its back');
+});
+test('a link clicked long ago is not how this page goes', () => { const p = leaving(); p.click(); p.clock.t += 11000; p.hide(); assert.deepEqual(p.did, ['end']); });
+test('to another site in this tab, or when the tab cannot hold the group: the phones are told goodbye at once', () => {
+  const p = leaving(); p.click({ origin: 'https://kids.voidtv.net' }); assert.deepEqual(p.did, ['end']);
+  const q = leaving({ holds: false, touch: true }); q.click(); assert.deepEqual(q.did, ['end']);
+  const f = leaving({ holds: false, touch: true }); f.frame(); assert.deepEqual(f.did, ['end']);
+});
+test('what leaves nothing: another tab, a stopped click, a key held, the middle button, a download, a mail or a place on this page', () => {
+  for (const [a, e] of [[{ target: '_blank' }], [{}, { defaultPrevented: true }], [{}, { ctrlKey: true }], [{}, { shiftKey: true }], [{}, { metaKey: true }], [{}, { altKey: true }], [{}, { button: 1 }], [{ hasAttribute: (n) => n === 'download' }], [{ protocol: 'mailto:', origin: 'null' }], [{ getAttribute: () => '#top' }]]) {
+    const p = leaving({ touch: true }); p.click(a, e); p.hide(); assert.deepEqual(p.did, [], JSON.stringify([a, e]));
+  }
+});
+test('there is one listener for leaving, and the words for what happens are there', () => {
+  assert.equal(page.split("addEventListener('pagehide'").length, 2); assert.equal(Object.keys(leaving().listeners).sort().join(), 'doc click,pagehide');
+  assert.match(page, /coming: COMING/); assert.match(page, /const COMING = 'Bringing the phones over\.'/); assert.match(page, /moved: MOVED/); assert.match(page, /This table is open on another page\. Reload this page to open a new one\./);
+  assert.match(page, /now === 'lost' \|\| now === 'never' \|\| now === 'moved'/);
+});
+test('a locked room says so where the code is, so nobody is told to scan a code that turns them away', () => {
+  assert.match(page, /el\('div', 'join-say', line && line\.locked\(\) \? 'Locked: no new phones' : 'Scan to join'\)/);
+});
+test('leaving asks with words that are true of a group that goes along', () => {
+  for (const js of [SCREEN, HAND]) assert.ok(!/The table closes for everyone|the table closes for everyone/.test(js));
+  assert.equal(SCREEN.split("confirm(LEAVE)").length, 3); assert.match(page, /const LEAVE = 'Leave this table and go to voidtv\.net\? The game stops here\.'/);
+  assert.match(HAND, /'Leave and go to voidtv\.net\? You are the host, so the game stops for everyone\.'/);
+});
+
+// ---------- the phone ----------
+test('the hand: the screen moved, so this phone goes to that room\'s page with its code and does not try to come back here', () => {
+  const on = HAND.slice(HAND.indexOf('  function onMessage(m) {'));
+  assert.match(on, /^  function onMessage\(m\) \{\n[^\n]*\n(?:    \/\/[^\n]*\n)*    if \(!inFrame && \(m\.type === 'moved' \|\| m\.type === 'hello'\)\) \{ const go = root\.VoidBand && root\.VoidBand\.next\(m\.kind, 'cards', code\); if \(go\) \{ ended = true; location\.replace\(go\); return; \} \}/, 'before it greets anyone');
+  const B = bandOf(tab());
+  assert.equal(B.next('pad', 'cards', 'KX7P'), '/play/pad.html?r=KX7P'); assert.equal(B.next('trivia', 'cards', 'KX7P'), '/trivia/phone?r=KX7P');
+  for (const k of ['cards', 'talk', 'remote', 'lesson', undefined, 'https://x.example']) assert.equal(B.next(k, 'cards', 'KX7P'), null);
+});
+test('the hand: its words are true of a table that stepped away for a moment', () => {
+  assert.match(HAND, /m\.type === 'host-away'[^\n]*The table stepped away\. Stay here a moment\./); assert.ok(!/reloading/.test(HAND));
+});
+test('the hand: the name this phone was given at the table is kept with its key, so a group that comes back is not nameless', () => {
+  const at = H.keyRecord(JSON.stringify({ room: 'KX7P', key: 'a'.repeat(32), order: ['SA'], name: 'Ann' }), 'KX7P', () => 'b'.repeat(32));
+  assert.deepEqual(at, { room: 'KX7P', key: 'a'.repeat(32), order: ['SA'], name: 'Ann' });
+  assert.deepEqual(H.keyRecord(JSON.stringify({ room: 'KX7P', key: 'a'.repeat(32), name: 'Ann' }), 'Q2Q2', () => 'b'.repeat(32)), { room: 'Q2Q2', key: 'b'.repeat(32), order: [], name: '' }, 'another room knows no name');
+  for (const name of [5, null, {}, 'x'.repeat(17)]) assert.equal(H.keyRecord(JSON.stringify({ room: 'KX7P', key: 'a'.repeat(32), name }), 'KX7P', () => 'b'.repeat(32)).name, '');
+  assert.match(HAND, /if \(m\.named && typeof m\.name === 'string'\) \{ rec\.name = m\.name\.slice\(0, 16\); saveRecord\(\); \}/, 'what the table accepted, not what was typed');
+  assert.match(HAND, /const say = myName \|\| rec\.name; if \(say\) hi\.name = say;/);
+});

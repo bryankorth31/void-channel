@@ -140,7 +140,7 @@ test('the way back: every screen of the hand page links to voidtv.net at the top
   const go = h.slice(h.indexOf('function goHome('), h.indexOf('function goHome(') + 500);
   assert.match(go, /roster\.phase === 'play'/, 'it asks only while a game is on (or for the host)');
   assert.match(go, /confirm\(/);
-  assert.match(go, /the table closes for everyone/);
+  assert.match(go, /the game stops for everyone/);
 });
 
 test('the way back: the host\'s phones-only table has the games page header, with the areas menu, drawn once outside the redraws', () => {
@@ -149,7 +149,7 @@ test('the way back: the host\'s phones-only table has the games page header, wit
   assert.ok(top.includes("menu.setAttribute('data-void-areas-menu', '')") && top.includes("mark.href = '/'"));
   assert.ok(top.includes('document.body.insertBefore(hostTop, app)'), 'outside #app, so the menu survives every redraw');
   assert.ok(/if \(hostTop\) return;/.test(top), 'drawn once');
-  assert.ok(/confirm\('Leave and go to voidtv\.net\? The table closes for everyone\.'\)/.test(top));
+  assert.ok(/confirm\(LEAVE\)/.test(top));
   assert.ok(js.slice(js.indexOf('function drawPhones('), js.indexOf('function drawPhones(') + 200).includes('drawHostTop();'));
 });
 
@@ -161,7 +161,7 @@ test('the way back on a TV: the lobby carries the areas menu and the voidtv.net 
   assert.ok(top.includes('document.body.insertBefore(tvTop, app)') && /if \(!tvTop\)/.test(top), 'drawn once, outside #app');
   assert.ok(top.includes('tvTop.hidden = !show;'));
   assert.match(js, /drawTvTop\(s\.phase === 'lobby' \|\| !s\.view\);/, 'shown in the lobby only');
-  assert.match(top, /confirm\('Leave and go to voidtv\.net\? The table closes for everyone\.'\)/, 'with phones at the table it asks first');
+  assert.match(top, /confirm\(LEAVE\)/, 'with phones at the table it asks first');
   assert.match(js, /e\.target\.closest\('button, a'\)/, 'Enter on the focused link follows it instead of dealing');
   const site = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'site.js'), 'utf8');
   assert.ok(site.includes(`.replace('src="/assets/brand/areas/areas.js"', 'src="/assets/brand/areas/areas.js?v=' + require('./lib/areas-v')() + '"')`), 'the card pages carry the area list\'s version, as PLAY and Trivia do');
