@@ -72,13 +72,23 @@
 
   // A random seat token, sent only to its room. The tab has it (sessionStorage), and so has the browser for this one game, for
   // a night: the same phone opening the link in a new tab is the same player, not a new one (F38; Bryan, 29 Nov 2026: "all,
-  // finish pls"). The browser's copy is taken away when the game ends for this phone, and one left from an earlier night as
-  // soon as this page opens (Bryan, 30 Nov 2026: "Yes, fix both").
+  // finish pls"). Both copies are taken away when the game ends for this phone, and one left in the browser from an earlier
+  // night as soon as this page opens (Bryan, 30 Nov 2026: "Yes, fix both"). What is kept goes through the one block and is on its
+  // list (assets/brand/memory/memory.js, decision H16); without the block nothing is kept, and the phone still plays.
   const SEAT = 'voidtv-seat', SEAT_HERE = 'voidtv:trivia-seat', NIGHT = 4 * 60 * 60 * 1000;
-  const seatHere = () => { try { return JSON.parse(localStorage.getItem(SEAT_HERE)); } catch (e) { return null; } };
-  const dropSeat = () => { try { localStorage.removeItem(SEAT_HERE); } catch (e) { /* nothing is kept then */ } };
+  const MEM = window.VoidMemory || { get: () => null, set() {}, remove() {} };
+  const seatHere = () => { try { return JSON.parse(MEM.get(SEAT_HERE)); } catch (e) { return null; } };
+  const dropSeat = () => MEM.remove(SEAT_HERE);
   { const k = seatHere(); if (!k || !(Date.now() - k.at < NIGHT)) dropSeat(); }
-  function over() { ended = true; const k = seatHere(); if (!k || k.code === code) dropSeat(); keepName(null); }
+  // The tab's copy only if this phone was in this game: a wrong code must not cost the tab the seat of the game it is in.
+  let wasIn = false;
+  function over() {
+    ended = true;
+    const k = seatHere();
+    if (!k || k.code === code) dropSeat();
+    if (wasIn) { try { sessionStorage.removeItem(SEAT); } catch (e) { /* nothing is kept then */ } }
+    if (keptName() !== null) keepName(null);
+  }
   function token() {
     const good = (t) => typeof t === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(t);
     let t = null;
@@ -86,14 +96,14 @@
     if (!good(t)) { const k = seatHere(); t = k && k.code === code && Date.now() - k.at < NIGHT ? k.t : null; }
     if (!good(t)) t = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
     try { sessionStorage.setItem(SEAT, t); } catch (e) { /* fine */ }
-    try { localStorage.setItem(SEAT_HERE, JSON.stringify({ code, t, at: Date.now() })); } catch (e) { /* fine */ }
+    MEM.set(SEAT_HERE, JSON.stringify({ code, t, at: Date.now() }));
     return t;
   }
   // The nickname this tab gave in this group ('' is Just play), so it is not asked for again when the group comes back here
   // from another room. The tab only: it is not kept in the browser.
   const NAME = 'voidtv:trivia-name';
-  const keepName = (name) => { try { if (name === null) sessionStorage.removeItem(NAME); else sessionStorage.setItem(NAME, JSON.stringify({ code, name })); } catch (e) { /* asked again */ } };
-  function keptName() { try { const k = JSON.parse(sessionStorage.getItem(NAME) || 'null'); return k && k.code === code && typeof k.name === 'string' ? k.name.slice(0, 16) : null; } catch (e) { return null; } }
+  const keepName = (name) => { if (name === null) MEM.remove(NAME); else MEM.set(NAME, JSON.stringify({ code, name })); };
+  function keptName() { try { const k = JSON.parse(MEM.get(NAME) || 'null'); return k && k.code === code && typeof k.name === 'string' ? k.name.slice(0, 16) : null; } catch (e) { return null; } }
   function waitHere() { $('wait-h').textContent = 'Waiting'; $('wait-p').textContent = waitText; only('wait'); }
 
   function drawQuestion(m) {
@@ -231,7 +241,7 @@
     if (m.type === 'moved' || m.type === 'hello') {
       const go = window.VoidBand && window.VoidBand.next(m.kind, 'trivia', code);
       if (go) { ended = true; location.replace(go); return; }
-      if (m.type === 'hello') tries = 0;
+      if (m.type === 'hello') { tries = 0; wasIn = true; }
       return;
     }
     if (m.type === 't-you') {

@@ -10,7 +10,7 @@ const path = require('path');
 const vm = require('vm');
 const G = require('../trivia/src/game');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const PHONE = read('trivia/src/phone.js'), BAND = read('play/src/band.js');
+const PHONE = read('trivia/src/phone.js'), BAND = read('play/src/band.js'), MEMORY = read('assets/brand/memory/memory.js');
 const CODE = 'KX7P';
 
 // One browser: what it keeps for good. Each tab has its own storage beside it.
@@ -25,7 +25,7 @@ function open(b, o = {}) {
   const ctx = { document: doc, location: { search: '?r=' + (o.code || CODE), protocol: 'https:', host: 'x', replace: (u) => went.push(u), reload() {} }, navigator: {}, sessionStorage: tab, localStorage: b.local, crypto: require('crypto').webcrypto, URLSearchParams, console, Date: FakeDate,
     addEventListener: (n, f) => { (on[n] = on[n] || []).push(f); }, setTimeout: (f, ms) => at(f, ms, 0), setInterval: (f, ms) => at(f, ms, ms), clearTimeout: (n) => { if (jobs[n - 1]) jobs[n - 1].on = false; }, clearInterval: (n) => { if (jobs[n - 1]) jobs[n - 1].on = false; },
     WebSocket: function (u) { const l = this; l.url = u; l.sent = []; l.readyState = 1; l.closed = false; l.send = (t) => l.sent.push(JSON.parse(t)); l.close = () => { l.closed = true; l.readyState = 3; }; lines.push(l); } };
-  ctx.window = ctx.self = ctx; ctx.TriviaGame = G; vm.createContext(ctx); vm.runInContext(BAND, ctx); vm.runInContext(PHONE, ctx);
+  ctx.window = ctx.self = ctx; ctx.TriviaGame = G; vm.createContext(ctx); vm.runInContext(BAND, ctx); if (!o.noBlock) vm.runInContext(MEMORY, ctx); vm.runInContext(PHONE, ctx);
   const p = { el, lines, went, tab, doc, get line() { return lines[lines.length - 1]; }, on,
     say: (m, l) => { const x = l || p.line; if (x.onmessage) x.onmessage({ data: JSON.stringify(m) }); }, drop: (code, l) => { const x = l || p.line; x.readyState = 3; if (x.onclose) x.onclose({ code }); },
     go: (ms) => { for (const end = clock.now + ms; clock.now < end;) { clock.now += 250; for (const j of jobs.slice()) if (j.on && j.t <= clock.now) { if (j.every) j.t += j.every; else j.on = false; j.f(); } } },
@@ -110,6 +110,32 @@ test('kept: one left from an earlier night is gone as soon as the page opens, ev
   const b = browser(); b.local.setItem('voidtv:trivia-seat', 'rubbish'); open(b, { code: 'x' }); assert.equal(seatKept(b), false);
 });
 test('kept: one of tonight\'s other game is left alone by a page with no code', () => { const b = browser(), p = open(b); p.join(); open(b, { code: 'x' }); assert.ok(seatKept(b)); });
+
+test('kept: the tab\'s own copy of the seat number goes with the browser\'s when the game this phone was in ends', () => {
+  for (const how of [(p) => p.say({ type: 'host-gone' }), (p) => p.drop(4410), (p) => p.drop(4408), (p) => p.drop(4403), (p) => p.drop(4404)]) { const b = browser(), p = open(b); p.join(); assert.ok(p.tab.m.has('voidtv-seat')); how(p); assert.equal(p.tab.m.has('voidtv-seat'), false, String(how)); }
+});
+test('kept: the next game in the same tab gets another number', () => { const b = browser(), t = b.tab(), p = open(b, { tab: t }), was = p.token(); p.join(); p.drop(4410); assert.notEqual(open(b, { tab: t, code: 'ABCD' }).token(), was); });
+test('kept: a wrong code, a full or a locked room does not take away the number of the game this tab is in', () => { for (const code of [4404, 4409, 4423]) { const b = browser(), t = b.tab(); t.setItem('voidtv-seat', 'p'.repeat(24)); const p = open(b, { tab: t, code: 'ABCD' }); p.drop(code); assert.equal(t.m.get('voidtv-seat'), 'p'.repeat(24), String(code)); } });
+test('kept: a dropped line, another tab, a screen that stepped away, or a move to another room leaves the tab\'s number alone', () => {
+  for (const how of [(p) => p.drop(1006), (p) => p.drop(4411), (p) => p.say({ type: 'host-away' }), (p) => p.say({ type: 'moved', kind: 'pad' })]) { const b = browser(), p = open(b); p.join(); how(p); assert.ok(p.tab.m.has('voidtv-seat'), String(how)); }
+});
+
+test('kept: a wrong code does not take away the nickname given in the game this tab is in', () => { const b = browser(), t = b.tab(), p = open(b, { tab: t }); p.join(); p.name('Sam'); open(b, { tab: t, code: 'ABCD' }).drop(4404); const c = open(b, { tab: t }); c.join(); assert.deepEqual(c.his(), ['Sam']); });
+
+// ---------- H16: what is kept goes through the one block (Bryan, 30 Nov 2026: "Yes, fix both") ----------
+const listed = () => { const w = {}; vm.runInNewContext(MEMORY, { window: w, localStorage: box(), sessionStorage: box() }); return new Map(w.VoidMemory.kept.map((e) => [e.key, e])); };
+test('H16: Trivia\'s two keys are on the list, in the place the page keeps them', () => { const L = listed(); assert.equal(L.get('voidtv:trivia-seat').where, 'local'); assert.equal(L.get('voidtv:trivia-name').where, 'session'); for (const k of ['voidtv:trivia-seat', 'voidtv:trivia-name']) assert.equal(L.get(k).room, 'trivia'); });
+test('H16: the phone page touches the browser\'s store only through the block; the one older key (voidtv-seat) is in the tab', () => {
+  assert.equal((PHONE.match(/localStorage/g) || []).length, 0); const direct = [...PHONE.matchAll(/sessionStorage\.(\w+)\((\w+)/g)].map((m) => m[2]); assert.ok(direct.length >= 3); assert.deepEqual([...new Set(direct)], ['SEAT']); assert.match(PHONE, /SEAT = 'voidtv-seat'/);
+  const L = listed(); for (const m of PHONE.matchAll(/'(voidtv:[a-z-]+)'/g)) assert.ok(L.has(m[1]), m[1]);
+});
+test('H16: the block loads before the page\'s script', () => { const h = read('trivia/phone.html'), a = h.indexOf('<script src="/assets/brand/memory/memory.js"></script>'); assert.ok(a > 0 && a < h.indexOf('<script src="src/phone.js"></script>')); });
+test('H16: the block did not load: the phone plays, keeps nothing in the browser, and asks for its name', () => {
+  const b = browser(), t = b.tab(), p = open(b, { tab: t, noBlock: true }); p.join(); assert.equal(p.shown(), 'name'); p.name('Sam'); assert.deepEqual(p.his(), ['Sam']); assert.equal(p.shown(), 'wait'); assert.equal(b.local.m.size, 0); assert.deepEqual([...t.m.keys()], ['voidtv-seat']); p.drop(4410); assert.equal(p.el('note-h').textContent, 'The big screen closed'); assert.equal(t.m.size, 0);
+});
+test('H16: what an earlier page kept directly is read through the block under the same names', () => {
+  const b = browser(), t = b.tab(); b.local.setItem('voidtv:trivia-seat', JSON.stringify({ code: CODE, t: 'q'.repeat(24), at: b.clock.now - 60000 })); t.setItem('voidtv:trivia-name', JSON.stringify({ code: CODE, name: 'Sam' })); const p = open(b, { tab: t }); assert.equal(p.token(), 'q'.repeat(24)); p.join(); assert.deepEqual(p.his(), ['Sam']);
+});
 
 // ---------- F39: turned away by the lock ----------
 test('F39: turned away by the lock, the phone keeps asking and comes in by itself when the room is opened', () => {
