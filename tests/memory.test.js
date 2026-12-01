@@ -39,7 +39,8 @@ test('H16: Trivia\'s seat and nickname are on the list, and the words about what
   assert.match(src, /key: 'voidtv:trivia-name', where: 'session', room: 'trivia', fixed: true/);
   assert.match(src.replace(/\s+/g, ' '), /Nothing here leaves the browser, except a game seat and a nickname, which go only to the room of the game you joined/);
   const app = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'lib', 'app.js'), 'utf8');
-  assert.match(app, /keeps a random seat number so you can come back to your place\. It goes only to that game\\\\'s room, works for four hours/);
+  const line = app.split('\n').find((l) => l.includes('keeps a random seat number')).replace(/\\+'/g, "'");
+  assert.ok(line.includes("It goes only to that game's room. The tab's copy goes when you close the tab. Trivia Night also keeps one on the phone for up to four hours of use, and deletes it when the game ends or, if that was missed, the next time you join a different Trivia game on that phone."), 'the words Bryan approved on 30 Nov 2026');
 });
 test('H16: an old name is carried over on the first read and left where it is; a key that is not on the list is not read or written', () => {
   const a = load({ void_nocount: '1', 'va-turn': '41', stray: 'x' });
