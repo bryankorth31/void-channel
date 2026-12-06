@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-11-29T04:30:04.380Z",
+ "builtAt": "2026-12-06T06:32:13.824Z",
  "rules": "plays today; family = US TV-PG/PG and under; after dark = any official US rating; no US rating = out; fame line set by Bryan",
  "fameLine": 100,
  "shows": [
@@ -3040,6 +3040,18 @@
    "why": "US TV-14"
   },
   {
+   "slug": "clerks",
+   "name": "Clerks",
+   "tmdbId": 2,
+   "premiered": "2000-06-07",
+   "playing": 6,
+   "votes": 133,
+   "us": "TV-14",
+   "source": "https://www.themoviedb.org/tv/2",
+   "band": "after-dark",
+   "why": "US TV-14"
+  },
+  {
    "slug": "clocking-off",
    "name": "Clocking Off",
    "tmdbId": 12334,
@@ -3902,6 +3914,18 @@
    "source": "https://www.themoviedb.org/tv/8607",
    "band": "out",
    "why": "no official US rating on TMDB"
+  },
+  {
+   "slug": "degrassi-junior-high",
+   "name": "Degrassi Junior High",
+   "tmdbId": 173,
+   "premiered": "1987-01-18",
+   "playing": 42,
+   "votes": 37,
+   "us": "TV-PG",
+   "source": "https://www.themoviedb.org/tv/173",
+   "band": "family",
+   "why": "US TV-PG"
   },
   {
    "slug": "delocated",
