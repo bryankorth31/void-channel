@@ -1,10 +1,10 @@
 # Scout — media we are not looking for yet
 
-2026-12-08T08:38 · 8 Archive calls · 2129 leads from 4 sweeps + 25 trusted uploaders · 59 opened
+2026-12-09T08:36 · 0 Archive calls · 2076 leads from 4 sweeps + 25 trusted uploaders · 59 opened
 
 A lead is a group of Archive uploads whose titles read like a series we do not list. "Ep-shaped" counts files of 18–70 minutes in the best upload. Confirmed = TVmaze knows the show. Add a name to scripts/show-list.json (row suggested) and the hunt takes it from there.
 
-## Confirmed shows not on the list (23)
+## Confirmed shows not on the list (21)
 
 | Show | Year | Type · Genres | Network | Suggested row | Uploads | Ep-shaped | Sample upload |
 |---|---|---|---|---|---|---|---|
@@ -23,8 +23,6 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | Rearrange | 2025 | Scripted · Comedy, Music, Romance | Channel 3 | World TV | 8 | 2/2 | 20250930_Rearrange-S01E05-mp4 |
 | Make it Right 2026 | 2026 | Scripted ·  | Viu | World TV | 27 | 1/1 | 20251001_Make-it-RIght-S01E01-mp4 |
 | Manner of Death | 2020 | Scripted · Drama, Crime, Romance | WeTV | World TV | 14 | 1/1 | 20251001_Manner-of-Death-S01E01-mp4 |
-| The Power Game | 1965 | Scripted · Drama | ITV1 | Classic TV | 13 | 1/1 | the-power-game-1969-s-3-e-7-hd-colour |
-| A Bit of a Do | 1989 | Scripted · Comedy | ITV1 | Classic TV | 12 | 1/1 | a-bit-of-a-do-1989-hd-s-1-e-1-the-white-wedding-david-jason-gwen-taylor-michael- |
 | Mate | 2024 | Scripted · Drama, Romance | Amarin TV | World TV | 12 | 1/1 | 20251001_Mate-S01E05-mp4 |
 | My Magic Prophecy | 2025 | Scripted · Crime, Romance, Medical | GMM25 | World TV | 10 | 1/1 | 20250930_My-Magic-Prophecy-S01E10-mp4 |
 | Marahuyo Project | 2024 | Scripted · Drama, Romance | YouTube | World TV | 8 | 1/1 | 20251001_Marahuyo-Project-S01E02-mp4 |
@@ -32,7 +30,7 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | Thomas & Friends | 1984 | Animation · Children | 5 | Classic TV | 8 | 0/42 | 01.-thomas-and-the-storyteller |
 | Matching! Boys Archery | 2016 | Scripted · Comedy, Romance | Naver TV | World TV | 8 | 0/1 | 20251001_Matching-Boys-Archery-S01E01-mp4 |
 
-## Leads TVmaze does not know (36) — public access, web series, compilations, or a title the parser got wrong
+## Leads TVmaze does not know (38) — public access, web series, compilations, or a title the parser got wrong
 
 | Inferred title | Uploads | Ep-shaped | Sample upload | Sample title |
 |---|---|---|---|---|
@@ -53,6 +51,8 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | blind reaction | 8 | 2/2 | 0224_20260307 | Blind Reaction - Regular Show Season 1 Episodes 1-2 |
 | candid conversations | 7 | 2/2 | Candid_Conversations_Season_2_-_Episode_1 | Candid Conversations Season 2: Episode 1 |
 | get to know metro | 7 | 2/2 | Get_to_Know_Metro_season_1_episode_1 | Get to Know Metro (season 1, episode 1) |
+| 124 e main | 7 | 2/2 | 124_E_Main_Episode_17A012 | 124 E Main, Episode 17A012 |
+| documentary for the feast the cherry | 7 | 2/2 | PRESSTV_20230421_073200_Documentary__For_the_Feast_The_Cherry_Season_1 | Documentary : For the Feast: The Cherry Season 1 : PRESSTV : |
 | morning app | 16 | 1/1 | apptvnc-The_Morning_App_Season_1_Episode_10 | The Morning App - Season 1 Episode 10 |
 | political society | 13 | 1/1 | 143tvma-Political_Society_Season_2_Ep_1 | Political Society Season 2 Ep 1 |
 | nba live 97 | 9 | 1/1 | NBA-Live-97-Season-1-Episode-9-Trail-Blazers-vs-SuperSonics | NBA Live 97 - Season 1 Episode 9: Portland Trail Blazers vs  |
@@ -75,8 +75,8 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 
 ## Candidate categories
 
-TVmaze types among confirmed leads: Scripted 16 · Animation 3 · Documentary 3 · Reality 1
+TVmaze types among confirmed leads: Scripted 14 · Animation 3 · Documentary 3 · Reality 1
 
-Genres: Romance 11 · Drama 7 · Comedy 6 · Crime 2 · Children 2 · Family 1 · Thriller 1 · Mystery 1 · Food 1 · Medical 1 · History 1 · Music 1 · Adventure 1
+Genres: Romance 11 · Drama 6 · Comedy 5 · Crime 2 · Children 2 · Family 1 · Thriller 1 · Mystery 1 · Food 1 · Medical 1 · History 1 · Music 1 · Adventure 1
 
-Archive subjects the leads carry (what uploaders call this stuff): community media 1058 · youtube 1050 · peg 1043 · public access tv 594 · public access 309 · maine 285 · california 284 · oregon 273 · county 268 · detective 262 · government access tv 259 · closed 259 · ashland 259 · valley 259 · weather 259 · sign 259 · astrology 258 · chico 258 · siskyou 258 · medford 258 · marnebass 258 · citizen television 258 · fair 258 · sacramento 258 · daily 258 · conan 258 · portland 258 · case 258 · jay 258 · forecast 258 · detective conan 258 · tonight 258 · ran 258 · brien 258 · douglas 258 · conan tv series 258 · kozmickev 257 · cmntv 226 · tv series 222 · kevin durkin 202
+Archive subjects the leads carry (what uploaders call this stuff): community media 1058 · youtube 1050 · peg 1043 · public access tv 594 · public access 309 · maine 285 · california 284 · oregon 273 · county 268 · detective 260 · government access tv 259 · closed 259 · ashland 259 · valley 259 · weather 259 · sign 259 · astrology 258 · chico 258 · siskyou 258 · medford 258 · marnebass 258 · citizen television 258 · fair 258 · sacramento 258 · daily 258 · conan 258 · portland 258 · case 258 · jay 258 · forecast 258 · detective conan 258 · tonight 258 · ran 258 · brien 258 · douglas 258 · conan tv series 258 · kozmickev 257 · cmntv 226 · tv series 221 · kevin durkin 202
