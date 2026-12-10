@@ -1,40 +1,36 @@
 # Scout — media we are not looking for yet
 
-2026-12-09T08:36 · 0 Archive calls · 2076 leads from 4 sweeps + 25 trusted uploaders · 59 opened
+2026-12-10T08:35 · 17 Archive calls · 2063 leads from 4 sweeps + 3 trusted uploaders · 56 opened
 
 A lead is a group of Archive uploads whose titles read like a series we do not list. "Ep-shaped" counts files of 18–70 minutes in the best upload. Confirmed = TVmaze knows the show. Add a name to scripts/show-list.json (row suggested) and the hunt takes it from there.
 
-## Confirmed shows not on the list (21)
+## Confirmed shows not on the list (15)
 
 | Show | Year | Type · Genres | Network | Suggested row | Uploads | Ep-shaped | Sample upload |
 |---|---|---|---|---|---|---|---|
 | Arthur | 1996 | Animation · Adventure, Children | PBS | Animated | 7 | 261/262 | arthur-s-01-e-39-e-40-arthurs-almost-boring-day-the-half-baked-sale-sdtv_202601 |
+| Bad Girls Club | 2006 | Reality ·  | Oxygen True Crime | Reality & Talk | 14 | 15/15 | bad-girls-club-season-7 |
 | Power On: The Story of Xbox | 2021 | Documentary ·  | Amazon Freevee | Documentary & Geographic | 13 | 3/3 | The_Power_of_One_-_Season_1_-_Ep._5 |
 | Bad Influence | 1992 | Documentary ·  | ITV1 | Documentary & Geographic | 12 | 3/3 | bad_influence_se1ep1 |
+| Degrassi High | 1989 | Scripted · Drama | CBC | Classic TV | 25 | 2/2 | degrassi-high-s-05-e-02-bad-blood-part-2 |
 | America's Funniest Home Videos | 1990 | Reality · Comedy, Family | ABC | Reality & Talk | 22 | 2/2 | americas-funniest-home-videos-season-1-episode-3_202403 |
 | Dirty Pair | 1985 | Animation ·  | Bandai Channel | Classic TV | 20 | 2/2 | 12-the-little-dictator-let-sleeping-top-secrets-lie |
-| Desire | 2006 | Scripted · Drama | MyNetworkTV | Drama | 14 | 2/2 | 20250930_Desire-S01E06-mp4 |
 | Chef's Table | 2015 | Documentary · Food | Netflix | Documentary & Geographic | 12 | 2/2 | Chefs_Table_Season_3_11 |
-| Only you | 2025 | Scripted · Romance | Channel 3 | World TV | 11 | 2/2 | 20250930_Only-You-S01E01-mp4 |
-| Secret Lover | 2025 | Scripted · Comedy, Romance | GTV | World TV | 10 | 2/2 | 20250930_Secret-Lover-S01E01-mp4 |
-| My bias is Showing! | 2025 | Scripted · Comedy, Romance | Heavenly | World TV | 10 | 2/2 | 20250930_My-Bias-Is-Showing-S01E01-mp4 |
-| I'm the Most Beautiful Count | 2025 | Scripted · Romance, History | One31 | World TV | 9 | 2/2 | 20250930_Im-the-Most-Beautiful-Count-S01E09-mp4 |
-| Live in Love | 2024 | Scripted · Drama, Romance | GMM25 | World TV | 8 | 2/2 | 20250930_Inn-Love-S01E03-mp4 |
-| Rearrange | 2025 | Scripted · Comedy, Music, Romance | Channel 3 | World TV | 8 | 2/2 | 20250930_Rearrange-S01E05-mp4 |
-| Make it Right 2026 | 2026 | Scripted ·  | Viu | World TV | 27 | 1/1 | 20251001_Make-it-RIght-S01E01-mp4 |
-| Manner of Death | 2020 | Scripted · Drama, Crime, Romance | WeTV | World TV | 14 | 1/1 | 20251001_Manner-of-Death-S01E01-mp4 |
-| Mate | 2024 | Scripted · Drama, Romance | Amarin TV | World TV | 12 | 1/1 | 20251001_Mate-S01E05-mp4 |
-| My Magic Prophecy | 2025 | Scripted · Crime, Romance, Medical | GMM25 | World TV | 10 | 1/1 | 20250930_My-Magic-Prophecy-S01E10-mp4 |
-| Marahuyo Project | 2024 | Scripted · Drama, Romance | YouTube | World TV | 8 | 1/1 | 20251001_Marahuyo-Project-S01E02-mp4 |
+| Girls Band Cry | 2024 | Animation · Drama, Anime | Tokyo MX | Anime | 13 | 1/1 | girls-band-cry-episode-1 |
 | The End of the World | 2013 | Scripted · Drama, Thriller, Mystery | jTBC | World TV | 17 | 0/3 | EndOfTheWorld-Season1-Episode14 |
 | Thomas & Friends | 1984 | Animation · Children | 5 | Classic TV | 8 | 0/42 | 01.-thomas-and-the-storyteller |
-| Matching! Boys Archery | 2016 | Scripted · Comedy, Romance | Naver TV | World TV | 8 | 0/1 | 20251001_Matching-Boys-Archery-S01E01-mp4 |
+| Fake Britain | 2010 | Documentary ·  | BBC One | Documentary & Geographic | 6 | 0/3 | BakeBritainSeries1Episode6IWantToBakeFree |
+| Tate | 1960 | Scripted ·  | NBC | Classic TV | 6 | 0/26 | 4.-gordon-and-the-famous-visitor-season-3.-episode-4-uk-michael-angelis |
+| Trailer Park Boys: Out of the Park: USA | 2017 | Scripted · Comedy, Adventure, Crime | Netflix | 2000s and Later Sitcoms | 6 | 0/2 | 7765726d616e6167656d656e740a426f |
+| Oedo Fire Slayer -The Legend of Phoenix- | 2026 | Animation · Anime | TBS | Anime | 6 | 0/2 | asuar-The_Boro_Season_1_Episode_3_-_Halloween_Special |
 
-## Leads TVmaze does not know (38) — public access, web series, compilations, or a title the parser got wrong
+## Leads TVmaze does not know (41) — public access, web series, compilations, or a title the parser got wrong
 
 | Inferred title | Uploads | Ep-shaped | Sample upload | Sample title |
 |---|---|---|---|---|
+| phoenix connexion | 6 | 3/3 | Channel20-PhlashTVPhoenixConnexionSeason6episode1 | Phoenix Connexion Season 6 episode 1 |
 | city of midland | 17 | 2/2 | City_of_Midland_Word_on_the_Street_s_-_Season_2_Episode_1_-_More_Than_One_Way_to_Design_a_Street | City of Midland - Word on the Street(s): Season 2 Episode 1  |
+| degrassi jr high | 14 | 2/2 | degrassi-junior-high-s-02-e-10-censored | Degrassi Jr High S02E10 - Censored |
 | age wise | 14 | 2/2 | apptvnc-Age_Wise_Season_1_Episode_1 | Age Wise - Season 1 Episode 1 |
 | libertarian listener | 13 | 2/2 | TheLibertarianListener-01x10 | The Libertarian Listener - Season 1, Episode 10 (TX: 27 May  |
 | mario and the manta rays | 13 | 2/2 | MYLMS101 | Mario And The Manta Rays Season 1 Episode 1 |
@@ -43,7 +39,6 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | how old celebrity edition | 10 | 2/2 | How_Old_-_Celebrity_Edition_-_Season_1_Episode_10 | How Old?!?: Celebrity Edition - Season 1, Episode 10 |
 | religion in life | 10 | 2/2 | apptvnc-Religion_in_Life_Season_1_Episode_8 | Religion in Life - Season 1 Episode 8 |
 | redwolves and ramparts | 10 | 2/2 | asuar-Redwolves_and_Ramparts_-_Season_1-_Episode_3 | Redwolves and Ramparts: Season 1- Episode 3 |
-| o verao em que hikaru morreu | 10 | 2/2 | 20250930_O-Verao-em-que-Hikaru-Morreu-S01E10-mp4 | O-Verao-em-que-Hikaru-Morreu-S01E10 |
 | after hours with shane and chris | 9 | 2/2 | after-hours-with-shane-chris-season-1-ep-1 | After Hours With Shane & Chris, Season 1, EP # 1 |
 | happy tree friends and friends | 9 | 2/2 | Cartoonstar92_1767306343 | Happy tree friends and friends season 2 episode 20 |
 | buenos d as boone | 9 | 2/2 | apptvnc-Buenos_Dias_Boone_Season_1_Episode_6 | Buenos Días Boone Season 1 Episode 6 |
@@ -53,6 +48,8 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | get to know metro | 7 | 2/2 | Get_to_Know_Metro_season_1_episode_1 | Get to Know Metro (season 1, episode 1) |
 | 124 e main | 7 | 2/2 | 124_E_Main_Episode_17A012 | 124 E Main, Episode 17A012 |
 | documentary for the feast the cherry | 7 | 2/2 | PRESSTV_20230421_073200_Documentary__For_the_Feast_The_Cherry_Season_1 | Documentary : For the Feast: The Cherry Season 1 : PRESSTV : |
+| horror of babylon | 6 | 2/2 | 36.-call-girl-of-cthulhu_202208 | The Horror of Babylon Episode 36 | Call Girl Of Cthulhu [vid |
+| a state arcade | 6 | 2/2 | asuar-A-State_Arcade_-_Season_1_Episode_6 | A-State Arcade - Season 1, Episode 6 |
 | morning app | 16 | 1/1 | apptvnc-The_Morning_App_Season_1_Episode_10 | The Morning App - Season 1 Episode 10 |
 | political society | 13 | 1/1 | 143tvma-Political_Society_Season_2_Ep_1 | Political Society Season 2 Ep 1 |
 | nba live 97 | 9 | 1/1 | NBA-Live-97-Season-1-Episode-9-Trail-Blazers-vs-SuperSonics | NBA Live 97 - Season 1 Episode 9: Portland Trail Blazers vs  |
@@ -75,8 +72,8 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 
 ## Candidate categories
 
-TVmaze types among confirmed leads: Scripted 14 · Animation 3 · Documentary 3 · Reality 1
+TVmaze types among confirmed leads: Animation 5 · Scripted 4 · Documentary 4 · Reality 2
 
-Genres: Romance 11 · Drama 6 · Comedy 5 · Crime 2 · Children 2 · Family 1 · Thriller 1 · Mystery 1 · Food 1 · Medical 1 · History 1 · Music 1 · Adventure 1
+Genres: Drama 3 · Comedy 2 · Anime 2 · Children 2 · Adventure 2 · Family 1 · Thriller 1 · Mystery 1 · Food 1 · Crime 1
 
 Archive subjects the leads carry (what uploaders call this stuff): community media 1058 · youtube 1050 · peg 1043 · public access tv 594 · public access 309 · maine 285 · california 284 · oregon 273 · county 268 · detective 260 · government access tv 259 · closed 259 · ashland 259 · valley 259 · weather 259 · sign 259 · astrology 258 · chico 258 · siskyou 258 · medford 258 · marnebass 258 · citizen television 258 · fair 258 · sacramento 258 · daily 258 · conan 258 · portland 258 · case 258 · jay 258 · forecast 258 · detective conan 258 · tonight 258 · ran 258 · brien 258 · douglas 258 · conan tv series 258 · kozmickev 257 · cmntv 226 · tv series 221 · kevin durkin 202
