@@ -1,32 +1,32 @@
-# Network sweeps — 11738 series on 49 networks (TMDB, 1990+, no kids); 587 not on the list yet
+# Network sweeps — 11745 series on 49 networks (TMDB, 1990+, no kids); 587 not on the list yet
 
-Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or copy names into show-list.json.
+Swept 2026-12-17T09:02. Run `node scripts/networks.js --add` to add them all, or copy names into show-list.json.
 
 ## Genres among the missing (candidate categories)
 
-- Drama: 165
+- Drama: 166
 - Comedy: 154
-- Documentary: 129
+- Documentary: 130
 - Reality: 103
-- Crime: 68
-- Mystery: 42
-- Action & Adventure: 38
-- Animation: 30
-- Sci-Fi & Fantasy: 27
-- Family: 26
+- Crime: 67
+- Mystery: 43
+- Action & Adventure: 36
+- Animation: 29
+- Sci-Fi & Fantasy: 26
+- Family: 25
 - Talk: 21
 - War & Politics: 8
 - Soap: 6
 - Western: 1
 
-## Netflix — 78 missing
+## Netflix — 77 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
 | Pablo Escobar: The Drug Lord | 2012 | World TV | Crime, Drama | 3756 |
-| 1899 | 2022 | World TV | Mystery, Drama, Sci-Fi & Fantasy | 1656 |
+| 1899 | 2022 | World TV | Mystery, Drama, Sci-Fi & Fantasy | 1657 |
 | The Silent Sea | 2021 | World TV | Drama, Sci-Fi & Fantasy, Mystery | 760 |
-| Black Summer | 2019 | Streaming Era | Sci-Fi & Fantasy, Drama, Action & Adventure | 654 |
+| Black Summer | 2019 | Streaming Era | Sci-Fi & Fantasy, Drama, Action & Adventure | 655 |
 | Sky Rojo | 2021 | World TV | Action & Adventure, Crime, Drama | 567 |
 | The Spy | 2019 | Streaming Era | Drama | 379 |
 | The Perfect Couple | 2024 | Streaming Era | Drama, Mystery, Crime | 377 |
@@ -37,7 +37,7 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Sacred Games | 2018 | World TV | Drama, Crime, Action & Adventure | 278 |
 | Suburra: Blood on Rome | 2017 | World TV | Crime, Drama | 266 |
 | The Brothers Sun | 2024 | Streaming Era | Drama, Action & Adventure, Crime, Comedy | 246 |
-| The Body | 2026 | Streaming Era | Mystery, Drama | 240 |
+| The Body | 2026 | Streaming Era | Mystery, Drama | 243 |
 | Kleo | 2022 | World TV | Action & Adventure, Drama, Crime | 225 |
 | A Killer Paradox | 2024 | World TV | Crime, Comedy, Mystery, Drama | 215 |
 | The New Legends of Monkey | 2018 | Streaming Era | Sci-Fi & Fantasy, Action & Adventure, Comedy, Drama | 211 |
@@ -46,8 +46,8 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Twilight of the Gods | 2024 | Animated | Animation, Sci-Fi & Fantasy, Action & Adventure | 179 |
 | Bandidos | 2024 | World TV | Action & Adventure | 157 |
 | Eva Lasting | 2023 | World TV | Drama | 149 |
+| Furies | 2024 | World TV | Action & Adventure, Crime | 147 |
 | Medical Police | 2020 | Streaming Era | Comedy | 146 |
-| Furies | 2024 | World TV | Action & Adventure, Crime | 146 |
 | Friends from College | 2017 | Streaming Era | Comedy | 145 |
 | Halston | 2021 | Streaming Era | Drama | 143 |
 | Ethos | 2020 | World TV | Drama, Mystery | 143 |
@@ -56,7 +56,6 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Wet Hot American Summer: Ten Years Later | 2017 | Streaming Era | Comedy | 137 |
 | Mr. Plankton | 2024 | World TV | Comedy, Drama | 137 |
 | Exploding Kittens | 2024 | Animated | Animation, Comedy | 128 |
-| He-Man and the Masters of the Universe | 2021 | Animated | Animation, Sci-Fi & Fantasy, Family, Action & Adventure | 121 |
 | The Tailor | 2023 | World TV | Drama, Mystery | 112 |
 | Pokémon Concierge | 2023 | Animated | Animation, Family | 101 |
 | Surviving Death | 2021 | Documentary & Geographic | Documentary | 93 |
@@ -69,28 +68,28 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Is It Cake? | 2022 | Reality & Talk | Reality | 66 |
 | The Neighbor | 2019 | World TV | Comedy | 57 |
 | Death Inc. | 2024 | World TV | Comedy | 57 |
-| Fool Night | 2026 | Animated | Animation, Drama, Sci-Fi & Fantasy, Mystery | 54 |
+| Fool Night | 2026 | Animated | Animation, Drama, Sci-Fi & Fantasy, Mystery | 56 |
 | Bad Thoughts | 2025 | Streaming Era | Comedy | 51 |
 | Kübra | 2024 | World TV | Drama | 50 |
 | Ingobernable | 2017 | World TV | War & Politics, Drama, Crime | 45 |
 | Spirit: Riding Free | 2017 | Animated | Animation, Action & Adventure, Family, Western | 45 |
 | Perfect Match | 2023 | Reality & Talk | Reality | 39 |
 | EastSiders | 2012 | Streaming Era | Drama, Comedy | 38 |
-| The Blue Road | 2026 | World TV | Crime, Mystery | 34 |
+| The Blue Road | 2026 | World TV | Crime, Mystery | 35 |
 | Hero Mask | 2018 | Animated | Animation, Action & Adventure, Mystery, Sci-Fi & Fantasy | 31 |
 | The Altruists | 2026 | Streaming Era | Crime, Drama | 30 |
 | Homemade | 2020 | Documentary & Geographic | Drama, Documentary, Family | 29 |
 | Terrace House: Tokyo 2019-2020 | 2019 | Reality & Talk | Reality, Drama, Soap | 23 |
-| The Murder of JonBenét Ramsey | 2026 | Streaming Era | Drama, Crime | 20 |
+| The Murder of JonBenét Ramsey | 2026 | Streaming Era | Drama, Crime | 23 |
 | Alicia's Law | 2026 | World TV | Drama | 18 |
 | Screwballs | 2025 | Reality & Talk | Reality, Comedy | 17 |
 | The Riot | 2026 | World TV | Drama | 17 |
-| All the Love Our Hearts Carry | 2026 | World TV | Drama | 16 |
+| All the Love Our Hearts Carry | 2026 | World TV | Drama, Mystery | 16 |
 | Did Someone Happen to Mention Me? | 2026 | World TV | Comedy, Drama | 16 |
 | Tantara | 2026 | World TV | Drama | 15 |
 | Tuiskoms | 2025 | World TV | Drama | 14 |
+| Grifters | 2026 | World TV | Drama, Crime | 12 |
 | Money Trap | 2026 | World TV | Comedy, Crime, Action & Adventure | 11 |
-| Grifters | 2026 | World TV | Drama, Crime | 11 |
 | Beat Bugs | 2016 | Animated | Animation, Family | 9 |
 | Always on Call | 2026 | World TV | Drama | 8 |
 | Empress of Flames | 2026 | World TV | Drama | 6 |
@@ -113,7 +112,7 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Dahaad | 2023 | World TV | Crime, Mystery, Drama | 38 |
 | When You Least Expect It | 2022 | World TV | Drama | 35 |
 | Borat's American Lockdown & Debunking Borat | 2021 | Reality & Talk | Comedy, Reality | 34 |
-| Eshref Tek | 2026 | World TV | Action & Adventure, Crime | 30 |
+| Eshref Tek | 2026 | World TV | Drama | 31 |
 | 3 Caminos | 2021 | World TV | Drama, Action & Adventure | 28 |
 | Primate | 2022 | World TV | Comedy | 26 |
 | LuLaRich | 2021 | Documentary & Geographic | Documentary | 24 |
@@ -196,7 +195,7 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Three Girls | 2017 | British and Beyond | Drama, Crime | 51 |
 | The Goes Wrong Show | 2019 | British and Beyond | Comedy | 45 |
 | The Replacement | 2017 | British and Beyond | Drama | 41 |
-| Great Barrier Reef with David Attenborough | 2015 | Documentary & Geographic | Documentary | 37 |
+| Great Barrier Reef with David Attenborough | 2015 | Documentary & Geographic | Documentary | 38 |
 | To the Ends of the Earth | 2005 | British and Beyond | Drama | 35 |
 | Return to Paradise | 2024 | British and Beyond | Crime, Mystery, Drama | 33 |
 | Jamaica Inn | 2014 | British and Beyond | Drama | 31 |
@@ -226,10 +225,10 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | The Northumbria Mysteries | 2026 | British and Beyond | Mystery, Crime | 7 |
 | Mulberry | 1992 | Sci-Fi, Fantasy and Horror | Sci-Fi & Fantasy, Comedy | 6 |
 | The Slammer | 2006 | British and Beyond |  | 6 |
+| Martin Chuzzlewit | 1994 | British and Beyond | Drama | 6 |
 | Wanted Down Under | 2007 | British and Beyond |  | 6 |
 | Eyes Down | 2003 | British and Beyond | Comedy | 5 |
 | Only an Excuse? | 1993 | British and Beyond | Comedy | 5 |
-| Martin Chuzzlewit | 1994 | British and Beyond | Drama | 5 |
 | Casualty 1900s | 2008 | British and Beyond | Drama | 5 |
 | Love Hurts | 1992 | British and Beyond | Drama, Comedy | 4 |
 | Sort Your Life Out | 2021 | Documentary & Geographic | Family, Reality, Documentary | 4 |
@@ -332,9 +331,9 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
-| Cunk on Cinema | 2026 | Documentary & Geographic | Comedy, Documentary | 46 |
-| The Trap: What Happened to Our Dream of Freedom | 2007 | Documentary & Geographic | Documentary | 40 |
-| Madagascar | 2011 | Documentary & Geographic | Documentary | 40 |
+| Cunk on Cinema | 2026 | Documentary & Geographic | Comedy, Documentary | 47 |
+| The Trap: What Happened to Our Dream of Freedom | 2007 | Documentary & Geographic | Documentary | 41 |
+| Madagascar | 2011 | Documentary & Geographic | Documentary | 41 |
 | Human Universe | 2014 | Documentary & Geographic | Documentary | 34 |
 | House of Games | 2017 | Reality & Talk | Comedy, Talk | 26 |
 | Wild Arabia | 2013 | Documentary & Geographic | Documentary | 22 |
@@ -621,8 +620,8 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Lil Kev | 2025 | Animated | Animation, Comedy | 8 |
 | Garfield | 2026 | Animated | Animation, Comedy, Family | 5 |
 | Who the Hell Is Hamish? | 2026 | Streaming Era | Crime, Drama | 5 |
+| He Said, She Said: Till Death Do Us Part | 2026 | Documentary & Geographic | Documentary | 2 |
 | Frisco King | 2026 | Streaming Era | Crime, Drama, Comedy | 1 |
-| He Said, She Said: Till Death Do Us Part | 2026 | Documentary & Geographic | Documentary | 1 |
 | The Elite: Army Rangers | 2026 | Documentary & Geographic | Documentary | 1 |
 | The Day | 2026 | Streaming Era | Drama, Crime | 0 |
 
@@ -638,6 +637,16 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Canada's Choice | 2026 | Reality & Talk | Reality, Family, Talk | 0 |
 | Zoomizoom | 2021 | British and Beyond |  | 0 |
 
+## National Geographic — 5 missing
+
+| Show | Year | Row | Genres | Votes |
+|---|---|---|---|---|
+| MEGASTORM | 2026 | Documentary & Geographic | Documentary | 1 |
+| Expedition Wild | 2010 | Documentary & Geographic | Documentary | 0 |
+| The Real Finding Nemo | 2027 | Documentary & Geographic | Documentary | 0 |
+| Cars That Changed History | 2026 | Documentary & Geographic |  | 0 |
+| Animal Oddballs | 2026 | Documentary & Geographic | Documentary | 0 |
+
 ## TLC — 4 missing
 
 | Show | Year | Row | Genres | Votes |
@@ -646,15 +655,6 @@ Swept 2026-12-16T15:26. Run `node scripts/networks.js --add` to add them all, or
 | Snog Marry Avoid: International Version | 2015 | Reality & Talk | Reality | 0 |
 | Crown of Deceit: Inside the Miss Universe Scandal | 2026 | Documentary & Geographic | Documentary | 0 |
 | Paint Misbehavin' | 2009 | Reality & Talk | Reality | 0 |
-
-## National Geographic — 4 missing
-
-| Show | Year | Row | Genres | Votes |
-|---|---|---|---|---|
-| MEGASTORM | 2026 | Documentary & Geographic | Documentary | 1 |
-| Expedition Wild | 2010 | Documentary & Geographic | Documentary | 0 |
-| Cars That Changed History | 2026 | Documentary & Geographic |  | 0 |
-| Animal Oddballs | 2026 | Documentary & Geographic | Documentary | 0 |
 
 ## History — 4 missing
 
