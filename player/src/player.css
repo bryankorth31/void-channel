@@ -102,6 +102,9 @@
 /* fullscreen: fill the screen, keep the picture's own shape */
 .vpx.vpx-fs,.vpx:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh}
 .vpx:fullscreen .vpx-bar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+/* filling the window: where the browser will not give real fullscreen (player.js _fullscreen; a Samsung TV browser),
+   the player covers the whole browser window, over the page */
+.vpx.vpx-fill{position:fixed;inset:0;z-index:2147483000;width:auto;height:auto;max-width:none;max-height:none;margin:0}
 
 /* narrow players (phones, side columns): bigger targets, fewer controls. Keyed to the PLAYER's width, so it
    also works when the player sits in a narrow column on a wide screen. Double-tap the sides still skips. */

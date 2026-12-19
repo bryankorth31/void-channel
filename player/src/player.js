@@ -254,6 +254,8 @@
     _cancelUpNext() { if (this._upFinish) this._upFinish(false); }
     destroy() {
       if (this._pop && root.VoidPopout) root.VoidPopout.close(); // the window goes with the player
+      if (this._fill) this._setFill(false); // the page boxes lifted for a filled window are put back (a Back press leaves the show while filling)
+      clearTimeout(this._fsT);
       this._token = (this._token || 0) + 1; // a load() still waiting for the server lookup checks this token when it wakes and gives up; without it the destroyed player's detached video would get a source and start by itself
       this._emitSummary();
       this.ep = null;
@@ -387,7 +389,15 @@
       this._on(v, 'loadedmetadata', () => { this._progress(); if (v.textTracks.length) { ui.cc.classList.add('vpx-has'); v.textTracks[0].mode = 'hidden'; } });
       this._on(v, 'error', () => { if (!v.getAttribute('src')) return; this.core.event('error', now(), { code: v.error && v.error.code, neverLoaded: v.readyState === 0 }); });
       this._on(v, 'ended', () => { this._stopFrames(); this._icons(); this._emitSummary(); if (this.o.onEnded) this.o.onEnded(this); });
-      this._on(document, 'fullscreenchange', () => { const on = document.fullscreenElement === r; r.classList.toggle('vpx-fs', on); ui.fs.innerHTML = ICON[on ? 'exit-fullscreen' : 'fullscreen'] || ''; ui.fs.setAttribute('aria-label', on ? 'Exit fullscreen (F)' : 'Fullscreen (F)'); this._fit(); });
+      // Both names: a browser with only the older webkit fullscreen (Samsung's TV browser) sends only the webkit one.
+      const fsChange = () => {
+        this._fsSeen = true;
+        const on = this._fsEl() === r;
+        if (on && this._fill) this._setFill(false); // the browser said yes after all, late: real fullscreen wins
+        this._fsUi(on || !!this._fill);
+      };
+      this._on(document, 'fullscreenchange', fsChange);
+      this._on(document, 'webkitfullscreenchange', fsChange);
       this._on(root, 'pagehide', () => this._emitSummary());
       if (typeof ResizeObserver !== 'undefined') { this._ro = new ResizeObserver(() => this._fit()); this._ro.observe(r); }
       this._fit();
@@ -581,12 +591,45 @@
       if (a === 'pip') return this.popOut();
       if (a === 'next') { if (this.o.onNext) this.o.onNext(this); return; }
       if (a === 'chnext' || a === 'chprev') return this._chan(a === 'chnext' ? 'next' : 'prev');
-      if (a === 'fs') {
-        if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
-        if (this.root.requestFullscreen) return this.root.requestFullscreen().catch(() => {});
-        if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-      }
+      if (a === 'fs') return this._fullscreen();
     }
+
+    // Fullscreen. The player asks the browser for it the standard way, or the older webkit way, the only one Samsung's TV
+    // browser documents. Where the browser refuses, or does nothing within a second (a Samsung Freestyle, 18 Dec 2026: the
+    // button did nothing), the player fills the browser window instead: the same picture and controls, inside the
+    // browser's own frame. The button, F or Escape (or a remote's Back key, when the browser passes it on) leaves either one.
+    _fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement || null; }
+    _fullscreen() {
+      const r = this.root, v = this.v;
+      clearTimeout(this._fsT);
+      if (this._fill) return this._setFill(false);
+      if (this._fsEl()) {
+        const leave = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+        try { const p = leave && leave.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) { /* already out */ }
+        return;
+      }
+      const ask = r.requestFullscreen || r.webkitRequestFullscreen || r.webkitRequestFullScreen;
+      if (!ask && v.webkitEnterFullscreen && !this._tv) { try { v.webkitEnterFullscreen(); return; } catch (e) { /* an iPhone that says no: fill the window */ } }
+      if (!ask) return this._setFill(true);
+      this._fsSeen = false;
+      const refused = () => { if (!this._gone && !this._fill && !this._fsSeen && !this._fsEl()) this._setFill(true); };
+      try { const p = ask.call(r); if (p && p.catch) p.catch(refused); } catch (e) { return refused(); }
+      this._fsT = setTimeout(refused, 1000);
+    }
+    _setFill(on) {
+      this._fill = on;
+      this.root.classList.toggle('vpx-fill', on);
+      // A page box around the player that makes its own layer (voidtv.net's main has z-index 1, under its sticky header) would
+      // keep the filled player under the page's header: each such box is lifted while the player fills, and put back after.
+      if (on && root.getComputedStyle) {
+        this._lifted = [];
+        for (let e = this.root.parentElement, n = 0; e && e !== document.body && n < 40; e = e.parentElement, n++) {
+          if (root.getComputedStyle(e).zIndex !== 'auto') { this._lifted.push([e, e.style.zIndex]); e.style.zIndex = '2147483000'; }
+        }
+      } else if (!on && this._lifted) { this._lifted.forEach(([e, z]) => { e.style.zIndex = z; }); this._lifted = null; }
+      this._fsUi(on);
+    }
+    _fsUi(on) { const ui = this.ui; this.root.classList.toggle('vpx-fs', on); ui.fs.innerHTML = ICON[on ? 'exit-fullscreen' : 'fullscreen'] || ''; ui.fs.setAttribute('aria-label', on ? 'Exit fullscreen (F)' : 'Fullscreen (F)'); this._fit(); }
 
     _key(e, outside) {
       if (e.defaultPrevented) return;
@@ -620,7 +663,7 @@
       else if (this.o.channelButtons && (k === 'ChannelUp' || k === 'PageUp')) this._chan('next'); // TV remotes: CH+ and CH- (some send PageUp and PageDown)
       else if (this.o.channelButtons && (k === 'ChannelDown' || k === 'PageDown')) this._chan('prev');
       else if (/^[0-9]$/.test(k) && this.v.duration) this.seek(this.v.duration * +k / 10);
-      else if (k === 'Escape' && document.fullscreenElement === this.root) { document.exitFullscreen().catch(() => {}); e.stopPropagation(); }
+      else if ((k === 'Escape' && (this._fill || this._fsEl() === this.root)) || ((k === 'GoBack' || k === 'XF86Back') && this._fill)) { this._fullscreen(); e.stopPropagation(); }
       else did = false;
       if (did) { e.preventDefault(); this._show(); }
     }

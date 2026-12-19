@@ -586,3 +586,37 @@ test('frame count: a TV browser gives the core no frame count (no freeze calls) 
   const desk = seen('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
   assert.strictEqual(desk.rvfc, true); assert.strictEqual(typeof desk.frames, 'number');
 });
+
+// Fullscreen on a browser that will not give it: a Samsung Freestyle's button did nothing (18 Dec 2026). The player asks the
+// standard way, then the older webkit way, and where the browser refuses or does nothing for a second it fills the window.
+test('fullscreen: a refused or ignored request fills the window instead, a granted one does not, and the button or Escape leaves', async () => {
+  const key = (k) => ({ key: k, target: null, preventDefault() {}, stopPropagation() {} });
+  // 1. the standard request is refused: the window is filled at once, and the button leaves it
+  const a = open({ nav: { userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) TV Safari/537.36' } });
+  a.rootNode.requestFullscreen = () => Promise.reject(new Error('refused'));
+  a.player._do('fs'); await a.settle();
+  assert.strictEqual(a.player._fill, true);
+  a.player._do('fs');
+  assert.strictEqual(a.player._fill, false);
+  // 2. only the older webkit request, and it does nothing: asked once, then the window is filled after a second
+  const b = open();
+  let asked = 0;
+  b.rootNode.requestFullscreen = undefined; b.rootNode.webkitRequestFullscreen = () => { asked++; };
+  b.player._do('fs');
+  assert.strictEqual(asked, 1); assert.ok(!b.player._fill, 'not filled before the browser has had its second');
+  // 3. a browser that grants it (and says so with the webkit event only): never filled
+  const c = open();
+  c.rootNode.requestFullscreen = () => { c.doc.webkitFullscreenElement = c.player.root; (c.docL.webkitfullscreenchange || []).forEach((f) => f()); return Promise.resolve(); };
+  c.player._do('fs'); await c.settle();
+  await new Promise((r) => setTimeout(r, 1100));
+  assert.strictEqual(b.player._fill, true);
+  assert.ok(!c.player._fill);
+  // Escape leaves the filled window; the page's own Escape (back to the shows) checks for it (scripts/lib/app.js)
+  b.player._key(key('Escape'));
+  assert.strictEqual(b.player._fill, false);
+  // 4. no element fullscreen at all on a TV: fill, never the video-only fullscreen
+  const d = open({ nav: { userAgent: 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36' }, video: { webkitEnterFullscreen: () => { throw new Error('should not be used'); } } });
+  d.rootNode.requestFullscreen = undefined; d.rootNode.webkitRequestFullscreen = undefined; d.rootNode.webkitRequestFullScreen = undefined;
+  d.player._do('fs');
+  assert.strictEqual(d.player._fill, true);
+});
