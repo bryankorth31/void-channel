@@ -320,7 +320,13 @@
       const r = this.root, v = this.v, ui = this.ui;
       // Frame timing: the only reliable way to see a frozen or lagging picture.
       this._frames = 0;
-      this._rvfc = typeof v.requestVideoFrameCallback === 'function';
+      // A TV browser (Samsung Tizen, LG webOS) hands the video to the set's own media chip, which draws the picture and
+      // plays the sound itself: the browser's frame count stalls and its sound count stays 0 while both play fine. On a
+      // Samsung Freestyle that read as a frozen picture and a silent copy, so the player reloaded, hopped copies and jumped
+      // back to the start (18 Dec 2026). There neither count is trusted: no frame callbacks, no frame count to the core
+      // (so no freeze or drift calls), no silent check. Stalls (the playhead itself stops) and errors are still caught.
+      this._tv = /Tizen|Web0S|webOS|NetCast|SMART-TV/i.test(navigator.userAgent || '');
+      this._rvfc = !this._tv && typeof v.requestVideoFrameCallback === 'function';
       this._armFrames();
       // Is the page actually being drawn? Embedded views, covered windows and some TV browsers report
       // "visible" while drawing nothing; then no video frames arrive either, and that is not a freeze.
@@ -503,13 +509,11 @@
       v.addEventListener('playing', onPlaying);
       if (play) { const p = v.play(); if (p && p.catch) p.catch((e) => { if (e && e.name === 'NotAllowedError') this._needTap(); }); }
     }
-    // Whether the browser says no sound was decoded. A TV browser (Samsung Tizen, LG webOS) hands the video to the set's
-    // own media chip, which plays the sound itself, so the browser's count stays 0 while the sound plays: on a Samsung
-    // Freestyle every episode was called silent, hopped copies and ended on the "No sound" card (18 Dec 2026). There the
-    // count says nothing, so the check is skipped; a truly silent copy on such a set simply plays without sound.
+    // Whether the browser says no sound was decoded. Never on a TV browser (see _tv in _wire): there the count stays 0
+    // while the sound plays, so a truly silent copy on such a set simply plays without sound.
     _looksSilent() {
       const v = this.v;
-      if (/Tizen|Web0S|webOS|NetCast|SMART-TV/i.test(navigator.userAgent || '')) return false;
+      if (this._tv) return false;
       return typeof v.webkitAudioDecodedByteCount === 'number' && v.webkitAudioDecodedByteCount === 0;
     }
     _teardown(keepUi) {
@@ -528,7 +532,7 @@
       this.core.sample({
         now: now(), t: v.currentTime, paused: v.paused && !this._lazyWait, seeking: v.seeking, ended: v.ended, ready: v.readyState, hidden,
         hasVideo: v.readyState >= 1 ? v.videoWidth > 0 : undefined,
-        frames: this._rvfc ? this._frames : total, dropped, totalFrames: total, ahead: this._ahead(), rate: v.playbackRate, rvfc: this._rvfc,
+        frames: this._tv ? undefined : this._rvfc ? this._frames : total, dropped, totalFrames: total, ahead: this._ahead(), rate: v.playbackRate, rvfc: this._rvfc,
         docHidden: document.hidden, offscreen: !this._visible, pip: document.pictureInPictureElement === v, raf: this._drawing, // why a page may be away, for the throttle log
         bufEnd: this._bufEnd(), duration: v.duration, networkState: v.networkState, // the buffer watch (SP-021)
       });

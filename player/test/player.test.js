@@ -570,3 +570,19 @@ test('silent check: a zero sound count means silent on a computer, but is not tr
   assert.strictEqual(open({ nav: { userAgent: DESK }, video: { webkitAudioDecodedByteCount: 5000 } }).player._looksSilent(), false, 'sound decoded');
   assert.strictEqual(open({ nav: { userAgent: DESK }, video: { webkitAudioDecodedByteCount: undefined } }).player._looksSilent(), false, 'a browser with no count (Firefox) is never called silent');
 });
+
+// The same TV draws the picture on its own chip: the browser's frame count stalls while the picture moves, and read as a frozen
+// picture it made the player reload and hop copies back to the start (Samsung Freestyle, 18 Dec 2026, The Act 1x1).
+test('frame count: a TV browser gives the core no frame count (no freeze calls) and asks for no frame callbacks; a computer does', () => {
+  const video = { requestVideoFrameCallback: () => 1, getVideoPlaybackQuality: () => ({ totalVideoFrames: 100, droppedVideoFrames: 0 }) };
+  const seen = (ua) => {
+    const x = open({ nav: { userAgent: ua }, video });
+    let got; const real = x.player.core.sample; x.player.core.sample = (s) => { got = s; return real.call(x.player.core, s); };
+    x.player._sample();
+    return { rvfc: x.player._rvfc, frames: got.frames, total: got.totalFrames };
+  };
+  const tv = seen('Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36');
+  assert.strictEqual(tv.rvfc, false); assert.strictEqual(tv.frames, undefined); assert.strictEqual(tv.total, 100, 'the count is still reported, only not judged');
+  const desk = seen('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
+  assert.strictEqual(desk.rvfc, true); assert.strictEqual(typeof desk.frames, 'number');
+});
