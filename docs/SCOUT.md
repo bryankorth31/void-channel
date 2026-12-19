@@ -1,6 +1,6 @@
 # Scout — media we are not looking for yet
 
-2026-12-18T08:53 · 0 Archive calls · 2063 leads from 4 sweeps + 3 trusted uploaders · 56 opened
+2026-12-19T09:47 · 0 Archive calls · 2063 leads from 4 sweeps + 3 trusted uploaders · 56 opened
 
 A lead is a group of Archive uploads whose titles read like a series we do not list. "Ep-shaped" counts files of 18–70 minutes in the best upload. Confirmed = TVmaze knows the show. Add a name to scripts/show-list.json (row suggested) and the hunt takes it from there.
 
@@ -21,7 +21,7 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | Thomas & Friends | 1984 | Animation · Children | 5 | Classic TV | 8 | 0/42 | 01.-thomas-and-the-storyteller |
 | Fake Britain | 2010 | Documentary ·  | BBC One | Documentary & Geographic | 6 | 0/3 | BakeBritainSeries1Episode6IWantToBakeFree |
 | Tate | 1960 | Scripted ·  | NBC | Classic TV | 6 | 0/26 | 4.-gordon-and-the-famous-visitor-season-3.-episode-4-uk-michael-angelis |
-| Trailer Park Boys: Out of the Park: Europe | 2016 | Scripted · Comedy, Adventure, Crime | Netflix | 2000s and Later Sitcoms | 6 | 0/2 | 7765726d616e6167656d656e740a426f |
+| Trailer Park Boys: Out of the Park: USA | 2017 | Scripted · Comedy, Adventure, Crime | Netflix | 2000s and Later Sitcoms | 6 | 0/2 | 7765726d616e6167656d656e740a426f |
 | Oedo Fire Slayer -The Legend of Phoenix- | 2026 | Animation · Anime | TBS | Anime | 6 | 0/2 | asuar-The_Boro_Season_1_Episode_3_-_Halloween_Special |
 
 ## Leads TVmaze does not know (41) — public access, web series, compilations, or a title the parser got wrong
