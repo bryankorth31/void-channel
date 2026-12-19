@@ -554,3 +554,19 @@ test('Live TV: the channel name flashes inside the player root for about 2.5 s, 
   await new Promise((r) => setTimeout(r, 1200));
   assert.strictEqual(f.className, 'vpx-chname', 'cleared 2.5 s after the last change');
 });
+
+// A TV browser hands the video to the set's own chip, which plays the sound itself, so the browser's decoded-audio count
+// stays 0 while the sound plays (Samsung Freestyle, 18 Dec 2026: every episode was called silent and ended on the "No sound" card).
+test('silent check: a zero sound count means silent on a computer, but is not trusted on a Samsung or LG TV', () => {
+  const TVS = [
+    'Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36',
+    'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.128 Safari/537.36 WebAppManager',
+  ];
+  const DESK = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const PHONE = 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36';
+  for (const ua of TVS) assert.strictEqual(open({ nav: { userAgent: ua }, video: { webkitAudioDecodedByteCount: 0 } }).player._looksSilent(), false, 'TV: ' + ua);
+  assert.strictEqual(open({ nav: { userAgent: DESK }, video: { webkitAudioDecodedByteCount: 0 } }).player._looksSilent(), true, 'a computer still catches a silent copy');
+  assert.strictEqual(open({ nav: { userAgent: PHONE }, video: { webkitAudioDecodedByteCount: 0 } }).player._looksSilent(), true, 'a Samsung phone is not a TV');
+  assert.strictEqual(open({ nav: { userAgent: DESK }, video: { webkitAudioDecodedByteCount: 5000 } }).player._looksSilent(), false, 'sound decoded');
+  assert.strictEqual(open({ nav: { userAgent: DESK }, video: { webkitAudioDecodedByteCount: undefined } }).player._looksSilent(), false, 'a browser with no count (Firefox) is never called silent');
+});

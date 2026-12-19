@@ -496,12 +496,21 @@
         const t = setTimeout(() => {
           this._timers.delete(t);
           if (v.getAttribute('src') !== mine || v.paused || v.muted || v.volume === 0 || v.currentTime < 2) return;
-          if (typeof v.webkitAudioDecodedByteCount === 'number' && v.webkitAudioDecodedByteCount === 0) this.core.event('silent', now());
+          if (this._looksSilent()) this.core.event('silent', now());
         }, 4500);
         this._timers.add(t);
       };
       v.addEventListener('playing', onPlaying);
       if (play) { const p = v.play(); if (p && p.catch) p.catch((e) => { if (e && e.name === 'NotAllowedError') this._needTap(); }); }
+    }
+    // Whether the browser says no sound was decoded. A TV browser (Samsung Tizen, LG webOS) hands the video to the set's
+    // own media chip, which plays the sound itself, so the browser's count stays 0 while the sound plays: on a Samsung
+    // Freestyle every episode was called silent, hopped copies and ended on the "No sound" card (18 Dec 2026). There the
+    // count says nothing, so the check is skipped; a truly silent copy on such a set simply plays without sound.
+    _looksSilent() {
+      const v = this.v;
+      if (/Tizen|Web0S|webOS|NetCast|SMART-TV/i.test(navigator.userAgent || '')) return false;
+      return typeof v.webkitAudioDecodedByteCount === 'number' && v.webkitAudioDecodedByteCount === 0;
     }
     _teardown(keepUi) {
       const v = this.v;
