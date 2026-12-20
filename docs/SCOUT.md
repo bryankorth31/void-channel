@@ -1,30 +1,31 @@
 # Scout — media we are not looking for yet
 
-2026-12-19T09:47 · 0 Archive calls · 2063 leads from 4 sweeps + 3 trusted uploaders · 56 opened
+2026-12-20T08:52 · 4 Archive calls · 2056 leads from 4 sweeps + 1 trusted uploaders · 59 opened
 
 A lead is a group of Archive uploads whose titles read like a series we do not list. "Ep-shaped" counts files of 18–70 minutes in the best upload. Confirmed = TVmaze knows the show. Add a name to scripts/show-list.json (row suggested) and the hunt takes it from there.
 
-## Confirmed shows not on the list (15)
+## Confirmed shows not on the list (16)
 
 | Show | Year | Type · Genres | Network | Suggested row | Uploads | Ep-shaped | Sample upload |
 |---|---|---|---|---|---|---|---|
 | Arthur | 1996 | Animation · Adventure, Children | PBS | Animated | 7 | 261/262 | arthur-s-01-e-39-e-40-arthurs-almost-boring-day-the-half-baked-sale-sdtv_202601 |
 | Bad Girls Club | 2006 | Reality ·  | Oxygen True Crime | Reality & Talk | 14 | 15/15 | bad-girls-club-season-7 |
+| Barney & Friends | 1992 | Scripted · Comedy, Children | PBS | 90s Sitcoms | 5 | 8/8 | 1x-08-going-places_202506 |
 | Power On: The Story of Xbox | 2021 | Documentary ·  | Amazon Freevee | Documentary & Geographic | 13 | 3/3 | The_Power_of_One_-_Season_1_-_Ep._5 |
 | Bad Influence | 1992 | Documentary ·  | ITV1 | Documentary & Geographic | 12 | 3/3 | bad_influence_se1ep1 |
 | Degrassi High | 1989 | Scripted · Drama | CBC | Classic TV | 25 | 2/2 | degrassi-high-s-05-e-02-bad-blood-part-2 |
 | America's Funniest Home Videos | 1990 | Reality · Comedy, Family | ABC | Reality & Talk | 22 | 2/2 | americas-funniest-home-videos-season-1-episode-3_202403 |
 | Dirty Pair | 1985 | Animation ·  | Bandai Channel | Classic TV | 20 | 2/2 | 12-the-little-dictator-let-sleeping-top-secrets-lie |
 | Chef's Table | 2015 | Documentary · Food | Netflix | Documentary & Geographic | 12 | 2/2 | Chefs_Table_Season_3_11 |
-| Girls Band Cry | 2024 | Animation · Drama, Anime | Tokyo MX | Anime | 13 | 1/1 | girls-band-cry-episode-1 |
 | The End of the World | 2013 | Scripted · Drama, Thriller, Mystery | jTBC | World TV | 17 | 0/3 | EndOfTheWorld-Season1-Episode14 |
 | Thomas & Friends | 1984 | Animation · Children | 5 | Classic TV | 8 | 0/42 | 01.-thomas-and-the-storyteller |
 | Fake Britain | 2010 | Documentary ·  | BBC One | Documentary & Geographic | 6 | 0/3 | BakeBritainSeries1Episode6IWantToBakeFree |
 | Tate | 1960 | Scripted ·  | NBC | Classic TV | 6 | 0/26 | 4.-gordon-and-the-famous-visitor-season-3.-episode-4-uk-michael-angelis |
-| Trailer Park Boys: Out of the Park: USA | 2017 | Scripted · Comedy, Adventure, Crime | Netflix | 2000s and Later Sitcoms | 6 | 0/2 | 7765726d616e6167656d656e740a426f |
+| Trailer Park Boys: Out of the Park: Europe | 2016 | Scripted · Comedy, Adventure, Crime | Netflix | 2000s and Later Sitcoms | 6 | 0/2 | 7765726d616e6167656d656e740a426f |
 | Oedo Fire Slayer -The Legend of Phoenix- | 2026 | Animation · Anime | TBS | Anime | 6 | 0/2 | asuar-The_Boro_Season_1_Episode_3_-_Halloween_Special |
+| Halloween Wars: Hayride of Horror | 2017 | Reality · Food | Food Network | Reality & Talk | 5 | 0/2 | HalloweenOfHorrorSeason1Ep.3TheHalloweekWillContinuePreview |
 
-## Leads TVmaze does not know (41) — public access, web series, compilations, or a title the parser got wrong
+## Leads TVmaze does not know (43) — public access, web series, compilations, or a title the parser got wrong
 
 | Inferred title | Uploads | Ep-shaped | Sample upload | Sample title |
 |---|---|---|---|---|
@@ -50,6 +51,7 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | documentary for the feast the cherry | 7 | 2/2 | PRESSTV_20230421_073200_Documentary__For_the_Feast_The_Cherry_Season_1 | Documentary : For the Feast: The Cherry Season 1 : PRESSTV : |
 | horror of babylon | 6 | 2/2 | 36.-call-girl-of-cthulhu_202208 | The Horror of Babylon Episode 36 | Call Girl Of Cthulhu [vid |
 | a state arcade | 6 | 2/2 | asuar-A-State_Arcade_-_Season_1_Episode_6 | A-State Arcade - Season 1, Episode 6 |
+| health talk | 6 | 2/2 | apptvnc-Health_Talk_Season_1_Episode_6 | Health Talk - Season 1 Episode 6 |
 | morning app | 16 | 1/1 | apptvnc-The_Morning_App_Season_1_Episode_10 | The Morning App - Season 1 Episode 10 |
 | political society | 13 | 1/1 | 143tvma-Political_Society_Season_2_Ep_1 | Political Society Season 2 Ep 1 |
 | nba live 97 | 9 | 1/1 | NBA-Live-97-Season-1-Episode-9-Trail-Blazers-vs-SuperSonics | NBA Live 97 - Season 1 Episode 9: Portland Trail Blazers vs  |
@@ -69,11 +71,12 @@ A lead is a group of Archive uploads whose titles read like a series we do not l
 | 64 zoo lane intro | 7 | 0/1 | 64-zoo-lane-intro-season-1-1999-2000-aspect-ratio-comparision | 64 Zoo Lane Intro (Season 1, 1999 2000) (Aspect Ratio Compar |
 | computer action show | 7 | 0/3 | TheComputerActionShowS01E02 | The Computer Action Show! Season 1 Episode 2 |
 | 1 second from every | 7 | 0/1 | 1-second-from-every-episode-of-the-powerpuff-girls | 1 Second From Every Episode Of The Powerpuff Girls |
+| classic adventures of thomas and friends | 5 | 0/52 | TheClassicAdventures-of-thomasand-friends-s-01 | The Classic Adventures of Thomas & Friends The Complete Seri |
 
 ## Candidate categories
 
-TVmaze types among confirmed leads: Animation 5 · Scripted 4 · Documentary 4 · Reality 2
+TVmaze types among confirmed leads: Scripted 5 · Animation 4 · Documentary 4 · Reality 3
 
-Genres: Drama 3 · Comedy 2 · Anime 2 · Children 2 · Adventure 2 · Family 1 · Thriller 1 · Mystery 1 · Food 1 · Crime 1
+Genres: Comedy 3 · Children 3 · Drama 2 · Food 2 · Adventure 2 · Family 1 · Thriller 1 · Mystery 1 · Crime 1 · Anime 1
 
 Archive subjects the leads carry (what uploaders call this stuff): community media 1058 · youtube 1050 · peg 1043 · public access tv 594 · public access 309 · maine 285 · california 284 · oregon 273 · county 268 · detective 260 · government access tv 259 · closed 259 · ashland 259 · valley 259 · weather 259 · sign 259 · astrology 258 · chico 258 · siskyou 258 · medford 258 · marnebass 258 · citizen television 258 · fair 258 · sacramento 258 · daily 258 · conan 258 · portland 258 · case 258 · jay 258 · forecast 258 · detective conan 258 · tonight 258 · ran 258 · brien 258 · douglas 258 · conan tv series 258 · kozmickev 257 · cmntv 226 · tv series 221 · kevin durkin 202
