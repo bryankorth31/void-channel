@@ -16,20 +16,11 @@
   "huntedAt": "2026-10-15T08:00:40.980Z",
   "archiveMentions": 59,
   "itemsOpened": 6,
-  "state": "REVIEW",
-  "file": {
-    "conf": 0.65,
-    "item": "youtube-ObA0_usuMhM",
-    "itemTitle": "Red Ice Radio - Joseph Farrell - Hour 1 - Yahweh The Two-Faced God",
-    "stem": "Red_Ice_Radio_-_Joseph_Farrell_-_Hour_1_-_Yahweh_The_Two-Faced_God-ObA0_usuMhM",
-    "file": "Red_Ice_Radio_-_Joseph_Farrell_-_Hour_1_-_Yahweh_The_Two-Faced_God-ObA0_usuMhM.mp4",
-    "format": "h.264",
-    "playable": true,
-    "seconds": 4293,
-    "sizeMB": 181,
-    "band": "near",
-    "fileSim": 0.95,
-    "url": "https://archive.org/download/youtube-ObA0_usuMhM/Red_Ice_Radio_-_Joseph_Farrell_-_Hour_1_-_Yahweh_The_Two-Faced_God-ObA0_usuMhM.mp4"
-  },
-  "alternates": []
+  "state": "MISSING",
+  "file": null,
+  "alternates": [],
+  "rescored": {
+    "was": "REVIEW",
+    "why": "hard exclude: red ice"
+  }
 }

@@ -1,6 +1,6 @@
 # TV Movies and Specials
 
-11542 titles hunted: 8112 MISSING, 1918 REVIEW, 1512 LIVE.
+11542 titles hunted: 8114 MISSING, 1916 REVIEW, 1512 LIVE.
 
 | State | Title | Year | Kind | Runtime | File length | Conf | Item |
 |---|---|---|---|---|---|---|---|
@@ -2798,7 +2798,6 @@
 | REVIEW | A Stranger in Town | 1995 | tv-movie | 95 | 67 | 0.65 | AStrangerInTown1943_201712 |
 | REVIEW | A Tribute to Sam Kinison | 1993 | tv-movie | 60 | 60 | 0.84 | b-1-t-00_20251023_2206 |
 | REVIEW | Amazon: Land of the Flooded Forest | 1990 | tv-movie | 56 | 59 | 0.7 | amazon-land-of-the-flooded-forest-1991 |
-| REVIEW | Behind the Red Curtain | 2017 | tv-movie | 29 | 60 | 0.7 | youtube-td8DTn_A8Ic |
 | REVIEW | Black Watch | 2007 | tv-movie | 100 | 92 | 0.84 | the-black-watch_1929 |
 | REVIEW | Blind Spot | 1993 | tv-movie | 100 | 86 | 0.7 | scramble_202310 |
 | REVIEW | Boo Boo Runs Wild | 1999 | tv-movie | 21 | 21 | 0.65 | spumco-creators-of-ren-stimpy-ranger-smith-boo-boo-runs-wild |
@@ -2901,7 +2900,6 @@
 | REVIEW | Touch and Die | 1991 | tv-movie | 105 | 121 | 0.65 | elvirasmoviestodieforatouchofhope |
 | REVIEW | Trapped | 2001 | tv-movie | 90 | 78 | 0.84 | Trapped_ |
 | REVIEW | Turner & Hooch | 1990 | tv-movie | 30 | 87 | 0.55 | pga_championships_turnerhooch_viewerschoice |
-| REVIEW | Two Faced | 2017 | tv-movie | 60 | 72 | 0.65 | youtube-ObA0_usuMhM |
 | REVIEW | Ultimate Betrayal | 1994 | tv-movie | 96 | 82 | 0.84 | roosterteeth-48188 |
 | REVIEW | Visions of Murder | 1993 | tv-movie | 86 | 74 | 0.7 | the-secret-history-underground-dungeons-murder-demonic-visions-and-the-death-of-the-roman-empire |
 | REVIEW | White Girl | 2008 | tv-movie | 86 | 60 | 0.65 | you-cut-20240812-212649681 |
@@ -8857,6 +8855,7 @@
 | MISSING | Barbara Stanwyck: Fire and Desire | 1991 | tv-movie | 50 |  |  |  |
 | MISSING | Beauty and the Beast: A Concert on Ice | 1996 | tv-movie | 60 |  |  |  |
 | MISSING | BeBe Winans’ We Three Kings | 2024 | tv-movie | 87 |  |  |  |
+| MISSING | Behind the Red Curtain | 2017 | tv-movie | 29 |  |  |  |
 | MISSING | Behind the Scenes at Daria | 2000 | tv-movie | 30 |  |  |  |
 | MISSING | Betrayed by My Bridesmaid | 2022 | tv-movie | 85 |  |  |  |
 | MISSING | Beyond Betrayal | 1994 | tv-movie | 96 |  |  |  |
@@ -9242,6 +9241,7 @@
 | MISSING | Tubettajat | 2013 | tv-movie | 58 |  |  |  |
 | MISSING | Tubular Bells: The Mike Oldfield Story | 2013 | tv-movie | 59 |  |  |  |
 | MISSING | Twisted Little Lies | 2021 | tv-movie | 84 |  |  |  |
+| MISSING | Two Faced | 2017 | tv-movie | 60 |  |  |  |
 | MISSING | Ultimate Deception | 1999 | tv-movie | 86 |  |  |  |
 | MISSING | Under The Piano | 1996 | tv-movie | 92 |  |  |  |
 | MISSING | Underbelly Files: Infiltration | 2011 | tv-movie | 84 |  |  |  |

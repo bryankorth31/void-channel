@@ -16,20 +16,11 @@
   "huntedAt": "2026-10-15T08:00:16.327Z",
   "archiveMentions": 11,
   "itemsOpened": 6,
-  "state": "REVIEW",
-  "file": {
-    "conf": 0.7,
-    "item": "youtube-td8DTn_A8Ic",
-    "itemTitle": "Red Ice Radio - Eric Karlstrom - Hour 1 - Behind The Green Curtain",
-    "stem": "Red_Ice_Radio_-_Eric_Karlstrom_-_Hour_1_-_Behind_The_Green_Curtain-td8DTn_A8Ic",
-    "file": "Red_Ice_Radio_-_Eric_Karlstrom_-_Hour_1_-_Behind_The_Green_Curtain-td8DTn_A8Ic.mp4",
-    "format": "h.264",
-    "playable": true,
-    "seconds": 3612,
-    "sizeMB": 255,
-    "band": "feature",
-    "fileSim": 0.95,
-    "url": "https://archive.org/download/youtube-td8DTn_A8Ic/Red_Ice_Radio_-_Eric_Karlstrom_-_Hour_1_-_Behind_The_Green_Curtain-td8DTn_A8Ic.mp4"
-  },
-  "alternates": []
+  "state": "MISSING",
+  "file": null,
+  "alternates": [],
+  "rescored": {
+    "was": "REVIEW",
+    "why": "hard exclude: red ice"
+  }
 }
