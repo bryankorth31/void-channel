@@ -174,6 +174,9 @@
   }
 
   // ---------- the phone room ----------
+  // The counts for HQ's PLAY page (/play/src/count.js; Bryan, 21 Dec 2026: "so I can tell what's not working"): the phone room
+  // opening or lost, each game started and played to its end, and the questions not loading.
+  function count(stage, o) { if (window.VoidCount) window.VoidCount.room(stage, 'trivia', o); }
 
   const room = { ws: null, code: null, join: null, key: null, locked: false, kept: false, other: false, players: new Map() };
   // The phone remote (remote/src/trivia.js) asks for the open room's four letters, to hand a phone to the answer page.
@@ -227,6 +230,7 @@
           clearTimeout(slow); ws.onclose = ws.onmessage = null; room.ws = null; room.other = true; ws.close(); no(new Error('another room')); return;
         }
         if (m.type === 'room') {
+          if (!opened && !room.counted) { room.counted = true; count('open'); }
           opened = true; clearTimeout(slow); busyAt = askedAt = openedAt = Date.now();
           lock.fresh(); sayLock();   // a room that is locked says so right after this
           const same = room.join === m.join;
@@ -325,6 +329,7 @@
   // The room is gone. On the QR screen a code that leads nowhere is never left up: a new room opens and the screen says so
   // (not when another screen took the room over). Mid-game the questions go on out loud, and the screen says so.
   function lostRoom(how) {
+    count('error', { q: 'room ' + how });
     if (room.kept) bandKeep(null);
     forgetRoom(); showWhere();
     if (phase === 'lobby') {
@@ -492,10 +497,10 @@
     $('avail').textContent = 'Getting the questions ready';
     let all;
     try { all = await filesFor(o.categories); }
-    catch (e) { $('avail').textContent = 'The questions did not load. Check the connection and press Start again.'; $('start').disabled = false; return; }
+    catch (e) { $('avail').textContent = 'The questions did not load. Check the connection and press Start again.'; $('start').disabled = false; count('error', { q: 'questions did not load' }); return; }
     if (o.format === 'shelf') {
       const shelf = G.buildShelf(all, { ...o, seen: readSeen() }, Math.random);
-      if (!shelf) { $('avail').textContent = 'Not enough questions for a board with these settings. Add a topic.'; $('start').disabled = false; return; }
+      if (!shelf) { $('avail').textContent = 'Not enough questions for a board with these settings. Add a topic.'; $('start').disabled = false; count('error', { q: 'not enough questions for a board' }); return; }
       game = { mode: 'shelf', shelf, qs: [], at: -1, opts: o, total: shelf.cats.reduce((n, c) => n + c.cells.length, 0) + 1, picker: 0, focus: [0, 0] };
       writeSeen(shelf.cats.flatMap((c) => c.cells.map((x) => x.q.id)).concat([shelf.final.id]));
       return afterStart(o);
@@ -540,6 +545,8 @@
     firstStep();
   }
   function firstStep() {
+    // A game is counted as started when its questions begin (with phones, after the lobby), not when Start is pressed.
+    count('start', { q: String(game.opts.format || 'classic') + (game.opts.phones ? ' with phones' : ' out loud'), n: room.players.size });
     if (game.mode === 'shelf') { showShelf(); return; }
     show('stage');
     next();
@@ -954,6 +961,7 @@
     stopMedia();
     stopClock();
     phase = 'done';
+    count('finish', { n: room.players.size });
     const withPhones = game.opts.phones && room.players.size;
     if (withPhones) {
       const top = G.standings([...room.players.values()])[0];
@@ -1059,6 +1067,6 @@
   for (const i of document.querySelectorAll('.setup input')) i.addEventListener('change', showAvailable);
 
   fetch('bank/index.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => { index = j; themesInBank(); showAvailable(); if ($('gate').hidden) $('start').focus(); })
-    .catch(() => { $('avail').textContent = 'The questions did not load. Check the connection and reload the page.'; });
+    .catch(() => { $('avail').textContent = 'The questions did not load. Check the connection and reload the page.'; count('error', { q: 'question list did not load' }); });
   arrive();   // a group that comes along from another room
 })();

@@ -542,6 +542,14 @@ const server = http.createServer(async (req, res) => {
       const counted = await cfa.report('adlinks', url.searchParams.get('days') || 7);
       return send(res, 200, adlinks.rows(counted, adlinks.links(fs.readFileSync(path.join(__dirname, 'lib', 'app.js'), 'utf8')), adlinks.posts(path.join(ROOT, 'audit', 'ads', 'share'))));
     }
+    // PLAY > Use: each game worst first, the card and trivia rooms, and script errors on those pages (scripts/lib/playcounts.js).
+    if (p === '/api/playuse') {
+      if (!cfa.configured()) return send(res, 200, { unconfigured: true });
+      const days = url.searchParams.get('days') || 7, pc = require('./lib/playcounts');
+      const [g, f, r, re, pe, pages] = await Promise.all(['games', 'gamefails', 'rooms', 'roomerrors', 'pageerrors', 'pages'].map((k) => cfa.report(k, days)));
+      const views = {}; for (const x of pages) if (pc.ROOM_NAMES[x.page] || x.page === 'play' || x.page === 'game') views[x.page] = +x.n || 0;
+      return send(res, 200, { games: pc.games(g, f), rooms: pc.rooms(r), roomErrors: re, pageErrors: pe, views });
+    }
     if (p.startsWith('/api/analytics/')) { const name = p.slice(15); if (!cfa.configured()) return send(res, 200, { unconfigured: true, rows: [] }); return send(res, 200, { rows: withFilmTitles(name, await cfa.report(name, url.searchParams.get('days') || 7)) }); }
     return send(res, 404, { error: 'not found' });
   } catch (e) { return send(res, 500, { error: e.message }); }

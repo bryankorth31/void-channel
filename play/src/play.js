@@ -562,6 +562,15 @@
   let deadline = 0, arriving = false;
   const NOT_ARRIVED = 'The game did not arrive from the Internet Archive in time. Check the connection and press Play to try again.';
   function armDeadline() { clearTimeout(deadline); deadline = setTimeout(() => { arriving = false; fail(NOT_ARRIVED); }, DEADLINE_MS); }
+  const ENDED = 'The game has ended. Press Play again to start it over, or pick another game.';
+
+  // The counts for HQ's PLAY page (src/count.js; Bryan, 21 Dec 2026: "so I can tell what's not working"): the game's start, how
+  // long its first picture took, why it failed (the sentence the player saw), each minute played and how it ended.
+  const played = { start: 0, picture: 0 };
+  function count(stage, o) { if (window.VoidCount) window.VoidCount.game(stage, (card && card.id) || id, o); }
+  const secondsPlayed = () => (played.picture ? (Date.now() - played.picture) / 1000 : 0);
+  setInterval(() => { if (started && !paused && !document.hidden) count('minute', { n: 1 }); }, 60000);
+  addEventListener('pagehide', () => { if (started) { count('left', { dur: secondsPlayed() }); played.picture = 0; } });
 
   // Phones and tablets (plan T22): on a phone, Play goes fullscreen and turns the screen sideways where the browser
   // allows it (Android; an iPhone page cannot), and while a game runs the screen stays awake.
@@ -629,6 +638,7 @@
     phoneScreen();
     $('b-play').hidden = true; $('b-continue').hidden = true; status('Starting');
     arriving = true; armDeadline();
+    played.start = Date.now(); played.picture = 0; count('start');
     runner = (isArcade() ? PlayArcade : isFlash() ? PlayFlash : PlayRunner).createRunner({ canvas: $('canvas'), mute: q.get('mute') === '1', volume: gainOf(vol), mediaOut: canPop() && popWay() === 'video', on: {
       note: (t) => toast(t),
       // Progress words belong to the start screen, until the first picture (the auditor: "Reading the disc: N MB so far"
@@ -643,6 +653,7 @@
       firstFrame: () => {
         $('b-pop').hidden = !canPop(); autoPop(true);
         arriving = false; status(''); clearTimeout(deadline); $('cover').hidden = true; $('canvas').focus({ preventScroll: true }); stayAwake(true); armBack();
+        played.picture = Date.now(); count('arrived', { dur: played.picture - played.start });
         if (!PlayCards.isPad(card) && !isFlash()) blankWatch();   // a Flash game draws in its own element, not the canvas
         if (resumeState) { const s = resumeState; resumeState = null; runner.load(s).then((ok) => toast(ok ? 'Back where you left off' : 'That spot would not load; starting fresh')); }
       },
@@ -820,6 +831,8 @@
   }
 
   function fail(text) {
+    if (text === ENDED) count('end', { dur: secondsPlayed() }); else count('fail', { q: text, dur: played.start ? Date.now() - played.start : 0 });
+    played.picture = 0;
     stopGame();
     status(text); $('cover').hidden = false;
     $('b-play').textContent = 'Play again'; $('b-play').hidden = false;
@@ -1268,6 +1281,7 @@
     if (bad.length) throw new Error('This game card is not right yet (' + bad.join(', ') + ')');
     if (KIDS && c.kids !== true) throw new Error('That game is not on Kids. Pick one from the games.');
     card = c; if (phones) phones.card(phoneCard()); loadCheats(c);
+    if (!FRAME) count('open');
     const core = PlayCards.CORES[c.core];
     build = { core: c.core, commit: core.source.split('/').pop() };
     document.title = c.title + (KIDS ? ' | Games | voidtv.net kids' : ' | PLAY | voidtv.net');
@@ -1322,6 +1336,6 @@
       $('b-continue').focus({ preventScroll: true });
     }).catch(() => {});
     place();
-  }).catch((e) => status(String(e.message || e)));
+  }).catch((e) => { status(String(e.message || e)); count('fail', { q: 'did not load: ' + String(e.message || e) }); });
   place(); poll();
 })();

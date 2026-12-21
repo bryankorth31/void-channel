@@ -19,6 +19,11 @@
 
   const code = (new URLSearchParams(location.search).get('r') || '').toUpperCase();
   let ws = null, ended = false, tries = 0, current = null, asked = false, shown = null;
+  // The counts for HQ's PLAY page (/play/src/count.js; Bryan, 21 Dec 2026): this phone getting in, or why it could not.
+  // Only a refusal counts as a problem: a screen that closed or removed this phone is a normal end of the game.
+  const SHUT = { 4404: 'no room with that code', 4409: 'room full', 4423: 'room locked' };
+  let joinedOnce = false;
+  const count = (stage, o) => { if (window.VoidCount) window.VoidCount.room(stage, 'trivia', o); };
   // The right answer as "C: Friday" when this phone has that question's choices (a phone that rejoined mid-reveal may not), else "C".
   function answerText(m) {
     const word = shown && shown.n === m.n && shown.choices ? shown.choices[m.answer] : null;
@@ -241,7 +246,7 @@
     if (m.type === 'moved' || m.type === 'hello') {
       const go = window.VoidBand && window.VoidBand.next(m.kind, 'trivia', code);
       if (go) { ended = true; location.replace(go); return; }
-      if (m.type === 'hello') { tries = 0; wasIn = true; }
+      if (m.type === 'hello') { tries = 0; wasIn = true; if (!joinedOnce) { joinedOnce = true; count('join'); } }
       return;
     }
     if (m.type === 't-you') {
@@ -320,6 +325,7 @@
       if (ws !== line) return;
       ws = null; watch.heard(); clearTimeout(away);
       if (ended) return;
+      if (SHUT[e.code]) count('error', { q: SHUT[e.code] });
       if (e.code === 4404) { note('No game with that code', 'The code changes each game. Check the big screen.', true); over(); return; }
       if (e.code === 4409) { note('This game is full', 'Up to 200 phones can join one screen.', false); return; }
       if (e.code === 4423) { locked(); return; }

@@ -21,12 +21,24 @@ function agent(ua) {
   return { device, browser, os };
 }
 
-const TYPES = new Set(['view', 'play', 'tick', 'end', 'error', 'tune', 'tvplay', 'search', 'act', 'report']);
+const TYPES = new Set(['view', 'play', 'tick', 'end', 'error', 'tune', 'tvplay', 'search', 'act', 'report', 'game', 'room', 'perr']);
 // The shapes the page really sends (scripts/lib/app.js track()): a show slug, a channel id or p<id> for a person; season x episode;
 // the view name from document.body.dataset.view ('' before the first render). Anything else is dropped, not stored, so a script
 // cannot fill the dataset (or HQ's review queue) with free text. A slug longer than 80 is cut first, as it always was.
 const SLUG = /^[a-z0-9-]{0,80}$/, EP = /^(\d{1,4}x\d{1,5})?$/, SID = /^[A-Za-z0-9_-]{0,32}$/;
-const PAGES = new Set(['', 'home', 'grid', 'show', 'tv', 'me', 'person', 'about']);
+// PLAY, Card games and Trivia Night (play/src/count.js; Bryan, 21 Dec 2026: "Build it"): their pages, and for their own three
+// types the stage (x) from a fixed list, a script error's file and line, and a reason in plain words only.
+const PAGES = new Set(['', 'home', 'grid', 'show', 'tv', 'me', 'person', 'about', 'play', 'game', 'pad', 'join', 'cards', 'hand', 'trivia', 'phone']);
+const STAGES = {
+  game: new Set(['open', 'start', 'arrived', 'fail', 'minute', 'end', 'left']),
+  room: new Set(['open', 'join', 'start', 'finish', 'error']),
+};
+const WHERE = /^[\w.-]{0,40}(:\d{1,6})?$/, WORDS = /^[\w .,:;'"()\/#?!+=&%-]{0,80}$/;
+function fits(e) {
+  if (e.t === 'game' || e.t === 'room') return STAGES[e.t].has(str(e.x, 24)) && WORDS.test(str(e.q, 80));
+  if (e.t === 'perr') return WHERE.test(str(e.x, 48)) && WORDS.test(str(e.q, 80));
+  return true;
+}
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 export async function onRequestPost({ request, env }) {
   // Browsers always send Sec-Fetch-Site on a request the page makes; a script (curl, a bot) usually does not. Refuse a request
@@ -45,17 +57,17 @@ export async function onRequestPost({ request, env }) {
   for (const e of events.slice(0, 25)) {
     if (!e || typeof e !== 'object' || !TYPES.has(e.t)) continue;
     const slug = str(e.slug, 80), ep = str(e.ep, 16), page = str(e.page, 24), sid0 = str(e.sid, 32);
-    if (!SLUG.test(slug) || !EP.test(ep) || !PAGES.has(page) || !SID.test(sid0)) continue;
+    if (!SLUG.test(slug) || !EP.test(ep) || !PAGES.has(page) || !SID.test(sid0) || !fits(e)) continue;
     const sid = sid0 || 'anon';
     // Analytics is never allowed to break the page: a data point the dataset refuses is dropped, like q/[code].js does for a scan.
     try {
       ds.writeDataPoint({
         indexes: [sid],
         blobs: [
-          str(e.t, 16),          // 1 type: view play tick end error tune tvplay search act report
-          slug,                  // 2 show slug (or channel id)
+          str(e.t, 16),          // 1 type: view play tick end error tune tvplay search act report; game room perr (PLAY, cards, trivia)
+          slug,                  // 2 show slug (or channel id); a game's or card game's id
           ep,                    // 3 season x episode
-          page,                  // 4 view: home grid show tv me person about
+          page,                  // 4 view: home grid show tv me person about; play game pad join cards hand trivia phone
           str(cf.country, 2),    // 5
           str(cf.region, 64),    // 6
           str(cf.city, 64),      // 7
@@ -63,9 +75,9 @@ export async function onRequestPost({ request, env }) {
           browser,               // 9
           os,                    // 10
           str(e.ref, 80),        // 11 referrer host (external only)
-          str(e.q, 80),          // 12 search query
+          str(e.q, 80),          // 12 search query; for game, room and perr the reason or the error message
           sid,                   // 13 anonymous session id (rotates monthly, lives in the visitor's browser)
-          str(e.x, 200),         // 14 extra: file / item / action
+          str(e.x, 200),         // 14 extra: file / item / action; for game and room the stage, for perr the file and line
           str(cf.colo, 8),       // 15
           str(cf.timezone, 40),  // 16
         ],

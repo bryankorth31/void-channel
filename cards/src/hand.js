@@ -223,6 +223,9 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
   }
+  // The counts for HQ's PLAY page (/play/src/count.js; Bryan, 21 Dec 2026): a phone getting into the table, or why it could not.
+  let joinedOnce = false;
+  function count(stage, o) { if (root.VoidCount && !inFrame) root.VoidCount.room(stage, 'cards', o); }
   function connect() {
     // A code the rooms could never make (the letters of play/join.html) is said at once: the room door answers it with a plain 404,
     // which never reaches the 4404 below, so it sat on Reconnecting for good (voidverse function test F6, 24 Nov 2026).
@@ -234,6 +237,9 @@
       ws = null;
       if (ended) return;
       const stop = (h, p, link, final) => { if (final) ended = true; blocker = { h, p, link }; render(); };
+      // Only a refusal counts as a problem: a table that closed or removed this phone is a normal end of the game.
+      const SHUT = { 4404: 'no room with that code', 4409: 'room full', 4423: 'room locked' };
+      if (SHUT[e.code]) count('error', { q: SHUT[e.code] });
       if (e.code === 4404) return stop('No game with that code', "The code changes each game. Check the host's phone or the TV.", true);
       if (e.code === 4409) return stop('This game is full', 'The table has no room for more phones.', false);
       if (e.code === 4423) return stop('This game is locked', 'The table is not letting new phones in right now.', false);
@@ -251,7 +257,7 @@
     // The screen went on to another room and the group goes with it (Bryan, 29 Nov 2026: "One band"; play/src/band.js). A phone that
     // slept through the move hears the room's kind as it comes back. Not the host's own hand in the table's frame: that goes with its page.
     if (!inFrame && (m.type === 'moved' || m.type === 'hello')) { const go = root.VoidBand && root.VoidBand.next(m.kind, 'cards', code); if (go) { ended = true; location.replace(go); return; } }
-    if (greets(m.type)) { if (m.type === 'hello') tries = 0; blocker = null; const hi = { type: 'c-hi', key: rec.key }; const say = myName || rec.name; if (say) hi.name = say; send(hi); render(); return; }
+    if (greets(m.type)) { if (m.type === 'hello') { tries = 0; if (!joinedOnce) { joinedOnce = true; count('join'); } } blocker = null; const hi = { type: 'c-hi', key: rec.key }; const say = myName || rec.name; if (say) hi.name = say; send(hi); render(); return; }
     if (m.type === 'host-away') { blocker = { h: 'One moment', p: 'The table stepped away. Stay here a moment.', link: false }; render(); return; }
     if (m.type === 'host-gone') { ended = true; blocker = { h: 'The table closed', p: 'The table closed. Scan the new code to play again.', link: true }; render(); return; }
     if (m.type === 'c-moved') {

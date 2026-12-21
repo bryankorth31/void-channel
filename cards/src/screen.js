@@ -347,7 +347,7 @@
     games: root.VoidGames, send, opts: {},
     cleanName: (raw) => root.TriviaWords.cleanName(raw, 'family'),
     onChange: (events) => changed(events),
-    warn: (w) => console.warn(w),
+    warn: (w) => { console.warn(w); count('error', { q: w }); },
   };
   let practice = null, tip = '';
   const dealer = root.VoidDealer.create(dealing);
@@ -380,10 +380,18 @@
     return box;
   }
 
+  // The counts for HQ's PLAY page (/play/src/count.js; Bryan, 21 Dec 2026: "so I can tell what's not working"): the room opening or
+  // failing, each deal, each game played to its end, and a rule file's fault.
+  function count(stage, o) {
+    if (!root.VoidCount) return;
+    let id = 'cards'; try { id = dealer.snapshot().game.id || id; } catch (e) { /* before the dealer is set up */ }
+    root.VoidCount.room(stage, id, o);
+  }
   function deal() {
     if (practice.on) { practiceDeal(); return; }
     note = dealer.start() || '';
     if (note) render();
+    if (note) count('error', { q: note }); else count('start');   // a note means the deal did not happen (too few players)
   }
   // The phones are told whether a practice hand is on, so each can show its own player's tips.
   const tellPractice = () => toPhones('all', { type: 'c-practice', on: practice.on });
@@ -693,6 +701,7 @@
       drawTable(stage, s);
       drawCorner(stage, s);
       if (s.phase === 'over') drawOver(stage, s, lastPhase !== 'over');
+      if (s.phase === 'over' && lastPhase !== 'over') count('finish', { n: (s.players || []).length });
     }
     lastPhase = s.phase;
     if (problem) stage.append(el('div', 'problem', problem));
@@ -739,6 +748,7 @@
     else if (e.key === 'Escape' && phase === 'over') { e.preventDefault(); stopGame(); }
   });
 
+  const counted = { open: false };
   function openRoom() {
     line = tableLine({
       socket: (path) => new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + path),
@@ -749,6 +759,8 @@
       band: root.VoidBand || null,
       lock: () => render(),
       state(now) {
+        if (now === 'on' && !counted.open) { counted.open = true; count('open'); }
+        if (now === 'lost' || now === 'never') count('error', { q: 'room ' + now });
         if (now === 'lost' || now === 'never' || now === 'moved') { room.code = null; room.join = null; }
         problem = { opening: '', coming: COMING, on: '', away: BACK, lost: CLOSED, moved: MOVED, never: problem }[now];
         // The room never opened. Is the room service on this site at all? A 503 means it has not been set up. (Asked only now:

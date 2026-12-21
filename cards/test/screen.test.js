@@ -174,7 +174,9 @@ test('index.html loads the scripts in the order the page needs', () => {
   // The site's areas menu loads last, deferred (src/phone.js puts its button in the phone page's header).
   assert.equal(all[all.length - 1], '/assets/brand/areas/areas.js');
   assert.match(html, /<script src="\/assets\/brand\/areas\/areas\.js" defer data-here="cards"><\/script>/);
-  const src = all.slice(0, -1);
+  // The visit counter first (play/src/count.js, Bryan, 21 Dec 2026), so a script error further down is counted too.
+  assert.equal(all[0], '/play/src/count.js');
+  const src = all.slice(1, -1);
   // The engine first, then every game there is a rule file for (a new game is one more line), then the rules card, the
   // practice hand, the motion, the phone page and the page's own script.
   const games = require('fs').readdirSync(require('path').join(__dirname, '..', 'games')).filter((f) => f.endsWith('.js')).map((f) => '/cards/games/' + f);
@@ -226,7 +228,9 @@ test('laidScale: a few groups keep the usual size; a table full of pairs or book
 
 test('hand.html loads the card blocks, the rules card and every game before the phone page script', () => {
   const html = read('cards', 'hand.html');
-  const src = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+  const all = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(all[0], '/play/src/count.js', 'the visit counter first');
+  const src = all.slice(1);
   const games = require('fs').readdirSync(require('path').join(__dirname, '..', 'games')).filter((f) => f.endsWith('.js')).map((f) => '/cards/games/' + f);
   assert.deepEqual(src.slice(0, 4), ['/play/src/band.js', '/cards/src/cards.js', '/cards/src/face.js', '/cards/src/rules.js']);
   assert.deepEqual(src.slice(4, -2).slice().sort(), games.slice().sort(), 'every game in cards/games is loaded by the phone page too, for its rules card and tips');

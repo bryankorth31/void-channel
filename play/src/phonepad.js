@@ -143,6 +143,11 @@
     return seatToken;
   }
   let ws = null, ended = false, tries = 0, heardAt = 0, again = null, away = false;
+  // The counts for HQ's PLAY page (/play/src/count.js; Bryan, 21 Dec 2026): this phone getting in, or why it could not.
+  // Only a refusal counts as a problem: a screen that closed or removed this phone is a normal end of the game.
+  const SHUT = { 4404: 'no room with that code', 4409: 'room full', 4423: 'room locked' };
+  let joinedOnce = false;
+  const tally = (stage, o) => { if (window.VoidCount) window.VoidCount.room(stage, 'pad', o); };
   function note(h, p, link) { $('note-h').textContent = h; $('note-p').textContent = p; $('note-a').hidden = !link; $('note').hidden = false; $('pad').hidden = true; }
   const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* not on this phone */ } };
@@ -373,6 +378,7 @@
       // says the room's kind too, for a phone that slept through the move.
       const go = (m.type === 'moved' || m.type === 'hello') && Band ? Band.next(m.kind, 'pad', code) : null;
       if (go) { ended = true; letGo(); note('Going with the big screen', 'One moment.', false); location.replace(go); return; }
+      if (m.type === 'hello' && !joinedOnce) { joinedOnce = true; tally('join'); }
       if (m.type === 'hello') { tries = 0; lastN = -1; sentRelay = 0; lost = 0; pingsOut.clear(); resetLink(); if (card) { $('note').hidden = true; $('pad').hidden = false; say(); } else note('Joined', 'Waiting for the big screen.', false); }
       // The screen's buttons for this game. A screen is there now: the direct link is opened if it is not already.
       else if (m.type === 'card') { draw(m); sayAll(); if (!pc && !linkAgain) link(); }
@@ -399,6 +405,7 @@
       // The room is over for this phone (ended, or one of the answers below): nothing is held. A dropped connection keeps its fingers.
       if (ended || [4404, 4409, 4423, 4403, 4411, 4410, 4408].includes(e.code)) letGo();
       if (ended) return;
+      if (SHUT[e.code]) tally('error', { q: SHUT[e.code] });
       if (e.code === 4404) { note('No room with that code', 'The code changes each time. Check the big screen.', true); return; }
       if (e.code === 4409) { note('This game is full', 'Up to 16 phones can join one screen.', false); return; }
       if (e.code === 4423) { note('This room is locked', 'The screen is not letting new phones in right now.', false); return; }

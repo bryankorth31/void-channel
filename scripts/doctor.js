@@ -292,6 +292,11 @@ async function main() {
     }
     const cfa = (env.match(/^CF_ANALYTICS_TOKEN=(.+)$/m) || [])[1];
     add('analytics', cfa ? 'green' : 'yellow', cfa ? 'analytics token present' : 'analytics not connected (no CF_ANALYTICS_TOKEN)', cfa ? undefined : 'HQ > Reports explains the two Cloudflare steps.');
+    // PLAY: a game that failed for everyone who tried it in the last day (play/src/count.js; Bryan, 21 Dec 2026, "Build it").
+    if (cfa) {
+      try { const L = require('./lib/playcounts').light(await require('./lib/cfa').report('games', 1)); add('play:games', L.level, L.msg, L.fix); }
+      catch (e) { add('play:games', 'yellow', 'could not read the PLAY counts: ' + String(e.message).slice(0, 80), 'HQ > Analytics shows whether the analytics token still works.'); }
+    }
   }
 
   // 7. link rot summary (written by linkcheck.js)

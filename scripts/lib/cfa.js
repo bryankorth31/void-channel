@@ -53,6 +53,15 @@ const REPORTS = {
   qr: (d) => `SELECT blob2 AS code, blob14 AS label, blob5 AS country, blob8 AS device, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'qr' GROUP BY code, label, country, device ORDER BY n DESC LIMIT 500`,
   qrdaily: (d) => `SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS day, blob2 AS code, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'qr' GROUP BY day, code ORDER BY day`,
   timezones: (d) => `SELECT blob16 AS tz, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'view' GROUP BY tz ORDER BY n DESC LIMIT 60`,
+  // PLAY, Card games and Trivia Night (play/src/count.js; Bryan, 21 Dec 2026: "so I can tell what's not working"). A game's
+  // stages: open, start, arrived (dur = ms to the first picture), fail (q = the sentence the player saw), minute, end and left
+  // (dur = seconds played). A room's: open, join, start, finish, error (q = what went wrong). perr: a script error on the page.
+  games: (d) => `SELECT blob2 AS game, blob14 AS stage, ${n}, SUM(_sample_interval * double2) AS dur FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'game' GROUP BY game, stage ORDER BY n DESC LIMIT 5000`,
+  gamefails: (d) => `SELECT blob2 AS game, blob12 AS why, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'game' AND blob14 = 'fail' GROUP BY game, why ORDER BY n DESC LIMIT 500`,
+  gamedaily: (d) => `SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS day, blob2 AS game, blob14 AS stage, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'game' AND blob14 IN ('start', 'arrived', 'fail') GROUP BY day, game, stage ORDER BY day`,
+  rooms: (d) => `SELECT blob4 AS page, blob2 AS game, blob14 AS stage, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'room' GROUP BY page, game, stage ORDER BY n DESC LIMIT 1000`,
+  roomerrors: (d) => `SELECT blob4 AS page, blob2 AS game, blob12 AS why, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'room' AND blob14 = 'error' GROUP BY page, game, why ORDER BY n DESC LIMIT 300`,
+  pageerrors: (d) => `SELECT blob4 AS page, blob14 AS spot, blob12 AS msg, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'perr' GROUP BY page, spot, msg ORDER BY n DESC LIMIT 300`,
 };
 
 async function report(name, days) {
