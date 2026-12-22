@@ -1,6 +1,6 @@
 # The Hunt
 
-Wide-net results, 12747 shows: 3527 FOUND, 3792 TRACES, 5428 NOT FOUND.
+Wide-net results, 12789 shows: 3543 FOUND, 3800 TRACES, 5446 NOT FOUND.
 
 Mentions = Archive items naming the show in any field. Episode-shaped = video files whose runtime fits the show's TVmaze runtime. Named = those whose filename also carries the show name. FOUND = 8+ episode-shaped files.
 
@@ -1411,6 +1411,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Charlie's Angels | Classic TV | 40 | 8 | 8 | 8 | charlies-angels-1976-season-1-episode-1-hellride (1) |
 | FOUND | CHiPs | Classic TV | 1079 | 8 | 23 | 23 | chi-ps-s-01-e-01-pilot (22) |
 | FOUND | Classic Concentration | Classic TV | 210 | 8 | 870 | 837 | classicconcentration-bmp (797) |
+| FOUND | Commander USA's Groovie Movies | Classic TV | 28 | 6 | 8 | 0 | vts-01-1_20200531 (4) |
 | FOUND | Concentration | Classic TV | 934 | 8 | 917 | 898 | classicconcentration-bmp (682) |
 | FOUND | Davey and Goliath | Classic TV | 37 | 8 | 137 | 66 | davey-and-goliath (71) |
 | FOUND | Designing Women | Classic TV | 298 | 8 | 31 | 2 | delta-burke-1992 (17) |
@@ -1456,6 +1457,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Murphy Brown | Classic TV | 2000 | 8 | 228 | 224 | 20230323_20230323_1949 (224) |
 | FOUND | Newhart | Classic TV | 425 | 8 | 183 | 183 | NewhartSeries5 (24) |
 | FOUND | Night Court | Classic TV | 2000 | 8 | 188 | 183 | night-court-1984-tvland-biography-lifetime-network-logos-s2-s9 (180) |
+| FOUND | Night Flight (USA Network) | Classic TV | 1592 | 6 | 53 | 0 | new-wave-theatre-episodes-1-through-25 (25) |
 | FOUND | Only Fools and Horses | Classic TV | 196 | 8 | 46 | 0 | Onlyfoolsandhorsesseries (19) |
 | FOUND | Password | Classic TV | 942 | 8 | 13 | 11 | password_202212 (11) |
 | FOUND | Pee-wee's Playhouse | Classic TV | 242 | 8 | 50 | 49 | peewee-playhouse (46) |
@@ -2324,6 +2326,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Secrets and Lies | Drama | 1675 | 8 | 16 | 3 | filmography-mike-leigh (14) |
 | FOUND | Shameless | Drama | 215 | 21 | 72 | 67 | shamelessvf (64) |
 | FOUND | Sherlock & Daughter | Drama | 155 | 8 | 61 | 2 | Funhaus_04 (25) |
+| FOUND | Sins of the City | Drama | 266 | 1 | 8 | 8 | sins-of-the-city (8) |
 | FOUND | Six Feet Under | Drama | 1339 | 12 | 67 | 65 | six-feet-under_202209 (63) |
 | FOUND | Smith | Drama | 4013 | 8 | 58 | 53 | Alias-Smith-And-Jones-1973 (51) |
 | FOUND | Snoops | Drama | 21 | 8 | 16 | 15 | snoops-1999 (13) |
@@ -2593,6 +2596,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Crazy Delicious | Reality & Talk | 94 | 8 | 8 | 8 | Crazy_Delicious_20201117_0220_SD (1) |
 | FOUND | Crime & Punishment | Reality & Talk | 998 | 16 | 28 | 6 | my-lawyer-mr.-joe-2-crime-and-punishment (20) |
 | FOUND | Crisis Aftermath | Reality & Talk | 388 | 8 | 8 | 0 | youtube-RjJaheN_S20 (1) |
+| FOUND | Crossing Over with John Edward | Reality & Talk | 54 | 8 | 8 | 8 | WSBK_20010914_190000_Crossing_Over_With_John_Edward (1) |
 | FOUND | Cutthroat Kitchen | Reality & Talk | 4 | 3 | 11 | 0 | Wild-Card-Kitchen-2 (10) |
 | FOUND | Da Ali G Show | Reality & Talk | 65 | 16 | 118 | 56 | all-official-ali-g-content (34) |
 | FOUND | Dancing on Ice | Reality & Talk | 425 | 16 | 8 | 5 | itv_20220212 (2) |
@@ -2753,6 +2757,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Saturdays | Reality & Talk | 287 | 1 | 36 | 0 | The-Secret-Saturdays (36) |
 | FOUND | Scare Tactics | Reality & Talk | 178 | 16 | 75 | 0 | movies-zipped (51) |
 | FOUND | School Spirits | Reality & Talk | 409 | 6 | 172 | 8 | movies-zipped (170) |
+| FOUND | Sci-Fi Buzz | Reality & Talk | 41 | 5 | 12 | 0 | furry-fandom-80s-90s-videos (10) |
 | FOUND | Scream Queens | Reality & Talk | 101 | 16 | 8 | 0 | KGO_20150923_063500_Jimmy_Kimmel_Live (1) |
 | FOUND | Secret Lives | Reality & Talk | 2000 | 8 | 30 | 2 | 06.-cat-man-meets-the-poochquin (25) |
 | FOUND | Sherri | Reality & Talk | 180 | 8 | 8 | 6 | dark-side-of-the-ring-s-05-e-08-sensational-sherri (1) |
@@ -2889,6 +2894,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | 2057 | Sci-Fi, Fantasy and Horror | 194 | 12 | 30 | 4 | aboalistar_20220510_2057 (25) |
 | FOUND | 5ive Days to Midnight | Sci-Fi, Fantasy and Horror | 5 | 5 | 11 | 11 | e-d-to-ht-s-01-e-03-y-3 (4) |
 | FOUND | 666 Park Avenue | Sci-Fi, Fantasy and Horror | 55 | 13 | 51 | 51 | 666-park-avenue (12) |
+| FOUND | 7 Days | Sci-Fi, Fantasy and Horror | 2000 | 8 | 133 | 4 | AchievementHunter_2018 (132) |
 | FOUND | Alien: Earth | Sci-Fi, Fantasy and Horror | 80 | 8 | 8 | 2 | alien-movie-marathon-alien-earth-premiere-woc (6) |
 | FOUND | Aliens in the Family | Sci-Fi, Fantasy and Horror | 428 | 16 | 73 | 13 | Muppets-Tonight-1996 (22) |
 | FOUND | Almost Human | Sci-Fi, Fantasy and Horror | 135 | 8 | 13 | 13 | almost-human-2013 (13) |
@@ -2909,6 +2915,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Bitten | Sci-Fi, Fantasy and Horror | 124 | 7 | 10 | 0 | wolf-lake-2001-and-other-wolfy-sht (10) |
 | FOUND | Black Scorpion | Sci-Fi, Fantasy and Horror | 166 | 53 | 28 | 26 | black-scorpion-complete-series-1995 (22) |
 | FOUND | Blood Drive | Sci-Fi, Fantasy and Horror | 504 | 16 | 23 | 22 | blood-drive-2017 (12) |
+| FOUND | Blood Ties | Sci-Fi, Fantasy and Horror | 269 | 8 | 269 | 17 | AchievementHunter_2017 (242) |
 | FOUND | Bone Chillers | Sci-Fi, Fantasy and Horror | 3 | 2 | 26 | 13 | bone-chillers-complete-series (13) |
 | FOUND | Brimstone | Sci-Fi, Fantasy and Horror | 92 | 16 | 32 | 27 | brimstone-1998_202210 (15) |
 | FOUND | Buffy the Vampire Slayer | Sci-Fi, Fantasy and Horror | 251 | 12 | 158 | 156 | btvs_20260710 (155) |
@@ -2972,8 +2979,10 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | John Doe | Sci-Fi, Fantasy and Horror | 1334 | 16 | 23 | 13 | meet_john_doe_512kb (11) |
 | FOUND | La Brea | Sci-Fi, Fantasy and Horror | 155 | 16 | 56 | 23 | sacramento-city-at-risk (32) |
 | FOUND | Labyrinth | Sci-Fi, Fantasy and Horror | 483 | 16 | 9 | 6 | daijo.2017.02.12 (3) |
+| FOUND | Legend | Sci-Fi, Fantasy and Horror | 2068 | 8 | 12 | 11 | legend-complete-series-1995 (11) |
 | FOUND | Legend of Earthsea | Sci-Fi, Fantasy and Horror | 4 | 4 | 37 | 0 | random-miniseries-vol-1 (35) |
 | FOUND | Legion | Sci-Fi, Fantasy and Horror | 2018 | 8 | 21 | 21 | legion.-s01-s02-s03-french-2017 (21) |
+| FOUND | Level 9 | Sci-Fi, Fantasy and Horror | 2000 | 8 | 117 | 1 | AchievementHunter_3 (103) |
 | FOUND | Level Up | Sci-Fi, Fantasy and Horror | 433 | 16 | 32 | 0 | incredible-crew-2012-complete-series (13) |
 | FOUND | Lexx | Sci-Fi, Fantasy and Horror | 124 | 12 | 50 | 50 | lexx-season4 (24) |
 | FOUND | Lost In The West | Sci-Fi, Fantasy and Horror | 44 | 13 | 56 | 0 | nautical-nonsense-and-sponge-buddies-03-12-02 (23) |
@@ -2989,6 +2998,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Moonlight | Sci-Fi, Fantasy and Horror | 1025 | 16 | 14 | 14 | moonlight-1.1 (2) |
 | FOUND | Mortal Kombat: Conquest | Sci-Fi, Fantasy and Horror | 34 | 16 | 23 | 23 | mortal-kombat-conquest (11) |
 | FOUND | Motorcity | Sci-Fi, Fantasy and Horror | 31 | 10 | 119 | 22 | motorcity.complete (20) |
+| FOUND | Mutant X | Sci-Fi, Fantasy and Horror | 644 | 8 | 8 | 2 | 20260624_20260624_2339 (3) |
 | FOUND | My Hero | Sci-Fi, Fantasy and Horror | 745 | 16 | 9 | 1 | anime-pahe-boku-no-hero-academia-eng-dub-160-720p-yameii (8) |
 | FOUND | My Parents Are Aliens | Sci-Fi, Fantasy and Horror | 55 | 16 | 185 | 183 | MyParentsAreAliens (67) |
 | FOUND | Mysterious Ways | Sci-Fi, Fantasy and Horror | 444 | 16 | 34 | 27 | mysterious-ways-1.01 (16) |
@@ -2999,6 +3009,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Northern Exposure | Sci-Fi, Fantasy and Horror | 392 | 16 | 273 | 183 | north-of-60 (90) |
 | FOUND | Now and Again | Sci-Fi, Fantasy and Horror | 667 | 16 | 16 | 15 | now-and-again-1999-2000 (15) |
 | FOUND | Now Apocalypse | Sci-Fi, Fantasy and Horror | 1097 | 16 | 12 | 9 | 20251002_Now-Apocalypse-S01E09-mp4 (1) |
+| FOUND | Nowhere Man | Sci-Fi, Fantasy and Horror | 814 | 8 | 32 | 32 | nowhere-man-1995-96 (25) |
 | FOUND | Odyssey 5 | Sci-Fi, Fantasy and Horror | 861 | 16 | 68 | 48 | odyssey-5 (18) |
 | FOUND | Once Upon a Time in Wonderland | Sci-Fi, Fantasy and Horror | 70 | 9 | 17 | 8 | 2_20240718_202407 (8) |
 | FOUND | Pair of Kings | Sci-Fi, Fantasy and Horror | 152 | 16 | 104 | 58 | coppia-di-re-s-01-e-01-il-ritorno-dei-re-parte-1.flv (44) |
@@ -3029,6 +3040,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Space Cases | Sci-Fi, Fantasy and Horror | 1462 | 12 | 88 | 88 | space-cases-1996-complete-series-vhs (26) |
 | FOUND | Space Rangers | Sci-Fi, Fantasy and Horror | 364 | 16 | 19 | 18 | space-rangers-episode-05-to-be-or-not-to-be (6) |
 | FOUND | Space: Above and Beyond | Sci-Fi, Fantasy and Horror | 473 | 16 | 24 | 22 | space-above-and-beyond_202603 (22) |
+| FOUND | Special Unit 2 | Sci-Fi, Fantasy and Horror | 2000 | 8 | 8 | 8 | WSBK_20010913_010000_Special_Unit_2 (1) |
 | FOUND | Star Trek: Deep Space Nine | Sci-Fi, Fantasy and Horror | 227 | 12 | 191 | 184 | star-trek-deep-space-nine-la-serie-v.f.-1993-1997 (183) |
 | FOUND | Star Trek: Enterprise | Sci-Fi, Fantasy and Horror | 433 | 42 | 303 | 32 | star-trek-voyager-la-serie-v.f.-1995-2001 (165) |
 | FOUND | Star Trek: The Next Generation | Sci-Fi, Fantasy and Horror | 488 | 42 | 382 | 1 | star-trek-la-nouvelle-generation-gene-roddenberry-la-serie-vf-1987-1994 (177) |
@@ -3041,8 +3053,10 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | Surface | Sci-Fi, Fantasy and Horror | 1309 | 16 | 8 | 0 | amazing-stories-1985-1987-complete-series (2) |
 | FOUND | Survivors | Sci-Fi, Fantasy and Horror | 1652 | 16 | 26 | 0 | ashes-to-ashes-tv-series-2008-2010 (14) |
 | FOUND | Swamp Thing | Sci-Fi, Fantasy and Horror | 304 | 16 | 11 | 2 | scream-queen-adrienne-barbeau (8) |
+| FOUND | Swamp Thing (1990) | Sci-Fi, Fantasy and Horror | 313 | 8 | 95 | 0 | swamp-thing-1990-complete-tv-series (72) |
 | FOUND | Tales from the Crypt | Sci-Fi, Fantasy and Horror | 198 | 12 | 164 | 18 | les-contes-de-la-crypte-v.f.-tales-from-the-crypt-v.o.-1989-96-2019-21 (93) |
 | FOUND | Teen Angel | Sci-Fi, Fantasy and Horror | 144 | 16 | 44 | 0 | sorathepanfloofs-broadcast-stash (37) |
+| FOUND | TekWar | Sci-Fi, Fantasy and Horror | 8 | 3 | 18 | 18 | tek-war-complete-series-1994 (18) |
 | FOUND | Terminator: The Sarah Connor Chronicles | Sci-Fi, Fantasy and Horror | 35 | 16 | 175 | 173 | terminator_tscc_fully_loaded_1_1_update (65) |
 | FOUND | Terra Nova | Sci-Fi, Fantasy and Horror | 411 | 16 | 30 | 27 | terra-nova_202606 (9) |
 | FOUND | That's So Raven | Sci-Fi, Fantasy and Horror | 27 | 16 | 13 | 13 | thats-so-raven-s-01-e-12-to-see-or-not-to-see.ia (1) |
@@ -3053,6 +3067,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | The Amazing Live Sea Monkeys | Sci-Fi, Fantasy and Horror | 20 | 12 | 11 | 11 | the-amazing-live-sea-monkeys-cbs-1992 (2) |
 | FOUND | The Best Sex Ever | Sci-Fi, Fantasy and Horror | 671 | 4 | 64 | 0 | ajs-broadcast-stash (63) |
 | FOUND | The Borrowers | Sci-Fi, Fantasy and Horror | 51 | 10 | 42 | 41 | the-borrowers-1992-93 (17) |
+| FOUND | The Burning Zone | Sci-Fi, Fantasy and Horror | 229 | 8 | 23 | 23 | the_burning_zone (19) |
 | FOUND | The Chronicle | Sci-Fi, Fantasy and Horror | 875 | 16 | 73 | 29 | TheChronicleTvSeries (21) |
 | FOUND | The Day of the Triffids | Sci-Fi, Fantasy and Horror | 56 | 16 | 49 | 6 | random-miniseries-vol-1 (35) |
 | FOUND | The Dresden Files | Sci-Fi, Fantasy and Horror | 21 | 10 | 22 | 21 | the.-dresden.-files.-s-01.1080p.-amzn.-webrip.-ddp-5.1.x-264-vi-sum (12) |
@@ -3068,6 +3083,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | FOUND | The Others | Sci-Fi, Fantasy and Horror | 2542 | 16 | 56 | 10 | she-spies-complete-tv-series (40) |
 | FOUND | The Outer Limits | Sci-Fi, Fantasy and Horror | 384 | 42 | 640 | 501 | the-outer-limits-1-7-tv-series (192) |
 | FOUND | The Pretender | Sci-Fi, Fantasy and Horror | 192 | 16 | 90 | 87 | t_20251022 (82) |
+| FOUND | The Ray Bradbury Theater | Sci-Fi, Fantasy and Horror | 14 | 8 | 66 | 0 | RayBradburyTheater (65) |
 | FOUND | The Return of the Borrowers | Sci-Fi, Fantasy and Horror | 18 | 3 | 35 | 17 | the-borrowers-1992-93 (17) |
 | FOUND | The River | Sci-Fi, Fantasy and Horror | 2442 | 16 | 12 | 0 | new-video_20230625 (1) |
 | FOUND | The Rook | Sci-Fi, Fantasy and Horror | 124 | 16 | 9 | 9 | back.-rook-8 (1) |
@@ -5719,6 +5735,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | TRACES | Cleghorne! | Drama | 7 | 3 | 2 | 2 | cleghorne-1995-standard (2) |
 | TRACES | Cleopatra | Drama | 430 | 8 | 5 | 4 | cleopatra-mini-series-1999 (1) |
 | TRACES | Cold Case | Drama | 2000 | 8 | 3 | 2 | dvd-6909-cold-case-2006-01-29 (2) |
+| TRACES | Counterstrike | Drama | 91 | 4 | 1 | 1 | quantum-leap-counterstrike (1) |
 | TRACES | Covert Affairs | Drama | 135 | 8 | 2 | 2 | covert.-affairs.-04x-07.-decisioni.-emotive.-ita.-dvdrip.avi (1) |
 | TRACES | Crash | Drama | 2040 | 8 | 1 | 1 | crash-crazy-1990s-uk-vhs (1) |
 | TRACES | Criminal Minds | Drama | 1008 | 8 | 7 | 2 | Matthew-Gray-Gubler-Audio-Commentary (5) |
@@ -6111,6 +6128,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | TRACES | The Streamy Awards | MTV | 57 | 8 | 2 | 0 | Imc012-MakingWebisodesMoreRebootsAndWolfman (2) |
 | TRACES | TRL | MTV | 206 | 8 | 4 | 2 | trl-1000 (1) |
 | TRACES | Undergrads | MTV | 26 | 2 | 2 | 2 | UndergradsDub (1) |
+| TRACES | VH1 Divas | MTV | 16 | 4 | 2 | 0 | vh1-divas-live (1) |
 | TRACES | Wild 'n Out | MTV | 548 | 8 | 2 | 2 | prkcitut-Nick_Cannon_s_Wild_N_Out_Featuring_Justina_Valentine (1) |
 | TRACES | Wrestling Society X | MTV | 17 | 6 | 7 | 5 | wrestling-society-x-complete (4) |
 | TRACES | 100 Days of Summer | Reality & Talk | 555 | 8 | 2 | 0 | scm-410032-c4iforjune3kevinannettstewand (2) |
@@ -6174,6 +6192,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | TRACES | Bizaardvark | Reality & Talk | 5 | 4 | 1 | 0 | the-complete-map-of-the-disney-channel-multiverse-720p (1) |
 | TRACES | Blind Date | Reality & Talk | 2000 | 8 | 4 | 2 | DecoyBlindDate (2) |
 | TRACES | Blow Out | Reality & Talk | 82 | 16 | 1 | 0 | echeniquemix-dance2disco-vol2 (1) |
+| TRACES | Blown Away | Reality & Talk | 1014 | 8 | 1 | 1 | On_The_Set_Blown_Away_Showtime_1994 (1) |
 | TRACES | Boiling Points | Reality & Talk | 52 | 8 | 1 | 0 | 71862ShellRefineryProcess (1) |
 | TRACES | Boy Band | Reality & Talk | 102 | 15 | 3 | 1 | KGO_20200704_040100_2020 (1) |
 | TRACES | Boy Meets Boy | Reality & Talk | 1200 | 9 | 5 | 0 | casalla_000382 (2) |
@@ -6182,6 +6201,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | TRACES | Brat Camp | Reality & Talk | 13 | 1 | 1 | 1 | brat-camp (1) |
 | TRACES | Cabin Fever | Reality & Talk | 619 | 8 | 3 | 2 | OCAS_Cabin_Fever_Lecture_-_Birds_of_Taiwan (1) |
 | TRACES | Cake Boss | Reality & Talk | 138 | 16 | 1 | 0 | family-feud-s15-e63 (1) |
+| TRACES | Cake Masters | Reality & Talk | 17 | 2 | 4 | 0 | holiday-wars-season-1-2019 (4) |
 | TRACES | Cake Wars | Reality & Talk | 108 | 10 | 3 | 1 | minecraft-xbox-mine-plex-cake-wars (1) |
 | TRACES | Cal Fire | Reality & Talk | 1048 | 8 | 2 | 0 | youtube-2v3ZeqzBLNc (1) |
 | TRACES | Called to the Wild | Reality & Talk | 1450 | 7 | 2 | 0 | theaspen-Winter_Words_with_Tara_Roberts_-_Wednesday_February_11_2026 (2) |
@@ -6369,6 +6389,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | TRACES | Naomi's New Morning | Reality & Talk | 1 | 1 | 1 | 0 | naomi-new-morning-family-2005 (1) |
 | TRACES | Nashville Star | Reality & Talk | 243 | 9 | 1 | 0 | KCSM_20101119_020000_SinoTv_Early_Evening_News (1) |
 | TRACES | NewsNation with Tamron Hall | Reality & Talk | 436 | 1 | 1 | 0 | youtube-HQxItLvbkbI (1) |
+| TRACES | Next in Fashion | Reality & Talk | 1280 | 8 | 2 | 0 | youtube-Qr1hi_cisrA (1) |
 | TRACES | Odd Folks Home | Reality & Talk | 56 | 3 | 1 | 0 | when-universes-collide-the-red-birds (1) |
 | TRACES | Odd Mom Out | Reality & Talk | 107 | 6 | 3 | 0 | KRON_20160726_023000_ET_Entertainment_Tonight (1) |
 | TRACES | Omba Mokomba | Reality & Talk | 2 | 2 | 1 | 0 | vhs-22-1997-december-mister-magoos-christmas-carol (1) |
@@ -6639,12 +6660,14 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | TRACES | Farscape: The Peacekeeper Wars | Sci-Fi, Fantasy and Horror | 2 | 2 | 2 | 0 | farscape-the-peacekeeper-wars (2) |
 | TRACES | Frankenstein | Sci-Fi, Fantasy and Horror | 921 | 16 | 7 | 6 | ElviraThrillerVideo06 (1) |
 | TRACES | Free Period | Sci-Fi, Fantasy and Horror | 5 | 8 | 2 | 0 | JoeAmicoPeriodoneep2quicktime (2) |
+| TRACES | Freedom | Sci-Fi, Fantasy and Horror | 2035 | 8 | 1 | 0 | TheVistaGroup-TVCommercials2001JuneTLCDiscoveryChannelCable (1) |
 | TRACES | Frequency | Sci-Fi, Fantasy and Horror | 656 | 10 | 3 | 2 | youtube-HFCAl7tO38Y (1) |
 | TRACES | FTL Newsfeed | Sci-Fi, Fantasy and Horror | 3 | 3 | 1 | 0 | capture-a-2371 (1) |
 | TRACES | Ghost Wars | Sci-Fi, Fantasy and Horror | 402 | 4 | 2 | 0 | scm-595327-stevecollsecretwars (2) |
 | TRACES | Ghost Whisperer | Sci-Fi, Fantasy and Horror | 49 | 8 | 2 | 2 | dvd-6603-ghost-whisperer-2006-01-27 (2) |
 | TRACES | Gulliver's Travels | Sci-Fi, Fantasy and Horror | 67 | 16 | 1 | 1 | gullivers-travels-1996-mini-series-with-commercials (1) |
 | TRACES | Harry Potter | Sci-Fi, Fantasy and Horror | 2237 | 16 | 2 | 0 | 0719-1 (1) |
+| TRACES | Haunted | Sci-Fi, Fantasy and Horror | 2019 | 8 | 2 | 1 | hmwdw (1) |
 | TRACES | HIM | Sci-Fi, Fantasy and Horror | 2014 | 16 | 1 | 0 | openpublica-pittsburgh-pennsylvania-0e490186-9dfa-4e38-a351-67634df3ad62 (1) |
 | TRACES | Hot Set | Sci-Fi, Fantasy and Horror | 34 | 8 | 4 | 0 | dom-358845-dubskinliveinconcertatcervant (2) |
 | TRACES | Incorporated | Sci-Fi, Fantasy and Horror | 242 | 16 | 3 | 0 | dvd-transfer-31 (3) |
@@ -6702,6 +6725,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | TRACES | The Fades | Sci-Fi, Fantasy and Horror | 67 | 1 | 1 | 1 | The_Fades_-_01._Episode_1_b0151prg_signed (1) |
 | TRACES | The Fire Next Time | Sci-Fi, Fantasy and Horror | 57 | 8 | 3 | 1 | cfcco-High_Park_Fire_Forum_-_The_Fire_Next_Time (1) |
 | TRACES | The Gifted | Sci-Fi, Fantasy and Horror | 692 | 16 | 7 | 7 | Generation_Gifted_Series_1_-_1._Episode_1_b09s0m53_signed (1) |
+| TRACES | The Hitchhiker | Sci-Fi, Fantasy and Horror | 114 | 8 | 1 | 0 | good-omens-2.04-1080-p-6-ch (1) |
 | TRACES | The Infinite Worlds of H.G. Wells | Sci-Fi, Fantasy and Horror | 3 | 2 | 7 | 6 | the-infinite-worlds-of-h.-g.-wells-2001-part-3 (4) |
 | TRACES | The Langoliers | Sci-Fi, Fantasy and Horror | 15 | 6 | 2 | 2 | the-langoliers-part-1-2 (1) |
 | TRACES | The Last Ship | Sci-Fi, Fantasy and Horror | 63 | 8 | 1 | 0 | youtube-lViz_siltm0 (1) |
@@ -10741,6 +10765,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Alles was zählt | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Aly & AJ: Sister Act | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Amazing Saturday | Reality & Talk | 904 | 8 | 0 | 0 | arab-izone-team-amazing.-saturday.-special.-episode.-izone.-200226 (0) |
+| NOT FOUND | Amazing Wedding Cakes | Reality & Talk | 6 | 1 | 0 | 0 | cofmo-Temmtations_by_Wedding_Wonderland_Keep_it_in_the_O (0) |
 | NOT FOUND | Amazingness | Reality & Talk | 1 | 0 | 0 | 0 |  |
 | NOT FOUND | Amazon Gold Hunters | Reality & Talk | 73 | 0 | 0 | 0 |  |
 | NOT FOUND | America's Culinary Cup | Reality & Talk | 0 | 0 | 0 | 0 |  |
@@ -10783,6 +10808,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Badly in Love | Reality & Talk | 558 | 0 | 0 | 0 |  |
 | NOT FOUND | Bake It 'Til You Make It | Reality & Talk | 7 | 1 | 0 | 0 | the-kadens-movie-kadens-bake-sale-back-to-school-2024 (0) |
 | NOT FOUND | Bake or Break | Reality & Talk | 62 | 0 | 0 | 0 |  |
+| NOT FOUND | Bake Squad | Reality & Talk | 5 | 0 | 0 | 0 |  |
 | NOT FOUND | Bakeaway Camp with Martha Stewart | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Baked in Vermont | Reality & Talk | 11 | 0 | 0 | 0 |  |
 | NOT FOUND | Baked With Love: Holiday | Reality & Talk | 15 | 1 | 0 | 0 | screen-recording-10-29-2025-06-15-12-1 (0) |
@@ -10928,6 +10954,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Chumel con Chumel Torres | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Ciao House | Reality & Talk | 21 | 0 | 0 | 0 |  |
 | NOT FOUND | Clarkson's Farm | Reality & Talk | 1 | 1 | 0 | 0 | clarkson_202610 (0) |
+| NOT FOUND | Clash of the Confectioners | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Clive Anderson All Talk | Reality & Talk | 4 | 4 | 0 | 0 | top-of-the-pops-episode-with-a-bit-of-question-time-and-clive-anderson-all-talk-bbc-1-1996 (0) |
 | NOT FOUND | Club Reps | Reality & Talk | 47 | 2 | 0 | 0 | club-reps-short-clip (0) |
 | NOT FOUND | Cold Justice: Sex Crimes | Reality & Talk | 17 | 1 | 0 | 0 | cold-justice-sex-crimes-s-01-e-06-the-darkest-night (0) |
@@ -11013,6 +11040,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Dubai Hustle | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Dude, You're Screwed | Reality & Talk | 35 | 1 | 0 | 0 | the-drawn-together-movie-the-movie-2010 (0) |
 | NOT FOUND | Duff Takes the Cake | Reality & Talk | 1 | 0 | 0 | 0 |  |
+| NOT FOUND | Duff Till Dawn | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Duff: Ace of Taste | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Duff's Happy Fun Bake Time | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Dunkman | Reality & Talk | 1 | 0 | 0 | 0 |  |
@@ -11040,6 +11068,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Ex-Rated | Reality & Talk | 81 | 0 | 0 | 0 |  |
 | NOT FOUND | Extracted | Reality & Talk | 137 | 0 | 0 | 0 |  |
 | NOT FOUND | Extraordinary Portraits | Reality & Talk | 30 | 0 | 0 | 0 |  |
+| NOT FOUND | Extreme Cake Makers | Reality & Talk | 4 | 0 | 0 | 0 |  |
 | NOT FOUND | Extreme Sisters | Reality & Talk | 61 | 0 | 0 | 0 |  |
 | NOT FOUND | Eye Wonder | Reality & Talk | 627 | 0 | 0 | 0 |  |
 | NOT FOUND | Face Off: Game Face | Reality & Talk | 13 | 0 | 0 | 0 |  |
@@ -11186,6 +11215,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Interior Design Masters with Alan Carr | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Interior Therapy with Jeff Lewis | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Iron Chef Gauntlet | Reality & Talk | 1 | 0 | 0 | 0 |  |
+| NOT FOUND | Is It Cake? | Reality & Talk | 2000 | 8 | 0 | 0 | roosterteeth-48611 (0) |
 | NOT FOUND | It's Ok to Ask Questions | Reality & Talk | 223 | 0 | 0 | 0 |  |
 | NOT FOUND | Italia's Got Talent | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Jacques Pépin: Fast Food My Way | Reality & Talk | 0 | 0 | 0 | 0 |  |
@@ -11235,6 +11265,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Ladylike | Reality & Talk | 16 | 0 | 0 | 0 |  |
 | NOT FOUND | Landscape Artist of the Year Canada | Reality & Talk | 13 | 0 | 0 | 0 |  |
 | NOT FOUND | Last Bite Hotel | Reality & Talk | 20 | 0 | 0 | 0 |  |
+| NOT FOUND | Last Cake Standing | Reality & Talk | 41 | 1 | 0 | 0 | holiday-wars-season-5-2023 (0) |
 | NOT FOUND | Late Night with Seth Meyers: Corrections | Reality & Talk | 1 | 0 | 0 | 0 |  |
 | NOT FOUND | Latin Grammy Awards | Reality & Talk | 33 | 8 | 0 | 0 | WUSA_20010912_010000_The_2nd_Annual_Latin_Grammy_Awards (0) |
 | NOT FOUND | Launch My Line | Reality & Talk | 457 | 1 | 0 | 0 | screen-recording-06-06-2026-06-59-22-1 (0) |
@@ -11461,7 +11492,10 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | PrankStars | Reality & Talk | 1 | 1 | 0 | 0 | snap-lost-disney-channel-special-2012-temp (0) |
 | NOT FOUND | Prime Rewind: Inside The Boys | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Princesses: Long Island | Reality & Talk | 4 | 1 | 0 | 0 | KNTV_20130530_140000_Today (0) |
+| NOT FOUND | Project Catwalk | Reality & Talk | 31 | 0 | 0 | 0 |  |
 | NOT FOUND | Project Runway All Stars | Reality & Talk | 7 | 0 | 0 | 0 |  |
+| NOT FOUND | Project Runway Canada | Reality & Talk | 13 | 1 | 0 | 0 | chct1nb-CHCO-TV_NewsBreak26_with_Vicki_Hogarth_and_Kevin_Heslop_-_Nov._24_2026-tpphRrpcLa8 (0) |
+| NOT FOUND | Project Runway Junior | Reality & Talk | 4 | 1 | 0 | 0 | psdco-Project_Runway_Junior_Contestant_Profile_-_Molly_O_Brien (0) |
 | NOT FOUND | Promposal | Reality & Talk | 15 | 1 | 0 | 0 | promposal-s1-e1-promposal-pep-rally (0) |
 | NOT FOUND | Psychic at Large | Reality & Talk | 48 | 0 | 0 | 0 |  |
 | NOT FOUND | Pussycat Dolls Present | Reality & Talk | 2 | 2 | 0 | 0 | screen-recording-06-28-2026-07-29-49-1 (0) |
@@ -11555,6 +11589,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Sin City Tow | Reality & Talk | 2 | 0 | 0 | 0 |  |
 | NOT FOUND | Single Dad Seeking | Reality & Talk | 20 | 0 | 0 | 0 |  |
 | NOT FOUND | Siwas Dance Pop Revolution | Reality & Talk | 0 | 0 | 0 | 0 |  |
+| NOT FOUND | Skin Wars | Reality & Talk | 174 | 0 | 0 | 0 |  |
 | NOT FOUND | Smoky Mountain Money | Reality & Talk | 3 | 0 | 0 | 0 |  |
 | NOT FOUND | sMothered | Reality & Talk | 20 | 0 | 0 | 0 |  |
 | NOT FOUND | Snooki & JWOWW | Reality & Talk | 26 | 6 | 0 | 0 | Penn_Point_110 (0) |
@@ -11597,6 +11632,8 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Stylista | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Suave Says | Reality & Talk | 20 | 0 | 0 | 0 |  |
 | NOT FOUND | Suddenly Amish | Reality & Talk | 2 | 0 | 0 | 0 |  |
+| NOT FOUND | Sugar Dome | Reality & Talk | 31 | 0 | 0 | 0 |  |
+| NOT FOUND | Sugar Rush (2018) | Reality & Talk | 194 | 1 | 0 | 0 | 20250524-091714 (0) |
 | NOT FOUND | Summer Baking Championship | Reality & Talk | 3 | 0 | 0 | 0 |  |
 | NOT FOUND | Summer House: Martha's Vineyard | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Super Mega Cakes | Reality & Talk | 1 | 0 | 0 | 0 |  |
@@ -11814,6 +11851,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Unanchored | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Unapologetic with Aisha Tyler | Reality & Talk | 1 | 1 | 0 | 0 | screen-recording-07-16-2026-06-44-45-1 (0) |
 | NOT FOUND | Unchained Reaction | Reality & Talk | 8 | 0 | 0 | 0 |  |
+| NOT FOUND | Under the Gunn | Reality & Talk | 155 | 7 | 0 | 0 | COM_20140116_033000_The_Daily_Show_With_Jon_Stewart (0) |
 | NOT FOUND | Undercover Billionaire: Comeback City | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | Unexpected | Reality & Talk | 1270 | 8 | 0 | 0 | MyLittleMargie-4x21-TheUnexpectedGuest (0) |
 | NOT FOUND | Unidentified with Demi Lovato | Reality & Talk | 0 | 0 | 0 | 0 |  |
@@ -11874,6 +11912,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Your Husband Is Cheating On Us | Reality & Talk | 19 | 1 | 0 | 0 | screen-recording-06-17-2026-06-34-58-1 (0) |
 | NOT FOUND | Yours Mine or Ours | Reality & Talk | 30 | 0 | 0 | 0 |  |
 | NOT FOUND | Ziwe | Reality & Talk | 6 | 2 | 0 | 0 | KPIX_20210506_140000_CBS_This_Morning (0) |
+| NOT FOUND | Zumbo's Just Desserts | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | 凤凰大视野 | Reality & Talk | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | 10.5: Apocalypse | Sci-Fi, Fantasy and Horror | 559 | 0 | 0 | 0 |  |
 | NOT FOUND | A.J.'s Time Travelers | Sci-Fi, Fantasy and Horror | 5 | 0 | 0 | 0 |  |
@@ -11911,6 +11950,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Hyperdrive | Sci-Fi, Fantasy and Horror | 24 | 0 | 0 | 0 |  |
 | NOT FOUND | I Am Frankie | Sci-Fi, Fantasy and Horror | 73 | 2 | 0 | 0 | screen-recording-08-25-2026-07-43-35-1 (0) |
 | NOT FOUND | Imaginary Mary | Sci-Fi, Fantasy and Horror | 59 | 0 | 0 | 0 |  |
+| NOT FOUND | Jake 2.0 | Sci-Fi, Fantasy and Horror | 764 | 0 | 0 | 0 |  |
 | NOT FOUND | Johnny and the Bomb | Sci-Fi, Fantasy and Horror | 169 | 1 | 0 | 0 | johnny-and-the-bomb (0) |
 | NOT FOUND | Johnny and the Dead | Sci-Fi, Fantasy and Horror | 822 | 0 | 0 | 0 |  |
 | NOT FOUND | Journey to the Center of the Earth | Sci-Fi, Fantasy and Horror | 366 | 16 | 0 | 0 | 1967.-journey-to-the-center-of-the-earth-episode-1-arena-of-fear (0) |
@@ -11953,6 +11993,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | Soulmates | Sci-Fi, Fantasy and Horror | 33 | 2 | 0 | 0 | soulmateslostshort (0) |
 | NOT FOUND | Spine Chillers | Sci-Fi, Fantasy and Horror | 2 | 1 | 0 | 0 | spine-chillers-1980 (0) |
 | NOT FOUND | SS-GB | Sci-Fi, Fantasy and Horror | 373 | 0 | 0 | 0 |  |
+| NOT FOUND | Starhunter | Sci-Fi, Fantasy and Horror | 1 | 0 | 0 | 0 |  |
 | NOT FOUND | Stephen King's Kingdom Hospital | Sci-Fi, Fantasy and Horror | 1 | 0 | 0 | 0 |  |
 | NOT FOUND | Storm of the Century | Sci-Fi, Fantasy and Horror | 596 | 16 | 0 | 0 | 20240608-205937 (0) |
 | NOT FOUND | Summer in Transylvania | Sci-Fi, Fantasy and Horror | 85 | 2 | 0 | 0 | fimv-scream-shout (0) |
@@ -11967,6 +12008,7 @@ Mentions = Archive items naming the show in any field. Episode-shaped = video fi
 | NOT FOUND | The Magician's House | Sci-Fi, Fantasy and Horror | 0 | 0 | 0 | 0 |  |
 | NOT FOUND | The Nevers | Sci-Fi, Fantasy and Horror | 34 | 9 | 0 | 0 | youtube-5c1vci908v4 (0) |
 | NOT FOUND | The Outpost | Sci-Fi, Fantasy and Horror | 353 | 3 | 0 | 0 | prkcitut-The_Outpost_television_series_with_the_creators_interview_on_MtViews (0) |
+| NOT FOUND | The Sentinel | Sci-Fi, Fantasy and Horror | 615 | 8 | 0 | 0 | the-sentinel_202301 (0) |
 | NOT FOUND | The Shannara Chronicles | Sci-Fi, Fantasy and Horror | 1 | 1 | 0 | 0 | youtube-cl4TE2iKMdk (0) |
 | NOT FOUND | The Third Day | Sci-Fi, Fantasy and Horror | 218 | 9 | 0 | 0 | 465._20211220 (0) |
 | NOT FOUND | The Time Traveler's Wife | Sci-Fi, Fantasy and Horror | 0 | 0 | 0 | 0 |  |

@@ -1,6 +1,6 @@
 # Scout — media we are not looking for yet
 
-2026-12-21T08:36 · 0 Archive calls · 2056 leads from 4 sweeps + 1 trusted uploaders · 59 opened
+2026-12-22T09:00 · 3 Archive calls · 2116 leads from 4 sweeps + 4 trusted uploaders · 59 opened
 
 A lead is a group of Archive uploads whose titles read like a series we do not list. "Ep-shaped" counts files of 18–70 minutes in the best upload. Confirmed = TVmaze knows the show. Add a name to scripts/show-list.json (row suggested) and the hunt takes it from there.
 
