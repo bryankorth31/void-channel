@@ -11,6 +11,8 @@
 const GUESSES = [
   { from: '2026-12-28', change: 'The Void, the channel new visitors land on, plays only the 150 best-known shows',
     measure: 'stayed', was: 'in December before it, 20 of 210 new visitors (about 10 in 100) watched 5 minutes or more on their first day', guess: 'about 20 in 100' },
+  { from: '2026-12-24', change: 'Start here: three shows most people know beside the live picture, one tap starts episode 1 (decision H26)',
+    measure: 'chose', was: 'in December before it, 39 of 210 new visitors (about 19 in 100) chose a show on their first day', guess: 'about 25 in 100' },
 ];
 
 const WATCH = new Set(['play', 'tvplay', 'tick']);

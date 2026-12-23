@@ -110,11 +110,25 @@ async function viewerItems() {
   } catch (e) { console.log('viewer errors not read: ' + e.message.slice(0, 120)); return []; }
 }
 
+// Start here (decision H26) is what a new visitor taps first, so the upload of each pool show's first episode is asked about every
+// night too (24 requests). A dark one is retired with all its files, and the next build leaves the show out of the pool (pickPool
+// leaves out a show that has lost an upload). Found 23 Dec 2026: three of the 24 had a dark first upload (Cobra Kai, Gravity Falls,
+// Star Trek: The Next Generation). The pool is read from the last build (data/tv.json, pk); no build yet, nothing to ask.
+function poolItems() {
+  try {
+    const tv = JSON.parse(fs.readFileSync(path.join(PROFILE.siteDir, 'data', 'tv.json'), 'utf8'));
+    const first = new Map(); for (const f of files) if (!first.has(f.slug)) first.set(f.slug, f.key.split('|')[0]);
+    return [...new Set((tv.pk || []).map((s) => first.get(s)).filter(Boolean))];
+  } catch (e) { return []; }
+}
+
 (async () => {
   let checked = 0, newlyDead = [], revived = [], partial = false;
   const at = new Date().toISOString().slice(0, 10);
   const fromViewers = await viewerItems();
   for (const item of fromViewers) { if (overBudget()) { partial = true; break; } await retireItem(item, at, newlyDead); }
+  const fromPool = poolItems();
+  for (const item of fromPool) { if (overBudget()) { partial = true; break; } await retireItem(item, at, newlyDead); }
   for (const p of picks) {
     if (overBudget()) { partial = true; break; }
     checked++;
@@ -137,7 +151,7 @@ async function viewerItems() {
   }
   fs.writeFileSync(DEAD, JSON.stringify(dead, null, 1));
   const minutes = Math.round((Date.now() - t0) / 6000) / 10;
-  const summary = { at: new Date().toISOString(), checked, viewerItems: fromViewers.length, sample: picks.length, trivia: tPicks.length, triviaFiles: tFiles.length, partial, minutes, slow, dead: newlyDead.length, deadTotal: Object.keys(dead).length, newlyDead: newlyDead.slice(0, 50), revived, population: files.length };
+  const summary = { at: new Date().toISOString(), checked, viewerItems: fromViewers.length, poolItems: fromPool.length, sample: picks.length, trivia: tPicks.length, triviaFiles: tFiles.length, partial, minutes, slow, dead: newlyDead.length, deadTotal: Object.keys(dead).length, newlyDead: newlyDead.slice(0, 50), revived, population: files.length };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(summary, null, 1));
   console.log(`\nchecked ${checked} of ${files.length} files in ${minutes} min${partial ? ' (stopped at the time budget)' : ''}: ${newlyDead.length} newly dead, ${revived.length} back, ${Object.keys(dead).length} retired in all; ${slow} slow request(s)`);

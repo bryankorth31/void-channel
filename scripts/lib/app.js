@@ -70,6 +70,22 @@ const slugify = (s) => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a
 const OWN_LANGUAGE_ROWS = new Set(['Anime', 'World TV']);
 // How many shows The Void carries: the best-known ones only (channelLists). 150 hold about 7,000 episodes, many weeks of 24 hours.
 const VOID_SHOWS = 150;
+// Start here (decision H26): the pool the front page's three picks come from. Chosen at build time, because only the build knows
+// each show's language and which shows B keeps off Live TV: the PICK_POOL series most people have rated (votes, as byKnown) of
+// those held well (6 or more playable episodes and at least half the run), with a wide picture, in English (not the Anime or World
+// TV rows either), never Late Night, a TV movie or special, or a show kept off Live TV. Nor a show that has lost an upload
+// (lost: the slugs in catalog/dead-files.json): it plays from backups, and a backup can be another copy in another language
+// (23 Dec 2026: Gravity Falls' upload went dark and its playable backup is the Turkish dub), so it is no first pick; it stays
+// everywhere else, and is a pick again once the nightly retest finds its files back. Slugs, best known first; data/tv.json carries
+// them as pk, and the page shows three a day. The nightly link check asks about each pool show's first upload (scripts/linkcheck.js).
+const PICK_POOL = 24;
+function pickPool(shows, foreign, off, lost) {
+  const ok = (s) => !s.radio && !s.slug.startsWith('movie-') && !!s.backdrop && s.eps >= 6 && (!s.total || s.eps >= s.total / 2)
+    && s.type !== 'Late Night' && !(s.tags || []).includes('Late Night') && !s.adult && !OWN_LANGUAGE_ROWS.has(s.type)
+    && s.type !== 'TV Movies' && s.type !== 'Specials' && !(foreign && foreign.has(s.slug)) && !(off && off.has(s.slug)) && !(lost && lost.has(s.slug));
+  return shows.filter(ok).sort((a, b) => (b.votes || 0) - (a.votes || 0) || b.eps - a.eps || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0))
+    .slice(0, PICK_POOL).map((s) => s.slug);
+}
 function channelLists(shows, types, off, foreign, offAll, radio, moments) {
   const isAdultShow = (s) => s.type === 'Late Night' || (s.tags || []).includes('Late Night') || !!s.adult;
   const idx = new Map(shows.map((s, i) => [s.slug, i])); // against the FULL list the page indexes; filtering first put every item after an adult show off by one
@@ -321,6 +337,10 @@ function assemble() {
   }
   const tvLineup = TW.lineup(buildTv(shows, types, foreign, RAD.channels, momentChans),TW.read(path.join(PROFILE.catalogDir, 'tv-lineup.json')), +process.env.VOID_TV_NOW || Date.now()); // VOID_TV_NOW: tests pin the clock
   const tv = tvLineup.tv;
+  if (PROFILE.name === 'voidtv') {
+    const OFF = readJson(path.join(PROFILE.catalogDir, 'live-tv-off.json'), { shows: {} }), DEAD = readJson(path.join(PROFILE.catalogDir, 'dead-files.json'), {}) || {};
+    tv.pk = pickPool(shows, foreign, new Set(Object.keys(OFF.shows || {})), new Set(Object.values(DEAD).map((d) => d && d.slug).filter(Boolean)));
+  }
   // Trivia Night (trivia/, plan PLAN-voidtv-trivia; B, 20 Nov 2026: "Yes, a Trivia row"): a home row when the question bank is
   // built, on voidtv.net only (never on the kids site). It carries only the question counts per topic, for the cards.
   const trivia = PROFILE.name === 'voidtv' ? triviaCounts() : null;
@@ -522,10 +542,11 @@ html{-webkit-tap-highlight-color:transparent}
 .tv .hv{position:relative}.home-tv .snd{position:absolute;left:14px;top:14px;z-index:6;display:flex;align-items:center;gap:7px;background:var(--gold);color:#07080c;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 0 18px rgba(242,169,59,.45)}
 .home-tv .hl{color:var(--dim);font-size:13px;margin:8px 2px 0}.home-tv .hl a{color:var(--acc);cursor:pointer}
 .onnow{display:flex;gap:12px;overflow-x:auto;padding:4px 20px 12px;scrollbar-width:none}
+.picks{display:flex;gap:12px;overflow-x:auto;padding:4px 20px 12px;scrollbar-width:none}
 .ontile{flex:0 0 210px;background:var(--panel);border:0;border-radius:8px;overflow:hidden;color:var(--fg);text-align:left;padding:0;cursor:pointer;font:inherit;box-shadow:inset 0 -3px 0 var(--c,transparent)}
 a.ontile{text-decoration:none}
 .ontile img,.ontile .p{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--panel2)}.ontile b{display:block;padding:7px 10px 0;font-size:14px}.ontile small{display:block;padding:2px 10px 10px;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:700px){.home-tv .tv{padding:0 10px 4px}.home-tv .snd{left:50%;top:78%;transform:translate(-50%,-50%);font-size:18px;padding:14px 24px}.onnow{padding:4px 12px 12px}.ontile{flex-basis:170px}}
+@media(max-width:700px){.home-tv .tv{padding:0 10px 4px}.home-tv .snd{left:50%;top:78%;transform:translate(-50%,-50%);font-size:18px;padding:14px 24px}.onnow{padding:4px 12px 12px}.ontile{flex-basis:170px}.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 12px 12px}.picks .ontile b{font-size:13px;padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.picks .ontile small{padding:2px 8px 8px}}
 /* The first screen on a wide, short window (Bryan, 23 Nov 2026, picked from three pictures: "B, TV beside what's on"; decision H10).
    The TV was sized by the window's width alone, so at his 1278x513 it stood 688 px tall in a 513 px window: the channel buttons were 289 px below the fold and the first
    row 860 px below it. Where the window is at least 1000 px wide and 8:5 or wider, the TV is now sized by the window's HEIGHT (--w is its width; 148 px = the header, the
@@ -543,6 +564,7 @@ a.ontile{text-decoration:none}
 .home-top .onnow .ontile{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:10px;min-width:0}
 .home-top .onnow .ontile img,.home-top .onnow .ontile .p{grid-row:1 / 3;width:104px;height:58px;aspect-ratio:auto}
 .home-top .onnow .ontile b{align-self:end;padding:0 8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-top .onnow .ontile small{align-self:start;padding:0 8px 0 0}
+.home-top .picks{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible;padding:0 6px 10px 0}.home-top .picks .ontile img{aspect-ratio:auto;height:clamp(56px,calc(var(--w) * .1),110px)}.home-top .picks .ontile b{font-size:13px;padding:6px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-top .picks .ontile small{padding:2px 8px 8px}
 }
 @media (prefers-reduced-motion:reduce){.tv .swirl img,.tv .swirl .wm{animation:none}.tv .swirl .wm{transform:translate(-50%,-50%) scale(1.12);opacity:1}}
 .hist .row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.hist .row span{flex:1;cursor:pointer}.hist small{color:var(--dim)}.hist .x{background:none;border:0;color:var(--dim);cursor:pointer;font-size:14px}
@@ -1043,7 +1065,7 @@ let TV_TOKEN=0;
 const TV_DEAD={};const tvKey=(c,a)=>c.id+':'+a.s+':'+a.se+'x'+a.n;const tvDead=(c,a)=>TV_DEAD[tvKey(c,a)]>Date.now()-36e5;
 // The plan is laid onto this page's own show list by name (TVG.adopt), so a show removed since either file was built drops out instead of breaking the TV (B, 21 Oct 2026).
 function tvDial(){const L=TVG.lineupAt(TVLIB,Date.now());if(TVDIAL===L.length)return false;TVDIAL=L.length;const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');TV=L.filter(c=>!c.when||(c.when[0]<=day&&day<=c.when[1]));return true}
-let TVDIAL=-1;async function ensureTV(){if(TV&&TVLIB){tvDial();return TV}const j=typeof TVJ!=='undefined'?TVJ:await (await fetch(BASE+'data/tv.json')).json();const A=TVG.adopt(j,SHOWS.map(s=>s.slug));TVLIB=A;TVDIAL=-1;tvDial();return TV}
+let PICKS=[];let TVDIAL=-1;async function ensureTV(){if(TV&&TVLIB){tvDial();return TV}const j=typeof TVJ!=='undefined'?TVJ:await (await fetch(BASE+'data/tv.json')).json();PICKS=j.pk||[];const A=TVG.adopt(j,SHOWS.map(s=>s.slug));TVLIB=A;TVDIAL=-1;tvDial();return TV}
 const chanNow=(c,at)=>TVG.chanNow(c,TVLIB,at);
 const mmss=(sec)=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?h+'h '+String(m).padStart(2,'0')+'m':m+' min'};
 const kindName={all:'every show',row:'row',collection:'collection',network:'network'};
@@ -1307,7 +1329,17 @@ function tvSwirlFlash(){const root=VP&&VP.root;if(stillWanted()||!root||typeof r
  el.classList.remove('gone');swirlUntilReady(el,VP.v&&VP.v.currentSrc||'',15000)}
 // Play together (B, 23 Nov 2026, picked C from pictures: "C, Play together row"; decision H9): under On now, the rooms where the TV is the table and the phones are in your hands, in On now's own tiles. voidtv.net itself only (the phone remote's rule), never Kids or an embed.
 function togetherHome(){if(!REMOTE_ON)return '';const t=(href,img,name,line,c)=>'<a class="ontile" href="'+BASE+href+'" style="--c:'+c+'"><img loading="lazy" src="'+BASE+img+'" alt=""><b>'+name+'</b><small>'+line+'</small></a>';return '<div id="together"><h2>Play together<small>the TV is the table, the phones are in your hands</small></h2><div class="onnow">'+t('cards/','assets/brand/bg/cardtable-m.webp',esc(ROOMS.cards),'Spades, Hearts, Rummy and more','#4ade80')+t('trivia/','assets/brand/bg/trivianight-m.webp',esc(ROOMS.trivia),'Questions on the TV, answers on phones','#ffd23f')+t('play/','assets/brand/bg/voidarcade-wall-m.webp',esc(ROOMS.play),'Old games, your phone is the controller','#ff4fc8')+'</div></div>'}
-function onNowHtml(){if(!TV)return '';const now=Date.now();const tiles=TV.filter(c=>!c.adult).slice(0,40).map(c=>{const n=chanNow(c,now),s=n&&SHOWS[n.a.s];if(!s)return '';const art=s.backdrop||s.poster;return '<button class="ontile" onclick="tune(\\''+c.id+'\\')" style="--c:'+(CGM[chanCg(c)]||CGM.other||{}).c+'">'+(s.radio&&typeof VoidRadio!=='undefined'?VoidRadio.tile(s.show):art?'<img loading="lazy" src="'+esc(art)+'" alt="">':'<span class="p"></span>')+'<b>'+esc(c.name)+'</b><small>'+esc(s.show)+'</small></button>'}).join('');return tiles?'<h2>On now<small>tap a channel to watch it</small></h2><div class="onnow">'+tiles+'</div>':''}
+function onNowHtml(){if(!TV)return '';const now=Date.now();const tiles=TV.filter(c=>!c.adult).slice(0,40).map(c=>{const n=chanNow(c,now),s=n&&SHOWS[n.a.s];if(!s)return '';const art=s.backdrop||s.poster;return '<button class="ontile" onclick="tune(\\''+c.id+'\\')" style="--c:'+(CGM[chanCg(c)]||CGM.other||{}).c+'">'+(s.radio&&typeof VoidRadio!=='undefined'?VoidRadio.tile(s.show):art?'<img loading="lazy" src="'+esc(art)+'" alt="">':'<span class="p"></span>')+'<b>'+esc(c.name)+'</b><small>'+esc(s.show)+'</small></button>'}).join('');return picksHtml(now)+(tiles?'<h2>On now<small>tap a channel to watch it</small></h2><div class="onnow">'+tiles+'</div>':'')}
+// Start here (Bryan, 23 Dec 2026, from three pictures: "B, beside it"; decision H26): three shows most people know, next to the
+// live picture: at the top of On now's column where On now stands beside the TV (H10), under the picture everywhere else. One tap
+// starts the show from its first episode (watch). The build chooses the pool (pickPool: the 24 best-known English series held well,
+// data/tv.json pk); here the shows this page still shows are kept, the show on the playing channel is left out, and the three of the
+// day turn each day, so a visitor who comes back sees others. voidtv.net only. Watched in HQ > Analytics > New visitors.
+function picksHtml(now){if(!REMOTE_ON||!TV||!PICKS.length)return '';const c=TV.find(x=>x.id===lastChan())||TV.find(x=>x.id==='void'),n=c&&chanNow(c,now),air=n&&SHOWS[n.a.s];
+ const by=new Map(VIS().map(s=>[s.slug,s]));const top=PICKS.map(sl=>by.get(sl)).filter(s=>s&&s!==air&&!isAdult(s));if(top.length<3)return '';
+ const at=(rippleDay()%Math.floor(top.length/3))*3;
+ return '<h2>Start here<small>shows most people know, from episode 1</small></h2><div class="picks">'+top.slice(at,at+3).map(s=>'<button class="ontile" onclick="pickShow(\\''+s.slug+'\\')" title="Start '+esc(s.show)+' from episode 1" style="--c:'+cgc(s)+'"><img src="'+esc(s.backdrop)+'" alt=""><b>'+esc(s.show)+'</b><small>'+s.eps+' episodes'+((s.genres||[])[0]?' · '+esc(s.genres[0]):'')+'</small></button>').join('')+'</div>'}
+function pickShow(slug){track('act',{slug,x:'home-pick'});watch(slug)}
 async function homeTvStart(){const el=$('htv');if(!el)return;
  if(!TV){el.innerHTML='<div class="loading"><span class="signal"></span><span>Searching the Void for a signal…</span></div>';try{await ensureTV()}catch(_){el.innerHTML='';return}}
  if(viewNow()!=='home'||$('htv')!==el)return;
@@ -1505,4 +1537,4 @@ ${JS}
 </script></body></html>`;
 }
 
-module.exports = { assemble, page, indexEntry, showFile, channelLists, SITE_NAME, BRAND, movieShips, movieApproved, epNoGuess, colorOf };
+module.exports = { assemble, page, indexEntry, showFile, channelLists, pickPool, SITE_NAME, BRAND, movieShips, movieApproved, epNoGuess, colorOf };
