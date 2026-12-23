@@ -68,6 +68,8 @@ const slugify = (s) => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a
 // channel order, with the place of each show in the FULL list the page indexes.
 // Shelves that are their own channel for shows not in English (B, 25 Oct 2026, "own chan").
 const OWN_LANGUAGE_ROWS = new Set(['Anime', 'World TV']);
+// How many shows The Void carries: the best-known ones only (channelLists). 150 hold about 7,000 episodes, many weeks of 24 hours.
+const VOID_SHOWS = 150;
 function channelLists(shows, types, off, foreign, offAll, radio, moments) {
   const isAdultShow = (s) => s.type === 'Late Night' || (s.tags || []).includes('Late Night') || !!s.adult;
   const idx = new Map(shows.map((s, i) => [s.slug, i])); // against the FULL list the page indexes; filtering first put every item after an adult show off by one
@@ -96,7 +98,13 @@ function channelLists(shows, types, off, foreign, offAll, radio, moments) {
   // A series with fewer than 6 playable episodes (a taste, decision H20) leaves The Void, the row channels and the collections for
   // its own channel, One Night Only, made last of all below; it stays on its network's channel, as a show kept off Live TV does.
   const full = (s) => (s.eps || 0) >= 6;
-  make('void', 'The Void', 'all', series.filter(full));
+  // The Void is the channel a new visitor lands on (homeTvStart), so it plays only the best-known shows (Bryan, 23 Dec 2026: "the
+  // channel that's playing needs to be only on the most popular of the channels with the most popular content"): the VOID_SHOWS
+  // series most people have rated (votes, the same "best known" the home rows lead with, byKnown), of those with 6 or more playable
+  // episodes. Every other show still airs on its row, collection and network channels. Measured 23 Dec over 60 days: 533 of 553 new
+  // visitors first saw The Void, drawn then from 1,164 shows, and 22 of them stayed 5 minutes (HQ > Analytics > New visitors).
+  const known = (a, b) => (b.votes || 0) - (a.votes || 0) || b.eps - a.eps || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
+  make('void', 'The Void', 'all', series.filter(full).sort(known).slice(0, VOID_SHOWS));
   for (const t of types) make('row-' + slugify(t), t, 'row', (OWN_LANGUAGE_ROWS.has(t) ? allSeries.filter(kept) : series).filter((s) => s.type === t && full(s)));
   const tags = {}; for (const s of series.filter(full)) for (const t of s.tags || []) (tags[t] = tags[t] || []).push(s);
   for (const [t, list] of Object.entries(tags)) make('tag-' + slugify(t), t, 'collection', list);
@@ -743,8 +751,18 @@ function mePage(){const cont=histShows(),mine=listShows(),liked=likedShows(),hid
  if(!cont.length&&!mine.length&&!liked.length)h+='<p class="g">Nothing here yet. Play something, or add shows to My List from the ▾ on any card.</p>';
  killPlayer();$('main').innerHTML=h+'</div>'}
 function counts(key){const m={};for(const s of SHOWS){const v=(key==='genres'||key==='tags')?(s[key]||[]):[s[key]];for(const x of v)if(x)m[x]=(m[x]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1])}
-// The site's search: a show is found by its name, genre, network, tags or people (q in lower case). The phone remote's search asks the same (remote/src/voidtv.js).
-const qHit=(s,q)=>s.show.toLowerCase().includes(q)||s.genres.join(' ').toLowerCase().includes(q)||(s.network||'').toLowerCase().includes(q)||(s.tags||[]).join(' ').toLowerCase().includes(q)||(s.people||'').toLowerCase().includes(q);
+// The site's search: a show is found by its name, genre, network, tags or people. The phone remote's search asks the same (remote/src/voidtv.js).
+// Both sides are folded first (Bryan, 23 Dec 2026: "make search forgive spelling and apostrophes"): lower case, accents, apostrophes,
+// dots and dashes dropped, & read as and, so "thats so raven" finds That's So Raven, "mr bean" Mr. Bean and "pokemon" Pokémon.
+// Each show's folded fields are kept on it after the first search. A slip of a letter is caught after this by nearTitles (noMatch).
+const qFold=(t)=>String(t||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/['\\u2019]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+const qHit=(s,q)=>{const f=qFold(q);if(!f)return false;const x=s._qf||(s._qf=[s.show,(s.genres||[]).join(' '),s.network,(s.tags||[]).join(' '),s.people].map(qFold));return x.some(v=>v.includes(f))};
+// Game names go to PLAY (Bryan, 23 Dec 2026): when a search finds no show, the games whose title holds the words (or is a slip away)
+// are offered, each opening PLAY's own search for it, so PLAY decides what plays. voidtv.net only: PLAY is not on Kids or the others.
+const SYS={nes:'NES',snes:'Super NES',genesis:'Genesis',sms:'Master System',gg:'Game Gear',a2600:'Atari 2600',a7800:'Atari 7800',arcade:'Arcade',dos:'DOS',gb:'Game Boy',gbc:'Game Boy Color',gba:'Game Boy Advance',n64:'N64',psx:'PlayStation',pce:'TurboGrafx-16',c64:'Commodore 64'};
+let GAMES=null;
+function gamesSlot(q){if(!REMOTE_ON||qFold(q).length<3)return '';setTimeout(()=>gameHits(q),0);return '<div id="gamehits"></div>'}
+async function gameHits(q){const el=$('gamehits');if(!el)return;try{if(!GAMES)GAMES=fetch(BASE+'data/games.json').then(r=>r.ok?r.json():[]).catch(()=>[]);const list=await GAMES;if($('gamehits')!==el||state.q.trim()!==q.trim())return;const f=qFold(q);let hits=list.filter(g=>qFold(g[0]).includes(f));if(!hits.length)hits=nearTitles(q,list.map(g=>g[0]),4).map(i=>list[i]);hits=hits.slice(0,4);if(!hits.length)return;el.innerHTML='<div class="nomatch"><p>Looking for a game? These are in PLAY:</p><p>'+hits.map(g=>'<a class="btn" href="'+BASE+'play/?q='+encodeURIComponent(g[0])+'">'+esc(g[0])+(g[1]?' <small>'+esc(SYS[g[1]]||g[1].toUpperCase())+'</small>':'')+'</a>').join(' ')+'</p></div>'}catch(e){}}
 function filtered(){const q=state.q.trim().toLowerCase();let r=(state.moment?momentList():SHOWS).filter(s=>!gated(s)&&!s.radio&&(!state.type||s.type===state.type)&&(!state.genre||s.genres.includes(state.genre))&&(!state.network||s.network===state.network)&&(!state.decade||decade(s.year)===state.decade)&&(!state.tag||(s.tags||[]).includes(state.tag))&&(!state.row||inRow(s,state.row))&&(!q||qHit(s,q)));
  if(state.moment&&state.sort==='eps')return r;if(state.row&&state.sort==='eps')return r.sort(byKnown);const by={eps:(a,b)=>b.eps-a.eps,rating:(a,b)=>(b.rating||0)-(a.rating||0)||b.eps-a.eps,year:(a,b)=>(+b.year||0)-(+a.year||0),old:(a,b)=>(+a.year||9999)-(+b.year||9999),az:(a,b)=>a.show.localeCompare(b.show),added:(a,b)=>(b.added||'').localeCompare(a.added||'')};return r.sort(by[state.sort]||by.eps)}
 function sel(key,label,opts){return '<select onchange="state.'+key+'=this.value;render()"><option value="">'+label+'</option>'+opts.map(([v,n])=>'<option value="'+esc(v)+'"'+(state[key]===v?' selected':'')+'>'+esc(v)+(n?' ('+n+')':'')+'</option>').join('')+'</select>'}
@@ -792,7 +810,7 @@ function fromAddress(){const s=slugFromUrl();if(!s)listFromUrl();go(s,true)}
 function typed(){if(state.show||state.view){go('');return}listSync(/[?&]q=/.test(location.search));render()}
 /* A search or filter that finds nothing says so, and a search offers the titles one typing slip away (audit of 20 Nov 2026, A10). The 18+ shows stay out while the door is closed. */
 ${NEAR_SRC}
-function noMatch(){if(state.moment)return momentElse(state.moment);const q=state.q.trim(),filt=[state.type,state.tag,state.genre,state.network,state.decade].filter(Boolean);if(!q)return '<div class="nomatch"><p>No shows fit '+(filt.length>1?'these filters together':'this filter')+'. Press Clear to start over.</p></div>';const pool=SHOWS.filter(s=>!gated(s)).filter(s=>!s.radio),near=nearTitles(q,pool.map(s=>s.show),6).map(i=>pool[i]);return '<div class="nomatch"><p>Nothing matches <b>“'+esc(q)+'”</b>'+(filt.length?' in '+esc(filt.join(', ')):'')+'. '+(near.length?'Closest titles:':'Check the spelling, or press Clear and browse.')+'</p></div>'+(near.length?'<div class="grid">'+near.map(s=>card(s,'grid')).join('')+'</div>':'')}
+function noMatch(){if(state.moment)return momentElse(state.moment);const q=state.q.trim(),filt=[state.type,state.tag,state.genre,state.network,state.decade].filter(Boolean);if(!q)return '<div class="nomatch"><p>No shows fit '+(filt.length>1?'these filters together':'this filter')+'. Press Clear to start over.</p></div>';const pool=SHOWS.filter(s=>!gated(s)).filter(s=>!s.radio),near=nearTitles(q,pool.map(s=>s.show),6).map(i=>pool[i]);return '<div class="nomatch"><p>Nothing matches <b>“'+esc(q)+'”</b>'+(filt.length?' in '+esc(filt.join(', ')):'')+'. '+(near.length?'Closest titles:':'Check the spelling, or press Clear and browse.')+'</p></div>'+(near.length?'<div class="grid">'+near.map(s=>card(s,'grid')).join('')+'</div>':'')+gamesSlot(q)}
 // The ripple (Bryan, 26 Nov 2026: "i dont want the static stalesness ... a ripple that acts upon things to gently change whats seen",
 // "go pls" for daily and gentle). The kind rows on the home page (sitcoms, animation, the tags) are no longer in the very same order
 // every day. The first three cards of a row stay: the best known lead, always. Each card after them drifts up to five places

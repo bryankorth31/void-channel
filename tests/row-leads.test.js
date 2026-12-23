@@ -107,7 +107,7 @@ test('H20: a show with only a taste here leaves the main rows for Just a taste, 
 });
 
 test('H20: on Live TV the tastes leave The Void, the row channels and the collections for One Night Only, made last of all', () => {
-  assert.match(APP, /make\('void', 'The Void', 'all', series\.filter\(full\)\);/);
+  assert.match(APP, /make\('void', 'The Void', 'all', series\.filter\(full\)\.sort\(known\)\.slice\(0, VOID_SHOWS\)\);/);
   assert.match(APP, /\.filter\(\(s\) => s\.type === t && full\(s\)\)\);/);
   assert.match(APP, /for \(const s of series\.filter\(full\)\) for \(const t of s\.tags/);
   assert.match(APP, /make\('one-night', 'One Night Only', 'collection', series\.filter\(\(s\) => !full\(s\)\)\);\n  return \{ lists, idx \};/, 'last of all, so no channel moves');

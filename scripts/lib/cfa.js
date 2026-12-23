@@ -62,6 +62,8 @@ const REPORTS = {
   rooms: (d) => `SELECT blob4 AS page, blob2 AS game, blob14 AS stage, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'room' GROUP BY page, game, stage ORDER BY n DESC LIMIT 1000`,
   roomerrors: (d) => `SELECT blob4 AS page, blob2 AS game, blob12 AS why, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'room' AND blob14 = 'error' GROUP BY page, game, why ORDER BY n DESC LIMIT 300`,
   pageerrors: (d) => `SELECT blob4 AS page, blob14 AS spot, blob12 AS msg, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob1 = 'perr' GROUP BY page, spot, msg ORDER BY n DESC LIMIT 300`,
+  // New visitors (scripts/lib/newvisitors.js): each visit id's days and what it did on them. The ids stay on this PC; HQ gets counts.
+  firstvisits: (d) => `SELECT blob13 AS sid, toStartOfInterval(timestamp, INTERVAL '1' DAY) AS day, blob1 AS type, ${n} FROM ${DATASET} WHERE ${since(d)} AND blob13 != 'anon' AND blob13 != '' AND blob1 IN ('view', 'play', 'tvplay', 'tick') GROUP BY sid, day, type LIMIT 200000`,
 };
 
 async function report(name, days) {

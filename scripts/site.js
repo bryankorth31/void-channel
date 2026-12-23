@@ -172,6 +172,12 @@ const brandSrc = path.join(ROOT, 'assets', 'brand');
     for (const d of ['src', 'cards', 'engine', 'cheats', 'library', 'skin'].filter((x) => fs.existsSync(path.join(P, x)))) fs.cpSync(path.join(P, d), path.join(dst, d), { recursive: true });
     fs.mkdirSync(path.join(dst, 'shelf'), { recursive: true });
     for (const f of ['index.json', 'status.json']) fs.copyFileSync(path.join(P, 'shelf', f), path.join(dst, 'shelf', f));
+    // The TV search's game names (Bryan, 23 Dec 2026: "send game names to PLAY"): each game's title and machine, without the games
+    // the shelf's check found gone. The TV page fetches it only when a search finds no show (scripts/lib/app.js gameHits).
+    { const sh = JSON.parse(fs.readFileSync(path.join(P, 'shelf', 'index.json'), 'utf8')), st = JSON.parse(fs.readFileSync(path.join(P, 'shelf', 'status.json'), 'utf8')).games || {};
+      const seen = new Set(), out = [];
+      for (const g of sh.games || []) { if (!g || !g.title || (st[g.id] && st[g.id].gone)) continue; const k = g.title + '|' + (g.system || ''); if (!seen.has(k)) { seen.add(k); out.push([g.title, g.system || '']); } }
+      fs.writeFileSync(path.join(OUT, 'data', 'games.json'), JSON.stringify(out)); }
   } }
 // The phone remote (remote/, B, 20 Nov 2026: "a channel switcher, save to phone, info on the phone about the show"): the phone's page
 // at /remote/ and the scripts the big screen loads when someone presses Phone remote. The relay and the QR maker are PLAY's.

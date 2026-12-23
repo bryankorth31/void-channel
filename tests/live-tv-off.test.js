@@ -39,6 +39,19 @@ test('a show marked off everywhere (B\'s Go in the show review) leaves its netwo
   assert.ok(!byId(channelLists(SHOWS, ['Comedy'], OFF, null, new Set(['off-2'])))['net-net-b']);
 });
 
+// Bryan, 23 Dec 2026: the channel a new visitor lands on plays "only ... the most popular content".
+test('L21: The Void carries only the 150 best-known shows (most votes), and every other show keeps its row and network', () => {
+  const many = Array.from({ length: 160 }, (_, i) => show('s-' + String(i).padStart(3, '0'), { votes: i * 10 }));
+  many.push(show('thin-famous', { votes: 99999, eps: 3 }), show('no-votes', { network: 'Net Z' }), show('no-votes-2', { network: 'Net Z' }));
+  const ch = byId(channelLists(many, ['Comedy']));
+  assert.equal(ch['void'].length, 150);
+  assert.ok(ch['void'].includes('s-159') && ch['void'].includes('s-010') && !ch['void'].includes('s-009'), 'the most rated 150, the least rated out');
+  assert.ok(!ch['void'].includes('thin-famous'), 'a taste never airs on The Void, however well known');
+  assert.ok(!ch['void'].includes('no-votes'));
+  assert.ok(ch['row-comedy'].includes('s-000') && ch['row-comedy'].includes('no-votes'), 'the row channel keeps every full show');
+  assert.deepEqual(ch['net-net-z'], ['no-votes', 'no-votes-2']);
+});
+
 test('with no list, every channel is as before', () => {
   assert.deepEqual(byId(channelLists(SHOWS, ['Comedy'])), byId(channelLists(SHOWS, ['Comedy'], new Set())));
 });

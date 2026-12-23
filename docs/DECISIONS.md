@@ -175,6 +175,7 @@ reworded). The private sources (chat archive, audit ledgers) stay on B's PC; thi
 | L18 | One-click fixes in HQ for Wrong file? and Not the right film reports (T29). | "Yes one click changes in hq" (21 Oct) | plan: PLAN-tv-guide-finish | none yet | PLANNED |  |
 | L19 | Watch a later show from the guide On Demand, with Back to Live; Live TV never changes for anyone (T26). Remind me is dropped. | (21 Oct) | plan: PLAN-tv-guide-finish | none yet | PLANNED |  |
 | L20 | Creators may get their own channel later, their videos linked from YouTube (after launch; privacy page first; kids refuses YouTube). | "totally open to that if people are open would like their own television channel" (25 Oct) | chat "Voidtv", 2026-10-25; memory: creator-videos-youtube | none yet | PLANNED |  |
+| L21 | The Void, the channel a new visitor lands on, plays only the 150 best-known shows (most rated, of those with 6 or more episodes); every other show keeps its row, collection and network channels. Its guess and result are on HQ > Analytics > New visitors. | "the channel that's playing needs to be only on the most popular of the channels with the most popular content" (23 Dec) | chat "Void", 2026-12-23; scripts/lib/app.js channelLists | tests/live-tv-off.test.js | HOLDS |  |
 
 ## 8. The player
 

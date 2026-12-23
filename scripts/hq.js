@@ -550,6 +550,12 @@ const server = http.createServer(async (req, res) => {
       const views = {}; for (const x of pages) if (pc.ROOM_NAMES[x.page] || x.page === 'play' || x.page === 'game') views[x.page] = +x.n || 0;
       return send(res, 200, { games: pc.games(g, f), rooms: pc.rooms(r), roomErrors: re, pageErrors: pe, views });
     }
+    // Analytics > New visitors: who chose a show, watched 5 minutes and came back, by week and month (scripts/lib/newvisitors.js).
+    if (p === '/api/newvisitors') {
+      if (!cfa.configured()) return send(res, 200, { unconfigured: true });
+      const start = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
+      return send(res, 200, require('./lib/newvisitors').summary(await cfa.report('firstvisits', 90), start));
+    }
     if (p.startsWith('/api/analytics/')) { const name = p.slice(15); if (!cfa.configured()) return send(res, 200, { unconfigured: true, rows: [] }); return send(res, 200, { rows: withFilmTitles(name, await cfa.report(name, url.searchParams.get('days') || 7)) }); }
     return send(res, 404, { error: 'not found' });
   } catch (e) { return send(res, 500, { error: e.message }); }

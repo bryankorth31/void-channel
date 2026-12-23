@@ -98,9 +98,23 @@ async function retireItem(item, at, newlyDead) {
   await sleep(1000);
 }
 
+// The uploads real viewers failed on are asked first (Bryan, 23 Dec 2026, on the shows that broke for new visitors). The nightly
+// sample reaches each file about once in 500 nights, so a taken-down upload was found by luck: Stath Lets Flats' only upload went
+// dark and failed for viewers for weeks. Playback errors in the analytics name the Archive item (scripts/lib/app.js, track error x),
+// so each item viewers failed on in the last 7 days is asked once; only one the Archive says is dark is retired, with all its files.
+async function viewerItems() {
+  try {
+    const cfa = require('./lib/cfa');
+    if (!cfa.configured()) return [];
+    return require('./lib/failed-items').failedItems(await cfa.report('errors', 7), new Set(files.map((f) => f.key.split('|')[0])));
+  } catch (e) { console.log('viewer errors not read: ' + e.message.slice(0, 120)); return []; }
+}
+
 (async () => {
   let checked = 0, newlyDead = [], revived = [], partial = false;
   const at = new Date().toISOString().slice(0, 10);
+  const fromViewers = await viewerItems();
+  for (const item of fromViewers) { if (overBudget()) { partial = true; break; } await retireItem(item, at, newlyDead); }
   for (const p of picks) {
     if (overBudget()) { partial = true; break; }
     checked++;
@@ -123,7 +137,7 @@ async function retireItem(item, at, newlyDead) {
   }
   fs.writeFileSync(DEAD, JSON.stringify(dead, null, 1));
   const minutes = Math.round((Date.now() - t0) / 6000) / 10;
-  const summary = { at: new Date().toISOString(), checked, sample: picks.length, trivia: tPicks.length, triviaFiles: tFiles.length, partial, minutes, slow, dead: newlyDead.length, deadTotal: Object.keys(dead).length, newlyDead: newlyDead.slice(0, 50), revived, population: files.length };
+  const summary = { at: new Date().toISOString(), checked, viewerItems: fromViewers.length, sample: picks.length, trivia: tPicks.length, triviaFiles: tFiles.length, partial, minutes, slow, dead: newlyDead.length, deadTotal: Object.keys(dead).length, newlyDead: newlyDead.slice(0, 50), revived, population: files.length };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(summary, null, 1));
   console.log(`\nchecked ${checked} of ${files.length} files in ${minutes} min${partial ? ' (stopped at the time budget)' : ''}: ${newlyDead.length} newly dead, ${revived.length} back, ${Object.keys(dead).length} retired in all; ${slow} slow request(s)`);
