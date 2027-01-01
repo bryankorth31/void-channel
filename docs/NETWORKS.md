@@ -1,25 +1,25 @@
-# Network sweeps — 11787 series on 49 networks (TMDB, 1990+, no kids); 771 not on the list yet
+# Network sweeps — 11791 series on 49 networks (TMDB, 1990+, no kids); 814 not on the list yet
 
-Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or copy names into show-list.json.
+Swept 2027-01-01T15:04. Run `node scripts/networks.js --add` to add them all, or copy names into show-list.json.
 
 ## Genres among the missing (candidate categories)
 
-- Drama: 289
-- Documentary: 181
-- Comedy: 178
-- Reality: 108
-- Crime: 94
-- Mystery: 81
+- Drama: 298
+- Documentary: 197
+- Comedy: 184
+- Reality: 110
+- Crime: 101
+- Mystery: 84
+- Action & Adventure: 51
 - Sci-Fi & Fantasy: 49
-- Action & Adventure: 46
-- Animation: 35
-- Family: 23
-- Talk: 22
-- War & Politics: 17
-- Soap: 8
-- Western: 2
+- Animation: 38
+- Family: 25
+- Talk: 24
+- War & Politics: 18
+- Soap: 7
+- Western: 3
 
-## Netflix — 127 missing
+## Netflix — 139 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
@@ -28,12 +28,12 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | The Silent Sea | 2021 | World TV | Drama, Sci-Fi & Fantasy, Mystery | 765 |
 | Biohackers | 2020 | World TV | Drama, Sci-Fi & Fantasy, Action & Adventure, Mystery | 416 |
 | Move to Heaven | 2021 | World TV | Drama | 402 |
-| Hollywood | 2020 | Streaming Era | Drama | 375 |
-| The 8 Show | 2024 | World TV | Mystery, Comedy, Drama | 370 |
+| Away | 2020 | Streaming Era | Sci-Fi & Fantasy, Drama | 388 |
+| The Spy | 2019 | Streaming Era | Drama | 385 |
 | Black Knight | 2023 | World TV | Drama, Action & Adventure, Sci-Fi & Fantasy | 331 |
-| The Body | 2026 | Streaming Era | Mystery, Drama | 270 |
+| The Body | 2026 | Streaming Era | Mystery, Drama | 272 |
+| Man vs Baby | 2025 | Streaming Era | Comedy, Family | 261 |
 | Doona! | 2023 | World TV | Drama | 233 |
-| Kleo | 2022 | World TV | Action & Adventure, Drama, Crime | 226 |
 | Asterix & Obelix: The Big Fight | 2025 | Animated | Animation, Action & Adventure, Comedy, Sci-Fi & Fantasy, Family | 225 |
 | A Killer Paradox | 2024 | World TV | Crime, Comedy, Mystery, Drama | 217 |
 | Mask Girl | 2023 | World TV | Drama, Comedy, Mystery, Crime | 212 |
@@ -44,8 +44,8 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Bodkin | 2024 | Streaming Era | Drama, Mystery | 186 |
 | Narco-Saints | 2022 | World TV | Crime | 184 |
 | Celebrity | 2023 | World TV | Drama, Mystery | 169 |
-| Boo, Bitch | 2022 | Streaming Era | Comedy, Sci-Fi & Fantasy | 165 |
-| The Åre Murders | 2025 | World TV | Drama, Crime, Mystery | 159 |
+| Between | 2015 | Streaming Era | Sci-Fi & Fantasy, Drama | 166 |
+| The Åre Murders | 2025 | World TV | Drama, Crime, Mystery | 160 |
 | Bandidos | 2024 | World TV | Action & Adventure | 158 |
 | Medical Police | 2020 | Streaming Era | Comedy | 147 |
 | The Frog | 2024 | World TV | Mystery, Crime, Drama | 147 |
@@ -56,17 +56,21 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Mr. Plankton | 2024 | World TV | Comedy, Drama | 137 |
 | Love to Hate You | 2023 | World TV | Drama, Comedy | 132 |
 | Hostage | 2025 | Streaming Era | Drama, War & Politics | 132 |
+| Anthracite | 2024 | World TV | Mystery, Crime, Drama | 130 |
 | My Only Love Song | 2017 | World TV | Drama | 129 |
-| The Tailor | 2023 | World TV | Drama, Mystery | 113 |
+| The School Nurse Files | 2020 | World TV | Sci-Fi & Fantasy, Drama | 127 |
 | As You Stood By | 2025 | World TV | Crime, Drama, Mystery | 113 |
 | Copycat Killer | 2023 | World TV | Drama, Mystery, Crime | 112 |
+| Somebody | 2022 | World TV | Drama, Crime, Mystery | 109 |
 | So Not Worth It | 2021 | World TV | Drama, Comedy | 108 |
 | Behind Your Touch | 2023 | World TV | Drama, Comedy, Sci-Fi & Fantasy, Mystery | 107 |
 | Glitch | 2022 | World TV | Drama, Comedy, Mystery, Sci-Fi & Fantasy | 106 |
 | Pokémon Concierge | 2023 | Animated | Animation, Family | 103 |
-| Trinity | 2026 | Streaming Era | War & Politics, Drama, Crime | 96 |
+| Gudetama: An Eggcellent Adventure | 2022 | Animated | Action & Adventure, Family, Animation | 98 |
+| Trinity | 2026 | Streaming Era | War & Politics, Drama, Crime | 98 |
+| Unstable | 2023 | Streaming Era | Comedy, Drama | 97 |
 | Onimusha | 2023 | Animated | Animation, Action & Adventure, Sci-Fi & Fantasy | 92 |
-| The Disastrous Life of Saiki K.: Reawakened | 2019 | Animated | Animation, Comedy | 81 |
+| The Disastrous Life of Saiki K.: Reawakened | 2019 | Animated | Animation, Comedy | 82 |
 | The Fabulous | 2022 | World TV | Drama, Comedy | 81 |
 | Vampire in the Garden | 2022 | Animated | Animation, Drama, Sci-Fi & Fantasy, Action & Adventure | 79 |
 | Territory | 2024 | Streaming Era | Western, Drama, Action & Adventure | 77 |
@@ -81,6 +85,7 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Song of the Bandits | 2023 | World TV | Action & Adventure, Drama | 64 |
 | The Trunk | 2024 | World TV | Drama, Mystery | 64 |
 | The Makanai: Cooking for the Maiko House | 2023 | World TV | Drama | 63 |
+| Project Mc² | 2015 | Streaming Era | Family, Comedy | 59 |
 | The Victims' Game | 2020 | World TV | Drama, Crime, Mystery | 58 |
 | Light the Night | 2021 | World TV | Drama, Mystery, Crime | 58 |
 | Zombieverse | 2023 | Reality & Talk | Reality | 57 |
@@ -88,24 +93,19 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Queenmaker | 2023 | World TV | Drama | 51 |
 | Fishbowl Wives | 2022 | World TV | Drama | 49 |
 | Maestro in Blue | 2022 | World TV | Drama, Crime | 47 |
+| Detention | 2020 | World TV | Drama, Mystery | 46 |
 | Welcome to Wedding Hell | 2022 | World TV | Drama | 46 |
+| Thai Cave Rescue | 2022 | Streaming Era | Drama | 46 |
+| Spirit: Riding Free | 2017 | Animated | Animation, Action & Adventure, Family, Western | 45 |
 | Chicken Nugget | 2024 | World TV | Comedy, Mystery, Sci-Fi & Fantasy | 45 |
 | Shards of Her | 2022 | World TV | Mystery, Drama | 44 |
-| The Murder of JonBenét Ramsey | 2026 | Streaming Era | Drama, Crime | 42 |
+| The Murder of JonBenét Ramsey | 2026 | Streaming Era | Drama, Crime | 44 |
 | Wave Makers | 2023 | World TV | Drama | 41 |
 | Asura | 2025 | World TV | Drama | 41 |
-| Thermae Romae Novae | 2022 | Animated | Animation, Comedy, Sci-Fi & Fantasy | 40 |
-| Akuma Kun | 2023 | Animated | Animation, Sci-Fi & Fantasy, Mystery, Crime | 40 |
-| Romantics Anonymous | 2025 | World TV | Comedy, Drama | 39 |
-| Agent from Above | 2026 | World TV | Drama, Action & Adventure, Sci-Fi & Fantasy | 37 |
-| The Boyfriend | 2024 | Reality & Talk | Reality | 37 |
-| The On1y One | 2024 | World TV | Drama, Comedy | 34 |
-| The Altruists | 2026 | Streaming Era | Crime, Drama | 34 |
-| Beyond Goodbye | 2024 | World TV | Drama | 33 |
-| Agents of Mystery | 2024 | Reality & Talk | Reality | 33 |
-| … and 47 more | | | | |
+| Well-Intended Love | 2019 | World TV | Drama, Comedy | 40 |
+| … and 59 more | | | | |
 
-## Prime Video — 103 missing
+## Prime Video — 108 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
@@ -117,7 +117,9 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Eshref Tek | 2026 | World TV | Drama | 59 |
 | Permanent Roommates | 2014 | World TV | Comedy | 56 |
 | Lorena | 2019 | Documentary & Geographic | Documentary, Crime | 42 |
+| Killer Coaster | 2023 | World TV | Action & Adventure, Crime, Comedy | 40 |
 | Dahaad | 2023 | World TV | Crime, Mystery, Drama | 39 |
+| James May: Oh Cook! | 2020 | Documentary & Geographic | Documentary | 38 |
 | The Billis | 2023 | World TV | Drama | 37 |
 | 3 Caminos | 2021 | World TV | Drama, Action & Adventure | 28 |
 | Primate | 2022 | World TV | Comedy | 26 |
@@ -125,31 +127,33 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Takeshi's Castle Japan | 2023 | Reality & Talk | Reality, Comedy, Family | 25 |
 | Menem: The President Show | 2025 | World TV | Drama | 24 |
 | ImMATURE | 2019 | World TV | Comedy, Drama | 22 |
+| Sono Lillo | 2023 | World TV | Comedy | 21 |
 | The Traitors - Italy | 2025 | Reality & Talk | Reality | 20 |
 | Induk Gajah | 2023 | World TV | Comedy | 18 |
 | Enigma | 2023 | World TV | Mystery, Drama, Sci-Fi & Fantasy, Comedy | 17 |
 | Romancero | 2023 | World TV | Mystery | 16 |
+| Heartless | 2024 | World TV | Drama, Crime | 16 |
 | LOL - Last One Laughing Spain | 2021 | Reality & Talk | Reality, Comedy | 15 |
 | One Night in Idaho | 2025 | Documentary & Geographic | Documentary | 15 |
 | Khauf | 2025 | World TV | Drama, Mystery | 14 |
 | The Bedfellow | 2020 | World TV | Comedy | 11 |
 | Kabe-Koji-Nekoyashiki-kun Desires to be Recognized | 2022 | World TV | Comedy, Drama | 11 |
-| Gąska | 2024 | World TV | Comedy | 11 |
 | Rasbhari | 2020 | World TV | Drama | 10 |
 | Happy Marriage!? | 2016 | World TV | Comedy | 9 |
 | Pushpavalli | 2017 | Streaming Era | Comedy, Drama | 9 |
 | LOL: Last One Laughing Netherlands | 2023 | Reality & Talk | Reality, Comedy | 9 |
 | A+ | 2023 | World TV | Drama | 9 |
 | Andhera | 2025 | World TV | Drama, Mystery | 9 |
-| P.I. Meena | 2023 | World TV | Crime, Mystery | 8 |
 | Linlang | 2023 | World TV | Mystery, Drama | 8 |
 | Faceless Love | 2023 | World TV | Drama | 8 |
 | Anaon | 2025 | World TV | Crime, Drama, Mystery, Sci-Fi & Fantasy | 8 |
 | La frontera | 2025 | World TV | Drama, Crime, War & Politics | 8 |
 | The Alibi | 2025 | World TV | Drama, Mystery, Crime | 8 |
+| Dystopia | 2018 | Streaming Era | Sci-Fi & Fantasy, Drama | 7 |
 | Misfortune | 2023 | World TV | Comedy | 7 |
 | Daldal | 2026 | World TV | Drama, Mystery | 7 |
 | SOR | 2026 | World TV | Drama | 7 |
+| Highston | 2015 | Streaming Era | Comedy | 6 |
 | Jee Karda | 2023 | World TV | Comedy, Drama | 6 |
 | Dilemma | 2024 | World TV | Drama, Mystery | 6 |
 | Shrink: Psychiatrist Yowai | 2024 | World TV | Drama | 6 |
@@ -162,34 +166,30 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Earnhardt | 2025 | Documentary & Geographic | Documentary, Drama | 5 |
 | Mascarade | 2026 | Reality & Talk | Comedy, Reality | 5 |
 | Cocked | 2015 | Streaming Era | Comedy, Drama | 4 |
-| Jonathan & Jesus | 2024 | Documentary & Geographic | Documentary | 4 |
-| Dear You | 2025 | World TV | Comedy, Soap | 4 |
 | Blind Tracks | 2025 | World TV | Crime, Mystery | 4 |
 | Final Life | 2017 | World TV | Crime, Mystery, Drama | 3 |
 | Magi: The Tensho Boys' Embassy | 2019 | World TV | Drama | 3 |
 | Tokyo Love Story | 2020 | World TV | Drama | 3 |
 | The Masked Singer Japan | 2021 | Reality & Talk | Reality | 3 |
 | The Last Round | 2024 | World TV | Drama, Action & Adventure | 3 |
+| Curse Code | 2023 | World TV | Mystery, Drama | 3 |
 | Vyooham | 2023 | World TV | Drama, Crime | 3 |
 | Rock, Paper, Landmines | 2026 | World TV | Drama | 3 |
-| No Easy Days | 2018 | Streaming Era | Action & Adventure, Drama | 2 |
 | Jodi2 | 2021 | World TV | Comedy | 2 |
 | American MC | 2017 | Documentary & Geographic | Reality, Documentary | 2 |
-| Panduloria | 2023 | World TV | Comedy | 2 |
 | Sutura | 2024 | World TV | Drama | 2 |
+| Coin Digger | 2023 | World TV | Drama | 2 |
 | Maa Ka Sum | 2026 | World TV | Comedy, Drama | 2 |
 | Taurasi | 2025 | Documentary & Geographic | Documentary | 2 |
 | Yakuza Powered by Nihon Touitsu | 2026 | World TV | Action & Adventure, Crime, Drama | 2 |
+| The Silent Noise | 2026 | World TV | Crime, Drama | 2 |
 | The Pyramid Scheme | 2026 | World TV | Comedy, Drama | 2 |
 | Quiz from God | 2026 | World TV | Drama, Crime, Mystery | 2 |
 | De Gouden Kooi | 2006 | World TV |  | 1 |
+| Um Dia Qualquer | 2020 | World TV | Crime, Drama | 1 |
 | Gakko School-Live! Another Story | 2019 | World TV |  | 1 |
 | SHORT PROGRAM | 2022 | World TV | Drama | 1 |
-| Dragamonz | 2019 | Streaming Era |  | 1 |
-| Love Transit | 2023 | Reality & Talk | Reality | 1 |
-| Black Sunday | 2023 | World TV | Drama | 1 |
-| Comedy Island Thailand | 2023 | World TV |  | 1 |
-| … and 23 more | | | | |
+| … and 28 more | | | | |
 
 ## BBC One — 93 missing
 
@@ -214,11 +214,10 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Inside Men | 2012 | British and Beyond | Crime, Drama | 43 |
 | Broken | 2017 | British and Beyond | Drama | 43 |
 | Apparitions | 2008 | Sci-Fi, Fantasy and Horror | Mystery, Sci-Fi & Fantasy, Drama | 36 |
+| Big Cats | 2018 | Documentary & Geographic | Documentary | 35 |
 | Us | 2020 | British and Beyond | Comedy, Drama | 34 |
-| Paradox | 2009 | Sci-Fi, Fantasy and Horror | Drama, Sci-Fi & Fantasy | 33 |
 | Return to Paradise | 2024 | British and Beyond | Crime, Mystery, Drama | 33 |
 | The Deep | 2010 | British and Beyond | Drama, Action & Adventure | 31 |
-| Jamaica Inn | 2014 | British and Beyond | Drama | 31 |
 | Press | 2018 | British and Beyond | Drama | 31 |
 | Galapagos | 2006 | Documentary & Geographic | Documentary | 30 |
 | The Silence | 2010 | British and Beyond | Crime, Drama | 30 |
@@ -228,31 +227,25 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Better | 2023 | British and Beyond | Drama, Crime | 26 |
 | This Town | 2024 | British and Beyond | Drama | 26 |
 | Karaoke | 1996 | British and Beyond | Drama | 25 |
+| From Darkness | 2015 | British and Beyond | Crime, Drama | 25 |
 | Asia | 2024 | Documentary & Geographic | Documentary | 25 |
-| Dunkirk | 2004 | Documentary & Geographic | Documentary, Drama | 24 |
-| The Last Post | 2017 | British and Beyond | Drama, War & Politics | 24 |
 | Space | 2001 | Documentary & Geographic | Documentary | 23 |
 | Capital | 2015 | British and Beyond | Drama | 22 |
-| The Long Song | 2018 | British and Beyond | Drama | 22 |
 | Best Interests | 2023 | British and Beyond | Drama | 22 |
 | The Listeners | 2024 | British and Beyond | Drama | 22 |
-| Hidden | 2011 | British and Beyond | Crime, Drama | 21 |
 | Our Zoo | 2014 | British and Beyond | Drama, Family | 21 |
 | Dark Money | 2019 | British and Beyond | Drama | 21 |
 | Dope Girls | 2025 | British and Beyond | Drama, Crime | 20 |
-| Riot Women | 2025 | British and Beyond | Drama | 20 |
 | Serengeti | 2019 | Documentary & Geographic | Documentary | 19 |
-| Queen of Oz | 2023 | British and Beyond | Comedy | 19 |
 | Grace & Favour | 1992 | British and Beyond | Comedy | 18 |
-| The Lost World | 2001 | Sci-Fi, Fantasy and Horror | Drama, Sci-Fi & Fantasy, Action & Adventure | 18 |
 | Wild Cherry | 2025 | British and Beyond | Drama | 18 |
 | The Outcast | 2015 | British and Beyond | Drama | 16 |
+| Honey | 2026 | British and Beyond | Crime, Drama | 16 |
 | ShakespeaRe-Told | 2005 | British and Beyond | Drama | 15 |
 | The Kennedys | 2015 | British and Beyond | Comedy | 15 |
-| Honey | 2026 | British and Beyond | Crime, Drama | 15 |
+| Champion | 2023 | British and Beyond | Drama | 15 |
 | Prisoner 951 | 2025 | British and Beyond | Drama | 15 |
 | The Rapture | 2026 | British and Beyond | Drama | 15 |
-| Berkeley Square | 1998 | British and Beyond | Drama | 14 |
 | The Witch Farm | 2026 | British and Beyond | Mystery | 12 |
 | Bonekickers | 2008 | British and Beyond | Drama | 11 |
 | Warren | 2019 | British and Beyond | Comedy | 11 |
@@ -264,20 +257,27 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Lilies | 2007 | British and Beyond | Drama | 7 |
 | Wild West | 2002 | Sci-Fi, Fantasy and Horror | Sci-Fi & Fantasy, Comedy | 7 |
 | Linda Green | 2001 | British and Beyond | Drama, Comedy | 7 |
+| Rock & Chips | 2010 | British and Beyond | Comedy, Drama | 7 |
+| Death in Holy Orders | 2003 | British and Beyond | Mystery, Crime, Drama | 7 |
 | Revolting Rhymes | 2016 | Animated | Family, Animation | 7 |
 | Kiss Me Kate | 1998 | British and Beyond | Comedy | 6 |
 | Mulberry | 1992 | Sci-Fi, Fantasy and Horror | Sci-Fi & Fantasy, Comedy | 6 |
-| The Slammer | 2006 | British and Beyond |  | 6 |
 | Martin Chuzzlewit | 1994 | British and Beyond | Drama | 6 |
 | Tourist Trap | 2018 | British and Beyond | Comedy | 5 |
+| Blue Planet III | 2026 | Documentary & Geographic | Documentary | 5 |
 | Call the Midwife: Sisters in Arms | 2026 | British and Beyond | Drama, War & Politics | 5 |
 | Mayo | 2006 | British and Beyond | Comedy, Crime, Drama | 4 |
 | The Old Guys | 2009 | British and Beyond | Comedy | 4 |
-| Life of Riley | 2009 | British and Beyond | Comedy | 4 |
+| Get Back | 1992 | British and Beyond | Comedy | 4 |
 | Love Hurts | 1992 | British and Beyond | Drama, Comedy | 4 |
+| Castaway 2000 | 2000 | Documentary & Geographic | Documentary | 3 |
+| 999 | 1992 | Documentary & Geographic | Documentary | 3 |
+| The Secrets | 2014 | British and Beyond | Drama | 3 |
+| Chambers | 2000 | British and Beyond | Comedy | 2 |
+| The Sins | 2000 | British and Beyond | Drama | 2 |
 | … and 13 more | | | | |
 
-## BBC Two — 84 missing
+## BBC Two — 93 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
@@ -286,23 +286,27 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Human Universe | 2014 | Documentary & Geographic | Documentary | 34 |
 | House of Games | 2017 | Reality & Talk | Comedy, Talk | 27 |
 | Wild Arabia | 2013 | Documentary & Geographic | Documentary | 22 |
+| David Attenborough's Rise of Animals: Triumph of the Vertebrates | 2013 | Documentary & Geographic | Documentary | 21 |
 | Forensics: The Real CSI | 2019 | Documentary & Geographic | Documentary, Crime | 20 |
 | Human | 2025 | Documentary & Geographic | Documentary | 19 |
+| The Story of Science: Power, Proof and Passion | 2010 | Documentary & Geographic | Documentary | 14 |
 | The Elon Musk Show | 2022 | Documentary & Geographic | Documentary | 14 |
-| Million Pound Menu | 2018 | Reality & Talk | Reality | 12 |
+| Pompidou | 2015 | British and Beyond | Comedy | 12 |
 | Pompeii: The New Dig | 2024 | Documentary & Geographic | Documentary | 11 |
 | Mammoth | 2024 | British and Beyond | Comedy | 10 |
 | Wartime Farm | 2012 | Documentary & Geographic | Reality, Documentary | 8 |
 | Science Britannica | 2013 | Documentary & Geographic | Documentary | 8 |
+| Tribe | 2005 | Documentary & Geographic | Documentary | 7 |
 | Rise of the Rockstar Chef | 2026 | Documentary & Geographic | Documentary | 7 |
 | Looking After Jo Jo | 1998 | British and Beyond | Drama | 6 |
 | Watson & Oliver | 2012 | British and Beyond | Comedy | 6 |
+| Paul Hollywood's Big Continental Road Trip | 2017 | Documentary & Geographic | Documentary | 6 |
 | Spent | 2024 | British and Beyond | Comedy | 6 |
 | Civilisations: Rise and Fall | 2025 | Documentary & Geographic | Documentary | 6 |
 | The Life and Times of Vivienne Vyle | 2007 | British and Beyond | Comedy | 5 |
+| Posh Nosh | 2003 | British and Beyond | Comedy | 5 |
 | Help | 2005 | British and Beyond | Comedy | 5 |
 | Ancient Apocalypse | 2001 | Documentary & Geographic | Documentary | 5 |
-| Lazarus and Dingwall | 1991 | British and Beyond | Comedy | 4 |
 | Thailand: Earth's Tropical Paradise | 2017 | Documentary & Geographic | Documentary | 4 |
 | Ghost Stories for Christmas | 2000 | British and Beyond | Drama, Mystery | 4 |
 | Uncanny | 2023 | Documentary & Geographic | Documentary | 4 |
@@ -325,7 +329,9 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Ancient Worlds | 2010 | Documentary & Geographic | Documentary | 2 |
 | Money | 2010 | British and Beyond | Drama | 2 |
 | Nurse | 2015 | British and Beyond | Comedy | 2 |
+| Victorian Bakers | 2016 | Documentary & Geographic | Documentary, Reality | 2 |
 | The Great Interior Design Challenge | 2014 | Reality & Talk | Reality | 2 |
+| Operation Iceberg | 2012 | Documentary & Geographic | Documentary | 2 |
 | The Boleyns: A Scandalous Family | 2021 | Documentary & Geographic | Documentary, Drama | 2 |
 | Inside Our Minds | 2023 | Documentary & Geographic | Documentary | 2 |
 | Girlbands Forever | 2025 | Documentary & Geographic | Documentary | 2 |
@@ -333,10 +339,10 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Great Britons | 2002 | Documentary & Geographic | Documentary | 1 |
 | Megamaths | 1996 | British and Beyond | Family | 1 |
 | Ugetme | 2003 | British and Beyond |  | 1 |
-| Nice Day at the Office | 1994 | British and Beyond | Comedy | 1 |
 | I Love 1990s | 2001 | Documentary & Geographic | Documentary | 1 |
 | Happy Hollidays | 2009 | British and Beyond | Comedy | 1 |
 | Victorian Pharmacy | 2010 | Documentary & Geographic | Documentary, Reality | 1 |
+| Reel History of Britain | 2011 | Documentary & Geographic | Documentary | 1 |
 | Discovering Tchaikovsky | 2007 | Documentary & Geographic | Documentary | 1 |
 | Bible Mysteries | 2004 | Documentary & Geographic | Documentary | 1 |
 | Modern Spies | 2012 | Documentary & Geographic | Documentary | 1 |
@@ -344,26 +350,20 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | I, Caesar – The Rise and Fall of the Roman Empire | 1997 | Documentary & Geographic | Documentary | 1 |
 | Seeing Salvation | 2000 | Documentary & Geographic | Documentary | 1 |
 | The Novels That Shaped Our World | 2019 | Documentary & Geographic | Documentary | 1 |
+| Traitor | 2004 | Reality & Talk | Reality | 1 |
 | I Love 1980's | 2001 | Documentary & Geographic | Documentary | 1 |
 | The Verdict | 2007 | British and Beyond | Drama | 0 |
 | Food Poker | 2007 | British and Beyond |  | 0 |
 | Restoration | 2003 | British and Beyond |  | 0 |
 | Rita Rudner | 1990 | British and Beyond | Comedy | 0 |
 | Royal Academy Summer Exhibition | 2006 | British and Beyond |  | 0 |
-| 32 Brinkburn Street | 2011 | British and Beyond | Drama | 0 |
+| Renaissance Revolution | 2010 | Documentary & Geographic | Documentary | 0 |
 | Video Diaries | 1990 | Documentary & Geographic | Documentary | 0 |
 | Windrush | 1998 | Documentary & Geographic | Documentary | 0 |
 | Canterbury Cathedral | 2014 | Documentary & Geographic | Documentary | 0 |
-| Rome Unpacked | 2018 | Documentary & Geographic | Documentary | 0 |
-| Operation Grand Canyon With Dan Snow | 2014 | Documentary & Geographic | Documentary | 0 |
-| Dawn French's Boys Who Do Comedy | 2007 | Reality & Talk | Comedy, Talk | 0 |
-| Our Coast | 2020 | Documentary & Geographic | Documentary | 0 |
-| The Marriage of Figaro | 1994 | British and Beyond | Comedy | 0 |
-| Brits | 2000 | British and Beyond |  | 0 |
-| Martin Fishback | 2022 | British and Beyond | Comedy | 0 |
-| … and 4 more | | | | |
+| … and 13 more | | | | |
 
-## Channel 4 — 83 missing
+## Channel 4 — 90 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
@@ -373,7 +373,6 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | 8 Days That Made Rome | 2017 | Documentary & Geographic | Documentary | 10 |
 | Generation Porn | 2019 | Documentary & Geographic | Documentary | 9 |
 | Strippers | 2014 | Documentary & Geographic | Documentary, Reality | 8 |
-| Miriam and Alan: Lost in Scotland | 2021 | Documentary & Geographic | Documentary | 8 |
 | Five Star Kitchen: Britain's Next Great Chef | 2023 | Reality & Talk | Reality | 8 |
 | George Clarke's Amazing Spaces | 2012 | Documentary & Geographic | Documentary | 7 |
 | Junior Taskmaster | 2024 | Reality & Talk | Comedy, Reality | 7 |
@@ -387,12 +386,12 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Hunting Alice Bell | 2026 | British and Beyond | Drama, Mystery, Crime | 5 |
 | Captain Butler | 1997 | British and Beyond | Comedy | 4 |
 | Jake's Progress | 1995 | British and Beyond | Drama | 4 |
-| Handmade: Britain's Best Woodworker | 2021 | Reality & Talk | Reality | 4 |
 | Make That Movie | 2026 | British and Beyond | Comedy | 4 |
 | How to Look Good Naked | 2006 | Documentary & Geographic | Reality, Documentary | 3 |
 | 100 Greatest Scary Moments | 2003 | Documentary & Geographic | Documentary | 3 |
 | Pets | 2001 | British and Beyond | Comedy | 3 |
 | Educating Essex | 2011 | Documentary & Geographic | Documentary | 3 |
+| Big Women | 1998 | British and Beyond | Drama | 3 |
 | Sex Actually with Alice Levine | 2021 | Documentary & Geographic | Documentary | 3 |
 | Hobby Man | 2022 | Documentary & Geographic | Comedy, Documentary | 3 |
 | Suez: 24 Hours That Broke the British Empire | 2026 | Documentary & Geographic | Documentary, War & Politics | 3 |
@@ -407,54 +406,54 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | The Rector's Wife | 1994 | British and Beyond | Drama | 2 |
 | Puppy School | 2019 | Reality & Talk | Reality, Family | 2 |
 | Fracture | 2021 | British and Beyond | Drama | 2 |
+| Along for the Ride with David O'Doherty | 2021 | Reality & Talk | Reality, Comedy | 2 |
+| Millionaire Hoarders | 2023 | Reality & Talk | Reality | 2 |
+| Cruising Paradise: Above & Below Deck | 2026 | Documentary & Geographic | Documentary | 2 |
+| The Weekenders | 1992 | Sci-Fi, Fantasy and Horror | Sci-Fi & Fantasy, Comedy | 1 |
 | Property Snakes and Ladders | 2001 | Reality & Talk | Reality | 1 |
 | Coppers | 2010 | Documentary & Geographic | Documentary | 1 |
 | A TV Dante | 1990 | British and Beyond | Drama | 1 |
+| Convoy: War for the Atlantic | 2009 | Documentary & Geographic | Documentary, War & Politics | 1 |
 | Escape to the Legion | 2005 | Reality & Talk | Reality | 1 |
-| Beyond Boiling Point | 2000 | Documentary & Geographic | Documentary | 1 |
 | Vintage Roads | 2018 | Documentary & Geographic | Documentary, Reality | 1 |
-| Onwards and Onwards | 2014 | British and Beyond | Comedy | 1 |
-| Devon and Cornwall | 2019 | Documentary & Geographic | Documentary, Reality | 1 |
-| Let's Talk About Sex | 2019 | Documentary & Geographic | Documentary, Reality | 1 |
+| Spying on the Royals | 2017 | Documentary & Geographic | Documentary | 1 |
 | Moneybags | 2021 | Reality & Talk | Reality | 1 |
 | Moors Murders | 2022 | Documentary & Geographic | Documentary | 1 |
+| Aldi's Next Big Thing | 2022 | Documentary & Geographic | Documentary, Reality | 1 |
 | A History Of Royal Scandals | 2023 | Documentary & Geographic | Documentary | 1 |
 | Taskmasterclass | 2024 | British and Beyond | Comedy | 1 |
+| Worlds Apart | 2025 | Reality & Talk | Reality | 1 |
 | Griff Across the Alps | 2026 | Documentary & Geographic | Documentary, Action & Adventure, Reality | 1 |
 | Don't Quote Me | 1990 | Reality & Talk | Reality | 1 |
 | Gordon Ramsay: Cookalong Live | 2008 | Reality & Talk | Reality | 0 |
+| B4 | 2004 | British and Beyond |  | 0 |
 | Streetmate | 1998 | Reality & Talk | Reality | 0 |
 | Freshly Squeezed | 2006 | British and Beyond |  | 0 |
 | One Born Every Minute | 2010 | Documentary & Geographic | Documentary, Reality | 0 |
+| Airships | 2004 | Documentary & Geographic | Documentary | 0 |
+| Phil Spencer: Secret Agent | 2011 | Reality & Talk | Reality | 0 |
 | The Jump | 2014 | Reality & Talk | Reality | 0 |
 | Chateau DIY | 2021 | British and Beyond |  | 0 |
 | The Perfect Pitch | 2021 | Reality & Talk | Reality | 0 |
+| Toffs & Crims | 2009 | British and Beyond |  | 0 |
 | Brits Go to Hollywood | 2003 | Documentary & Geographic | Documentary | 0 |
 | Sky Coppers | 2023 | Documentary & Geographic | Documentary, Reality | 0 |
-| Narrow Escapes | 2024 | Documentary & Geographic | Documentary, Reality | 0 |
+| Three in a Bed | 2010 | British and Beyond |  | 0 |
 | Outrageous Homes | 2024 | British and Beyond |  | 0 |
 | Alternative Christmas Message | 1993 | British and Beyond |  | 0 |
-| Sandi's Great British Woodland Restoration | 2025 | Documentary & Geographic | Documentary | 0 |
 | He-Play She-Play | 1993 | British and Beyond | Drama, Comedy | 0 |
 | 999: What Happened Next | 2026 | Documentary & Geographic | Crime, Documentary, Reality | 0 |
-| Frontline: Our Soldiers Facing Putin | 2026 | Documentary & Geographic | Documentary, War & Politics | 0 |
+| Educating Yorkshire | 2013 | Documentary & Geographic | Documentary | 0 |
 | Train‑ing It with Joe Wilkinson | 2026 | Documentary & Geographic | Documentary, Reality, Comedy, Talk | 0 |
+| Grayson Perry Has Seen the Future | 2026 | Documentary & Geographic | Documentary | 0 |
 | Maya | 2027 | British and Beyond | Drama | 0 |
-| Acts of Passion | 1999 | British and Beyond | Drama | 0 |
-| Richard E. Grant's Very Modern Odyssey | 2026 | Documentary & Geographic | Documentary | 0 |
-| Fifteen to One | 2014 | Reality & Talk | Reality | 0 |
-| Geordie Coppers | 2026 | Documentary & Geographic | Documentary, Crime | 0 |
-| Trauma: My Broken Brain | 2026 | Documentary & Geographic | Documentary | 0 |
-| Mixed Feelings | 1997 | British and Beyond |  | 0 |
-| The Intern | 2013 | Reality & Talk | Reality | 0 |
-| … and 3 more | | | | |
+| … and 10 more | | | | |
 
-## ITV — 56 missing
+## ITV — 59 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
 | Creature Comforts | 2003 | Animated | Animation, Comedy | 52 |
-| Arthur & George | 2015 | British and Beyond | Mystery, Crime, Drama | 21 |
 | Midwinter of the Spirit | 2015 | British and Beyond | Mystery, Drama | 20 |
 | Bad Move | 2017 | British and Beyond | Comedy, Family | 18 |
 | Kidnap and Ransom | 2011 | British and Beyond | Action & Adventure, Drama | 17 |
@@ -469,23 +468,21 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Honest | 2008 | British and Beyond | Drama, Comedy | 6 |
 | Adultery | 2026 | British and Beyond | Drama | 5 |
 | Captain Star | 1997 | Animated | Sci-Fi & Fantasy, Animation | 4 |
-| Families | 1990 | British and Beyond | Drama, Soap | 4 |
 | Victor & Hugo, Bunglers in Crime | 1991 | Animated | Animation, Comedy | 4 |
 | Midnight Man | 2008 | British and Beyond | Drama, Crime | 4 |
 | Bombshell | 2005 | British and Beyond | Drama | 3 |
 | Bob Martin | 2000 | British and Beyond |  | 3 |
 | Making News | 1990 | British and Beyond | Drama | 3 |
 | Burnside | 2000 | British and Beyond | Drama, Crime | 3 |
+| Micawber | 2001 | British and Beyond | Drama | 3 |
 | Strictly Confidential | 2006 | British and Beyond | Drama | 3 |
 | The Wingless Bird | 1997 | British and Beyond | Drama | 3 |
 | Dangerous Lady | 1995 | British and Beyond | Drama | 3 |
 | The Moth | 1997 | British and Beyond | Drama | 3 |
 | Take Me | 2001 | British and Beyond | Drama | 2 |
-| Mine All Mine | 2004 | British and Beyond | Drama | 2 |
 | High Stakes | 2001 | British and Beyond |  | 2 |
 | Headcases | 2008 | Animated | Animation, Comedy | 2 |
 | Harley Street | 2008 | Documentary & Geographic | Drama, Documentary | 2 |
-| Engie Benjy | 2002 | Animated | Animation | 2 |
 | Helen West | 2002 | British and Beyond | Drama, Mystery, Crime | 2 |
 | Finney | 1994 | British and Beyond | Drama, Crime, Mystery | 2 |
 | Faith | 1994 | British and Beyond | Drama | 2 |
@@ -495,41 +492,47 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Bodyguards | 1997 | British and Beyond | Action & Adventure | 1 |
 | Wokenwell | 1997 | British and Beyond | Drama | 1 |
 | The Foreign Legion: Tougher Than the Rest | 2007 | Documentary & Geographic | Documentary | 1 |
+| Dinosaur Britain | 2015 | Documentary & Geographic | Documentary | 1 |
 | Donovan | 2004 | British and Beyond |  | 1 |
 | Butterfly Collectors | 1999 | British and Beyond | Crime, Mystery | 1 |
 | Riddiculous | 2022 | Reality & Talk | Reality | 1 |
 | Perfect | 2001 | British and Beyond | Drama | 1 |
 | Crime Story | 1992 | British and Beyond | Crime, Drama | 1 |
 | Accidental Tourist | 2026 | Reality & Talk | Reality | 1 |
+| The Vardys | 2026 | Reality & Talk | Reality | 1 |
 | The Life and Adventures of Nicholas Nickleby | 2001 | British and Beyond | Drama, Comedy | 1 |
 | Tricky TV | 2005 | British and Beyond |  | 0 |
 | Family Pride | 1991 | British and Beyond | Soap | 0 |
 | A Room with a View | 2008 | British and Beyond | Drama | 0 |
+| Barking! | 1998 | British and Beyond |  | 0 |
+| Tough Gig | 2007 | British and Beyond |  | 0 |
+| Casting Couch | 1999 | British and Beyond |  | 0 |
 | The Door | 2010 | British and Beyond |  | 0 |
 | Long Lost Family: Born Without Trace | 2019 | Documentary & Geographic | Documentary | 0 |
+| Win Win | 2025 | Reality & Talk | Reality | 0 |
 | Firm Friends | 1992 | British and Beyond | Drama | 0 |
 | The Last To Disappear | 2026 | World TV | Drama | 0 |
 
-## PBS — 32 missing
+## PBS — 34 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
 | Miss Scarlet | 2020 | British and Beyond | Drama, Mystery, Crime | 128 |
+| Marble Hall Murders on Masterpiece | 2026 | British and Beyond | Mystery, Crime | 15 |
 | Life at the Waterhole | 2021 | Documentary & Geographic | Documentary | 3 |
 | Sacred Planet with Gulnaz Khan | 2025 | Documentary & Geographic | Documentary | 3 |
 | Eons: Life and Death on Pangea | 2026 | Documentary & Geographic | Documentary | 3 |
 | Royal History's Biggest Fibs with Lucy Worsley | 2020 | Documentary & Geographic | Documentary | 2 |
+| Inside the Met | 2021 | Documentary & Geographic | Documentary | 2 |
 | Lucy Worsley's Keys to the Castle | 2026 | Documentary & Geographic | Documentary | 2 |
 | SeeMore's Playhouse | 2006 | Documentary & Geographic |  | 1 |
 | Jonathan Bird's Blue World | 2008 | Documentary & Geographic | Family, Documentary | 1 |
 | Wild Alaska Live | 2017 | Documentary & Geographic | Documentary | 1 |
-| 9 Months That Made You | 2016 | Documentary & Geographic | Documentary | 1 |
 | Hacking Your Mind | 2020 | Documentary & Geographic | Documentary | 1 |
 | The Great Muslim American Road Trip | 2022 | Documentary & Geographic | Documentary | 1 |
 | GardenSMART | 2007 | Documentary & Geographic | Documentary | 1 |
-| Unnatural Causes: Is Inequality Making Us Sick? | 2008 | Documentary & Geographic | Documentary | 0 |
 | AHA! A House for Arts | 2014 | Documentary & Geographic | Documentary | 0 |
-| The Supreme Court | 2007 | Documentary & Geographic | Documentary | 0 |
+| Poetry in America | 2018 | Documentary & Geographic | Documentary | 0 |
 | Steven Raichlen's Project Fire | 2018 | Reality & Talk | Reality | 0 |
 | Great Plains: America's Lingering Wild | 2013 | Documentary & Geographic | Documentary | 0 |
 | America ReFramed | 2012 | Documentary & Geographic | Documentary | 0 |
@@ -539,13 +542,44 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Pati Jinich Explores Panamericana | 2025 | Documentary & Geographic | Documentary | 0 |
 | Baby Animals: The Top 10 | 2023 | Documentary & Geographic | Documentary | 0 |
 | Jacques Pépin: More Fast Food My Way | 2008 | Documentary & Geographic |  | 0 |
-| Breaking the Deadlock | 2024 | Reality & Talk | Talk | 0 |
+| Our New World | 2026 | Documentary & Geographic | Documentary | 0 |
+| Illinois Backroads | 2025 | Documentary & Geographic |  | 0 |
 | The Future of America's Past | 2019 | Documentary & Geographic | Documentary | 0 |
 | Abraham and Mary Lincoln: A House Divided | 2001 | Documentary & Geographic | Documentary | 0 |
+| POV Shorts | 2018 | Documentary & Geographic | Documentary | 0 |
 | Reel South | 2016 | Documentary & Geographic | Documentary | 0 |
 | Curious Traveler | 2015 | Documentary & Geographic |  | 0 |
 | Joseph Rosendo's Steppin' Out | 2024 | Documentary & Geographic | Documentary | 0 |
 | Julia Child: Cooking with Master Chefs | 1993 | Documentary & Geographic | Reality, Documentary | 0 |
+
+## ABC — 24 missing
+
+| Show | Year | Row | Genres | Votes |
+|---|---|---|---|---|
+| Call Your Mother | 2021 | 2000s and Later Sitcoms | Comedy | 21 |
+| Downward Dog | 2017 | Drama | Comedy, Drama | 20 |
+| The Story of Diana | 2017 | Documentary & Geographic | Documentary | 19 |
+| Celebrity Wife Swap | 2012 | Reality & Talk | Reality | 8 |
+| Whodunnit? | 2013 | Reality & Talk | Reality | 7 |
+| The Con | 2020 | Documentary & Geographic | Documentary | 6 |
+| Push | 1998 | Drama | Soap, Drama | 5 |
+| Julie | 1992 | 90s Sitcoms | Comedy | 3 |
+| Netforce | 1999 | Sci-Fi, Fantasy and Horror | Drama, Action & Adventure, Sci-Fi & Fantasy | 3 |
+| The Parent Test | 2022 | Reality & Talk | Reality, Family | 3 |
+| Billy | 1992 | 90s Sitcoms | Comedy | 2 |
+| Are You Hot? The Search For America's Sexiest People | 2003 | Reality & Talk | Reality | 2 |
+| Pooch Perfect | 2021 | Reality & Talk | Reality | 2 |
+| Dreamkeeper | 2003 | Sci-Fi, Fantasy and Horror | Drama, Sci-Fi & Fantasy | 2 |
+| The Audrey Hepburn Story | 2000 | Drama | Drama | 2 |
+| The Monroes | 1995 | Drama |  | 1 |
+| Super Jeopardy! | 1990 | Reality & Talk | Reality | 1 |
+| Monopoly | 1990 | Reality & Talk | Reality | 1 |
+| Dance War: Bruno vs. Carrie Ann | 2008 | Drama |  | 1 |
+| George | 1993 | 90s Sitcoms | Comedy | 1 |
+| Arsenio | 1997 | 90s Sitcoms | Comedy | 1 |
+| Duets | 2012 | Reality & Talk | Reality | 1 |
+| Free Enterprise | 2021 | Reality & Talk | Reality | 1 |
+| Voices Within: The Lives of Truddi Chase | 1990 | Drama |  | 1 |
 
 ## Adult Swim — 24 missing
 
@@ -576,46 +610,17 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Block or Charge | 2019 | Adult Swim |  | 0 |
 | Luxury | 2020 | Adult Swim | Comedy | 0 |
 
-## ABC — 23 missing
-
-| Show | Year | Row | Genres | Votes |
-|---|---|---|---|---|
-| Call Your Mother | 2021 | 2000s and Later Sitcoms | Comedy | 21 |
-| Downward Dog | 2017 | Drama | Comedy, Drama | 20 |
-| The Story of Diana | 2017 | Documentary & Geographic | Documentary | 19 |
-| Whodunnit? | 2013 | Reality & Talk | Reality | 7 |
-| The Con | 2020 | Documentary & Geographic | Documentary | 6 |
-| Push | 1998 | Drama | Soap, Drama | 5 |
-| The Toy Box | 2017 | Reality & Talk | Reality | 4 |
-| Julie | 1992 | 90s Sitcoms | Comedy | 3 |
-| Netforce | 1999 | Sci-Fi, Fantasy and Horror | Drama, Action & Adventure, Sci-Fi & Fantasy | 3 |
-| The Parent Test | 2022 | Reality & Talk | Reality, Family | 3 |
-| Billy | 1992 | 90s Sitcoms | Comedy | 2 |
-| Are You Hot? The Search For America's Sexiest People | 2003 | Reality & Talk | Reality | 2 |
-| Pooch Perfect | 2021 | Reality & Talk | Reality | 2 |
-| Dreamkeeper | 2003 | Sci-Fi, Fantasy and Horror | Drama, Sci-Fi & Fantasy | 2 |
-| The Audrey Hepburn Story | 2000 | Drama | Drama | 2 |
-| The Monroes | 1995 | Drama |  | 1 |
-| Super Jeopardy! | 1990 | Reality & Talk | Reality | 1 |
-| Monopoly | 1990 | Reality & Talk | Reality | 1 |
-| George | 1993 | 90s Sitcoms | Comedy | 1 |
-| Arsenio | 1997 | 90s Sitcoms | Comedy | 1 |
-| Duets | 2012 | Reality & Talk | Reality | 1 |
-| Free Enterprise | 2021 | Reality & Talk | Reality | 1 |
-| Voices Within: The Lives of Truddi Chase | 1990 | Drama |  | 1 |
-
 ## CBS — 22 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
 | The Case of: JonBenét Ramsey | 2016 | Documentary & Geographic | Crime, Documentary, Mystery | 23 |
 | Creature Comforts | 2007 | Animated | Animation, Comedy | 12 |
-| The FBI Declassified | 2020 | Documentary & Geographic | Crime, Documentary | 10 |
 | Buddy Games | 2023 | Reality & Talk | Reality | 5 |
 | Candy Crush | 2017 | Reality & Talk | Reality | 4 |
 | The Real CSI: Miami | 2024 | Documentary & Geographic | Crime, Documentary | 4 |
+| The Late Late Show with Tom Snyder | 1995 | Reality & Talk | Talk | 3 |
 | Princesses | 1991 | 90s Sitcoms | Comedy | 3 |
-| Haunted Lives: True Ghost Stories | 1991 | Documentary & Geographic | Sci-Fi & Fantasy, Documentary, Drama | 2 |
 | My Guys | 1996 | 90s Sitcoms | Comedy | 2 |
 | Frannie's Turn | 1992 | 90s Sitcoms | Comedy | 2 |
 | Scorch | 1992 | 90s Sitcoms | Comedy | 2 |
@@ -625,6 +630,7 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | The Stones | 2004 | 2000s and Later Sitcoms | Comedy | 1 |
 | Matt Waters | 1996 | Drama | Drama | 1 |
 | Traps | 1994 | Drama | Drama | 1 |
+| Cutters | 1993 | 90s Sitcoms | Comedy | 1 |
 | Raid the Cage | 2023 | Reality & Talk | Reality | 1 |
 | Street Gear | 1994 | Drama | Drama | 0 |
 | Einstein | 2027 | Drama | Crime, Drama, Comedy | 0 |
@@ -641,49 +647,52 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | Vienna Game | 2026 | World TV | Comedy | 7 |
 | La isla misteriosa | 2026 | World TV | Action & Adventure, Sci-Fi & Fantasy | 5 |
 | The Enchanted Cave | 2024 | World TV | Soap, Family, Action & Adventure, Drama | 3 |
+| Disney Twisted-Wonderland: The Animation - Episode of Savanaclaw | 2026 | Animated | Animation, Action & Adventure, Sci-Fi & Fantasy | 1 |
 | Portraits of Delusion | 2027 | World TV | Mystery, Drama, Sci-Fi & Fantasy | 0 |
 | The Rules of Boxing | 2027 | World TV | Drama | 0 |
 | Night Tales Club | 2027 | World TV | Mystery, Sci-Fi & Fantasy | 0 |
 | Style Wars | 2026 | Reality & Talk | Reality | 0 |
 | PodDelas no Walt Disney World Resort | 2026 | Documentary & Geographic | Talk, Documentary | 0 |
-| Disney Twisted-Wonderland: The Animation - Episode of Savanaclaw | 2026 | Animated | Animation, Action & Adventure, Sci-Fi & Fantasy | 0 |
 | Marvel Recap | 2026 | Documentary & Geographic | Documentary | 0 |
 | Megan and Cupcake Ready for Preschool | 2026 | Streaming Era |  | 0 |
 
-## FOX — 12 missing
+## NBC — 13 missing
+
+| Show | Year | Row | Genres | Votes |
+|---|---|---|---|---|
+| World War II: When Lions Roared | 1994 | Reality & Talk | War & Politics, Drama, Reality | 13 |
+| Asteroid | 1997 | 2000s and Later Sitcoms | Action & Adventure, Drama | 10 |
+| Dog Eat Dog | 2002 | Reality & Talk | Reality | 8 |
+| 3-2-1 Penguins! | 2000 | Animated | Animation | 4 |
+| Wind on Water | 1998 | 2000s and Later Sitcoms | Drama | 3 |
+| Route 66 | 1993 | 2000s and Later Sitcoms | Action & Adventure | 3 |
+| The Singing Bee | 2007 | Reality & Talk | Reality | 2 |
+| Unsolved Mysteries: UFOS | 1991 | Documentary & Geographic | Documentary, Mystery | 2 |
+| Deal | 2005 | 2000s and Later Sitcoms | Comedy | 1 |
+| Yo Teach...! | 2009 | 2000s and Later Sitcoms | Comedy | 1 |
+| Unsolved Mysteries: Ghosts | 1990 | Documentary & Geographic | Documentary | 1 |
+| Woman on the Run: The Lawrencia Bembenek Story | 1993 | 2000s and Later Sitcoms | Drama | 0 |
+| Sunset P.I. | 2027 | 2000s and Later Sitcoms | Comedy, Crime | 0 |
+
+## FOX — 13 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
 | Lucas Bros. Moving Co. | 2013 | Animated | Animation | 5 |
 | Q'Viva! The Chosen | 2012 | 2000s and Later Sitcoms |  | 3 |
 | Next Level Baker | 2025 | Reality & Talk | Reality | 3 |
-| Cherries Wild | 2021 | Reality & Talk | Reality | 2 |
-| Chop Cut Rebuild | 2004 | Reality & Talk | Reality | 1 |
+| DinoZaurs | 2000 | Animated | Animation | 1 |
 | Mobbed | 2011 | 2000s and Later Sitcoms |  | 1 |
-| Xploration Earth 2050 | 2014 | Documentary & Geographic | Documentary | 1 |
-| LEGO Masters Jr. | 2025 | Reality & Talk | Family, Reality | 1 |
+| America's Most Wanted: Missing Persons | 2025 | Documentary & Geographic | Documentary, Crime | 1 |
+| Anchorwoman | 2007 | Reality & Talk | Comedy, Reality | 0 |
+| Skater Boys | 2006 | 2000s and Later Sitcoms |  | 0 |
+| The 12th Man | 2006 | Reality & Talk | Talk | 0 |
 | FIFA World Cup on FOX After Hours with James Corden | 2026 | Reality & Talk | Talk, Comedy | 0 |
 | The Masked Singer: After The Mask | 2020 | 2000s and Later Sitcoms |  | 0 |
 | The Interrogator | 2027 | 2000s and Later Sitcoms | Mystery, Action & Adventure | 0 |
 | Super Animals | 2023 | Documentary & Geographic | Documentary | 0 |
 
-## NBC — 11 missing
-
-| Show | Year | Row | Genres | Votes |
-|---|---|---|---|---|
-| World War II: When Lions Roared | 1994 | Reality & Talk | War & Politics, Drama, Reality | 13 |
-| Dog Eat Dog | 2002 | Reality & Talk | Reality | 8 |
-| 3-2-1 Penguins! | 2000 | Animated | Animation | 4 |
-| Where's Rodney? | 1990 | Sci-Fi, Fantasy and Horror | Sci-Fi & Fantasy, Comedy | 3 |
-| Route 66 | 1993 | 2000s and Later Sitcoms | Action & Adventure | 3 |
-| The Singing Bee | 2007 | Reality & Talk | Reality | 2 |
-| Strong | 2016 | Reality & Talk | Reality | 2 |
-| Deal | 2005 | 2000s and Later Sitcoms | Comedy | 1 |
-| Yo Teach...! | 2009 | 2000s and Later Sitcoms | Comedy | 1 |
-| Woman on the Run: The Lawrencia Bembenek Story | 1993 | 2000s and Later Sitcoms | Drama | 0 |
-| Sunset P.I. | 2027 | 2000s and Later Sitcoms | Comedy, Crime | 0 |
-
-## Hulu — 11 missing
+## Hulu — 12 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
@@ -698,19 +707,20 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 | The Land Official Podcast | 2027 | Reality & Talk | Talk | 0 |
 | All's Fair Official Podcast | 2026 | Reality & Talk | Talk | 0 |
 | Calvin Klein: Inside Out | 2027 | Documentary & Geographic | Documentary | 0 |
+| Marvel Zombies: The Winter Soldier | 2027 | Animated | Animation, Action & Adventure | 0 |
 
 ## Paramount+ — 8 missing
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
-| Frisco King | 2026 | Streaming Era | Crime, Drama, Comedy | 36 |
+| Frisco King | 2026 | Streaming Era | Crime, Drama, Comedy | 37 |
 | Tyler Perry's Ruthless | 2020 | Streaming Era | Drama | 28 |
-| The Ms. Pat Show | 2021 | Streaming Era | Comedy | 27 |
+| The Ms. Pat Show | 2021 | Streaming Era | Comedy | 28 |
 | Lil Kev | 2025 | Animated | Animation, Comedy | 8 |
 | Garfield | 2026 | Animated | Animation, Comedy, Family | 7 |
 | He Said, She Said: Till Death Do Us Part | 2026 | Documentary & Geographic | Documentary | 3 |
+| The Day | 2026 | Streaming Era | Drama | 3 |
 | The Elite: Army Rangers | 2026 | Documentary & Geographic | Documentary | 1 |
-| The Day | 2026 | Streaming Era | Drama, Crime | 0 |
 
 ## CBC — 6 missing
 
@@ -788,7 +798,7 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
-| TIMBERLAKE | 2026 | Documentary & Geographic | Documentary | 8 |
+| TIMBERLAKE | 2026 | Documentary & Geographic | Documentary | 9 |
 | Wild Things | 2027 | Streaming Era | Drama | 0 |
 | Bryan Adams and Friends: A Great Big Holiday Jam | 2025 | Documentary & Geographic | Documentary | 0 |
 | She's Fine | 2027 | Streaming Era | Comedy | 0 |
@@ -869,7 +879,7 @@ Swept 2026-12-31T13:55. Run `node scripts/networks.js --add` to add them all, or
 
 | Show | Year | Row | Genres | Votes |
 |---|---|---|---|---|
-| Judge Jeanine Pirro | 2008 | Drama |  | 1 |
+| Judge Pirro | 2008 | Drama |  | 1 |
 
 ## Spike — 1 missing
 
